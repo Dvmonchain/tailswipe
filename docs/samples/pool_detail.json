@@ -1,0 +1,140 @@
+{
+  "path": "/onchain/networks/solana/pools/2kL8RRToQjbs1n4oWzELA7G359Fmq4ADiMBrnzA8v8vj?include=base_token,quote_token,dex",
+  "status": 200,
+  "sample": {
+    "data": {
+      "id": "solana_2kL8RRToQjbs1n4oWzELA7G359Fmq4ADiMBrnzA8v8vj",
+      "type": "pool",
+      "attributes": {
+        "base_token_price_usd": "0.000187118047270030960977085697506910330602094570920972881175351497",
+        "base_token_price_native_currency": "0.00000305892497361807",
+        "quote_token_price_usd": "60.432078738416128752921228998656549175900850867",
+        "quote_token_price_native_currency": "1.0",
+        "base_token_price_quote_token": "0.000003058924974",
+        "quote_token_price_base_token": "326912.235057929",
+        "address": "2kL8RRToQjbs1n4oWzELA7G359Fmq4ADiMBrnzA8v8vj",
+        "name": "FEPE / SOL",
+        "pool_name": "FEPE / SOL",
+        "pool_fee_percentage": null,
+        "pool_created_at": "2026-12-04T17:17:35Z",
+        "fdv_usd": "187118.0473",
+        "market_cap_usd": null,
+        "price_change_percentage": {
+          "m5": "-3.076",
+          "m15": "15.438",
+          "m30": "-11.172",
+          "h1": "-9.546",
+          "h6": "-13.486",
+          "h24": "17.522"
+        },
+        "transactions": {
+          "m5": {
+            "buys": 12,
+            "sells": 15,
+            "buyers": 8,
+            "sellers": 15,
+            "unique_traders": 21
+          },
+          "m15": {
+            "buys": 44,
+            "sells": 30,
+            "buyers": 35,
+            "sellers": 30,
+            "unique_traders": 57
+          },
+          "m30": {
+            "buys": 100,
+            "sells": 66,
+            "buyers": 85,
+            "sellers": 62,
+            "unique_traders": 116
+          },
+          "h1": {
+            "buys": 146,
+            "sells": 116,
+            "buyers": 119,
+            "sellers": 103,
+            "unique_traders": 176
+          },
+          "h6": {
+            "buys": 593,
+            "sells": 473,
+            "buyers": 369,
+            "sellers": 325,
+            "unique_traders": 525
+          },
+          "h24": {
+            "buys": 5357,
+            "sells": 3516,
+            "buyers": 1927,
+            "sellers": 1389,
+            "unique_traders": 2233
+          }
+        },
+        "volume_usd": {
+          "m5": "621.080187978",
+          "m15": "3071.2567704784",
+          "m30": "8823.3707951607",
+          "h1": "15513.9426588924",
+          "h6": "49830.9778588634",
+          "h24": "453625.088843936"
+        },
+        "reserve_in_usd": "28189.4817",
+        "locked_liquidity_percentage": "100.0"
+      },
+      "relationships": {
+        "base_token": {
+          "data": {
+            "id": "solana_5pw5jABqGauY2eM34yij1UxvX2r1HGtkqyWRuZF9pump",
+            "type": "token"
+          }
+        },
+        "quote_token": {
+          "data": {
+            "id": "solana_So11111111111111111111111111111111111111112",
+            "type": "token"
+          }
+        },
+        "dex": {
+          "data": {
+            "id": "pumpswap",
+            "type": "dex"
+          }
+        }
+      }
+    },
+    "included": [
+      {
+        "id": "solana_5pw5jABqGauY2eM34yij1UxvX2r1HGtkqyWRuZF9pump",
+        "type": "token",
+        "attributes": {
+          "address": "5pw5jABqGauY2eM34yij1UxvX2r1HGtkqyWRuZF9pump",
+          "name": "Pump Quantum Fepe",
+          "symbol": "FEPE",
+          "decimals": 6,
+          "image_url": "https://assets.geckoterminal.com/v6rmcc8l4q21wufc4ewgrvyzbg0m",
+          "coingecko_coin_id": null
+        }
+      },
+      {
+        "id": "solana_So11111111111111111111111111111111111111112",
+        "type": "token",
+        "attributes": {
+          "address": "So11111111111111111111111111111111111111112",
+          "name": "Wrapped SOL",
+          "symbol": "SOL",
+          "decimals": 9,
+          "image_url": "https://coin-images.coingecko.com/coins/images/21629/large/solana.jpg?1696520989",
+          "coingecko_coin_id": "wrapped-solana"
+        }
+      },
+      {
+        "id": "pumpswap",
+        "type": "dex",
+        "attributes": {
+          "name": "PumpSwap"
+        }
+      }
+    ]
+  }
+}

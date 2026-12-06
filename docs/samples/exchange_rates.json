@@ -1,0 +1,590 @@
+{
+  "path": "/exchange_rates",
+  "status": 200,
+  "sample": {
+    "rates": {
+      "btc": {
+        "name": "Bitcoin",
+        "unit": "BTC",
+        "value": 1,
+        "type": "crypto"
+      },
+      "eth": {
+        "name": "Ether",
+        "unit": "ETH",
+        "value": 32.548,
+        "type": "crypto"
+      },
+      "ltc": {
+        "name": "Litecoin",
+        "unit": "LTC",
+        "value": 1386.3,
+        "type": "crypto"
+      },
+      "bch": {
+        "name": "Bitcoin Cash",
+        "unit": "BCH",
+        "value": 264.018,
+        "type": "crypto"
+      },
+      "bnb": {
+        "name": "Binance Coin",
+        "unit": "BNB",
+        "value": 102.451,
+        "type": "crypto"
+      },
+      "eos": {
+        "name": "EOS",
+        "unit": "EOS",
+        "value": 897859.351,
+        "type": "crypto"
+      },
+      "xrp": {
+        "name": "XRP",
+        "unit": "XRP",
+        "value": 59917.442,
+        "type": "crypto"
+      },
+      "xlm": {
+        "name": "Lumens",
+        "unit": "XLM",
+        "value": 389680.441,
+        "type": "crypto"
+      },
+      "link": {
+        "name": "Chainlink",
+        "unit": "LINK",
+        "value": 6173.756,
+        "type": "crypto"
+      },
+      "dot": {
+        "name": "Polkadot",
+        "unit": "DOT",
+        "value": 87232.869,
+        "type": "crypto"
+      },
+      "yfi": {
+        "name": "Yearn.finance",
+        "unit": "YFI",
+        "value": 32.476,
+        "type": "crypto"
+      },
+      "sol": {
+        "name": "Solana",
+        "unit": "SOL",
+        "value": 760.455,
+        "type": "crypto"
+      },
+      "usd": {
+        "name": "US Dollar",
+        "unit": "$",
+        "value": 45720.039,
+        "type": "fiat"
+      },
+      "aed": {
+        "name": "United Arab Emirates Dirham",
+        "unit": "DH",
+        "value": 167906.843,
+        "type": "fiat"
+      },
+      "ars": {
+        "name": "Argentine Peso",
+        "unit": "$",
+        "value": 74116244.352,
+        "type": "fiat"
+      },
+      "aud": {
+        "name": "Australian Dollar",
+        "unit": "A$",
+        "value": 69441.149,
+        "type": "fiat"
+      },
+      "bdt": {
+        "name": "Bangladeshi Taka",
+        "unit": "৳",
+        "value": 5680029.597,
+        "type": "fiat"
+      },
+      "bhd": {
+        "name": "Bahraini Dinar",
+        "unit": "BD",
+        "value": 17201.707,
+        "type": "fiat"
+      },
+      "bmd": {
+        "name": "Bermudian Dollar",
+        "unit": "$",
+        "value": 45720.039,
+        "type": "fiat"
+      },
+      "brl": {
+        "name": "Brazil Real",
+        "unit": "R$",
+        "value": 260700.234,
+        "type": "fiat"
+      },
+      "cad": {
+        "name": "Canadian Dollar",
+        "unit": "CA$",
+        "value": 65107.621,
+        "type": "fiat"
+      },
+      "chf": {
+        "name": "Swiss Franc",
+        "unit": "Fr.",
+        "value": 38865.462,
+        "type": "fiat"
+      },
+      "clp": {
+        "name": "Chilean Peso",
+        "unit": "CLP$",
+        "value": 47263383.185,
+        "type": "fiat"
+      },
+      "cny": {
+        "name": "Chinese Yuan",
+        "unit": "¥",
+        "value": 304865.792,
+        "type": "fiat"
+      },
+      "czk": {
+        "name": "Czech Koruna",
+        "unit": "Kč",
+        "value": 1030186.825,
+        "type": "fiat"
+      },
+      "dkk": {
+        "name": "Danish Krone",
+        "unit": "kr.",
+        "value": 315568.853,
+        "type": "fiat"
+      },
+      "eur": {
+        "name": "Euro",
+        "unit": "€",
+        "value": 42219.987,
+        "type": "fiat"
+      },
+      "gbp": {
+        "name": "British Pound Sterling",
+        "unit": "£",
+        "value": 35124.694,
+        "type": "fiat"
+      },
+      "gel": {
+        "name": "Georgian Lari",
+        "unit": "₾",
+        "value": 118186.3,
+        "type": "fiat"
+      },
+      "hkd": {
+        "name": "Hong Kong Dollar",
+        "unit": "HK$",
+        "value": 356835.76,
+        "type": "fiat"
+      },
+      "huf": {
+        "name": "Hungarian Forint",
+        "unit": "Ft",
+        "value": 15579040.023,
+        "type": "fiat"
+      },
+      "idr": {
+        "name": "Indonesian Rupiah",
+        "unit": "Rp",
+        "value": 840617781.637,
+        "type": "fiat"
+      },
+      "ils": {
+        "name": "Israeli New Shekel",
+        "unit": "₪",
+        "value": 150432.644,
+        "type": "fiat"
+      },
+      "inr": {
+        "name": "Indian Rupee",
+        "unit": "₹",
+        "value": 4251071.631,
+        "type": "fiat"
+      },
+      "jpy": {
+        "name": "Japanese Yen",
+        "unit": "¥",
+        "value": 7348356.156,
+        "type": "fiat"
+      },
+      "krw": {
+        "name": "South Korean Won",
+        "unit": "₩",
+        "value": 60235694.223,
+        "type": "fiat"
+      },
+      "kwd": {
+        "name": "Kuwaiti Dinar",
+        "unit": "KD",
+        "value": 14211.662,
+        "type": "fiat"
+      },
+      "lkr": {
+        "name": "Sri Lankan Rupee",
+        "unit": "Rs",
+        "value": 15179799.109,
+        "type": "fiat"
+      },
+      "mmk": {
+        "name": "Burmese Kyat",
+        "unit": "K",
+        "value": 96009795.963,
+        "type": "fiat"
+      },
+      "mxn": {
+        "name": "Mexican Peso",
+        "unit": "MX$",
+        "value": 903743.439,
+        "type": "fiat"
+      },
+      "myr": {
+        "name": "Malaysian Ringgit",
+        "unit": "RM",
+        "value": 191475.523,
+        "type": "fiat"
+      },
+      "ngn": {
+        "name": "Nigerian Naira",
+        "unit": "₦",
+        "value": 61940651.903,
+        "type": "fiat"
+      },
+      "nok": {
+        "name": "Norwegian Krone",
+        "unit": "kr",
+        "value": 453483.351,
+        "type": "fiat"
+      },
+      "nzd": {
+        "name": "New Zealand Dollar",
+        "unit": "NZ$",
+        "value": 84989.392,
+        "type": "fiat"
+      },
+      "php": {
+        "name": "Philippine Peso",
+        "unit": "₱",
+        "value": 2928802.84,
+        "type": "fiat"
+      },
+      "pkr": {
+        "name": "Pakistani Rupee",
+        "unit": "₨",
+        "value": 12599535.122,
+        "type": "fiat"
+      },
+      "pln": {
+        "name": "Polish Zloty",
+        "unit": "zł",
+        "value": 187476.025,
+        "type": "fiat"
+      },
+      "rub": {
+        "name": "Russian Ruble",
+        "unit": "₽",
+        "value": 3791469.156,
+        "type": "fiat"
+      },
+      "sar": {
+        "name": "Saudi Riyal",
+        "unit": "SR",
+        "value": 171371.279,
+        "type": "fiat"
+      },
+      "sek": {
+        "name": "Swedish Krona",
+        "unit": "kr",
+        "value": 474153.38,
+        "type": "fiat"
+      },
+      "sgd": {
+        "name": "Singapore Dollar",
+        "unit": "S$",
+        "value": 59221.166,
+        "type": "fiat"
+      },
+      "thb": {
+        "name": "Thai Baht",
+        "unit": "฿",
+        "value": 1553472.651,
+        "type": "fiat"
+      },
+      "try": {
+        "name": "Turkish Lira",
+        "unit": "₺",
+        "value": 2329637.202,
+        "type": "fiat"
+      },
+      "twd": {
+        "name": "New Taiwan Dollar",
+        "unit": "NT$",
+        "value": 1511266.746,
+        "type": "fiat"
+      },
+      "uah": {
+        "name": "Ukrainian hryvnia",
+        "unit": "₴",
+        "value": 2057053.506,
+        "type": "fiat"
+      },
+      "vef": {
+        "name": "Venezuelan bolívar fuerte",
+        "unit": "Bs.F",
+        "value": 4271675289813.936,
+        "type": "fiat"
+      },
+      "vnd": {
+        "name": "Vietnamese đồng",
+        "unit": "₫",
+        "value": 1192800716.903,
+        "type": "fiat"
+      },
+      "zar": {
+        "name": "South African Rand",
+        "unit": "R",
+        "value": 797895.605,
+        "type": "fiat"
+      },
+      "xdr": {
+        "name": "IMF Special Drawing Rights",
+        "unit": "XDR",
+        "value": 33508.948,
+        "type": "fiat"
+      },
+      "xag": {
+        "name": "Silver - Troy Ounce",
+        "unit": "XAG",
+        "value": 989.012,
+        "type": "commodity"
+      },
+      "xau": {
+        "name": "Gold - Troy Ounce",
+        "unit": "XAU",
+        "value": 12.073,
+        "type": "commodity"
+      },
+      "bits": {
+        "name": "Bits",
+        "unit": "μBTC",
+        "value": 1000000,
+        "type": "crypto"
+      },
+      "sats": {
+        "name": "Satoshi",
+        "unit": "sats",
+        "value": 100000000,
+        "type": "crypto"
+      },
+      "cop": {
+        "name": "Colombian Peso",
+        "unit": "$",
+        "value": 159115947.4,
+        "type": "fiat"
+      },
+      "kes": {
+        "name": "Kenyan Shilling",
+        "unit": "KSh",
+        "value": 5937887.555,
+        "type": "fiat"
+      },
+      "ron": {
+        "name": "Romanian Leu",
+        "unit": "lei",
+        "value": 225948.433,
+        "type": "fiat"
+      },
+      "dop": {
+        "name": "Dominican Peso",
+        "unit": "RD$",
+        "value": 2805619.842,
+        "type": "fiat"
+      },
+      "crc": {
+        "name": "Costa Rican Colón",
+        "unit": "₡",
+        "value": 20219187.359,
+        "type": "fiat"
+      },
+      "hnl": {
+        "name": "Honduran Lempira",
+        "unit": "L",
+        "value": 1225728.323,
+        "type": "fiat"
+      },
+      "zmw": {
+        "name": "Zambian Kwacha",
+        "unit": "ZK",
+        "value": 964537.284,
+        "type": "fiat"
+      },
+      "svc": {
+        "name": "Salvadoran Colón",
+        "unit": "₡",
+        "value": 399024.292,
+        "type": "fiat"
+      },
+      "bam": {
+        "name": "Bosnia and Herzegovina Convertible Mark",
+        "unit": "KM",
+        "value": 82539.575,
+        "type": "fiat"
+      },
+      "pen": {
+        "name": "Peruvian Sol",
+        "unit": "S/",
+        "value": 159115.977,
+        "type": "fiat"
+      },
+      "gtq": {
+        "name": "Guatemalan Quetzal",
+        "unit": "Q",
+        "value": 349098.787,
+        "type": "fiat"
+      },
+      "lbp": {
+        "name": "Lebanese Pound",
+        "unit": "ل.ل",
+        "value": 4083951381.304,
+        "type": "fiat"
+      },
+      "amd": {
+        "name": "Armenian Dram",
+        "unit": "֏",
+        "value": 16463185.66,
+        "type": "fiat"
+      },
+      "ghs": {
+        "name": "Ghanaian Cedi",
+        "unit": "GH₵",
+        "value": 538376.823,
+        "type": "fiat"
+      },
+      "uyu": {
+        "name": "Uruguayan Peso",
+        "unit": "$U",
+        "value": 1880221.929,
+        "type": "fiat"
+      },
+      "ugx": {
+        "name": "Ugandan Shilling",
+        "unit": "USh",
+        "value": 195861071.263,
+        "type": "fiat"
+      },
+      "egp": {
+        "name": "Egyptian Pound",
+        "unit": "E£",
+        "value": 2463990.841,
+        "type": "fiat"
+      },
+      "xaf": {
+        "name": "Central African CFA Franc",
+        "unit": "FCFA",
+        "value": 27694505.409,
+        "type": "fiat"
+      },
+      "xof": {
+        "name": "West African CFA Franc",
+        "unit": "CFA",
+        "value": 27694505.409,
+        "type": "fiat"
+      },
+      "etb": {
+        "name": "Ethiopian Birr",
+        "unit": "Br",
+        "value": 7503358.745,
+        "type": "fiat"
+      },
+      "mad": {
+        "name": "Moroccan Dirham",
+        "unit": "DH",
+        "value": 464146.91,
+        "type": "fiat"
+      },
+      "khr": {
+        "name": "Cambodian Riel",
+        "unit": "៛",
+        "value": 185775467.345,
+        "type": "fiat"
+      },
+      "bob": {
+        "name": "Bolivian Boliviano",
+        "unit": "Bs",
+        "value": 549771.491,
+        "type": "fiat"
+      },
+      "uzs": {
+        "name": "Uzbekistani Som",
+        "unit": "soʻm",
+        "value": 550700728.092,
+        "type": "fiat"
+      },
+      "jod": {
+        "name": "Jordanian Dinar",
+        "unit": "JD",
+        "value": 32415.508,
+        "type": "fiat"
+      },
+      "jmd": {
+        "name": "Jamaican Dollar",
+        "unit": "J$",
+        "value": 7215356.377,
+        "type": "fiat"
+      },
+      "isk": {
+        "name": "Icelandic Króna",
+        "unit": "kr",
+        "value": 5781739.905,
+        "type": "fiat"
+      },
+      "kzt": {
+        "name": "Kazakhstani Tenge",
+        "unit": "₸",
+        "value": 20903291.639,
+        "type": "fiat"
+      },
+      "bgn": {
+        "name": "Bulgarian Lev",
+        "unit": "лв",
+        "value": 82590.05,
+        "type": "fiat"
+      },
+      "aoa": {
+        "name": "Angolan Kwanza",
+        "unit": "Kz",
+        "value": 41925275.792,
+        "type": "fiat"
+      },
+      "azn": {
+        "name": "Azerbaijani Manat",
+        "unit": "₼",
+        "value": 77724.066,
+        "type": "fiat"
+      },
+      "mga": {
+        "name": "Malagasy Ariary",
+        "unit": "Ar",
+        "value": 208943499.243,
+        "type": "fiat"
+      },
+      "mdl": {
+        "name": "Moldovan Leu",
+        "unit": "L",
+        "value": 850295.251,
+        "type": "fiat"
+      },
+      "pgk": {
+        "name": "Papua New Guinean Kina",
+        "unit": "K",
+        "value": 205737.021,
+        "type": "fiat"
+      }
+    }
+  }
+}

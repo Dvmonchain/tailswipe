@@ -1,0 +1,94 @@
+{
+  "path": "/onchain/wallets/EyjaajvTyS2TEaqSmHpQfTCGmmrVa4wL6Zk4kHd2MRuz/pnl?networks=solana&per_page=5",
+  "status": 200,
+  "sample": {
+    "data": {
+      "id": "EyjaajvTyS2TEaqSmHpQfTCGmmrVa4wL6Zk4kHd2MRuz",
+      "type": "wallet_pnl",
+      "attributes": {
+        "wallet_address": "EyjaajvTyS2TEaqSmHpQfTCGmmrVa4wL6Zk4kHd2MRuz",
+        "total_realized_pnl_usd": "1293.2499333338349",
+        "total_unrealized_pnl_usd": "-83.32504232809563",
+        "total_tokens": 4,
+        "networks": [
+          {
+            "network": "solana",
+            "realized_pnl_usd": "1293.2499333338349",
+            "unrealized_pnl_usd": "-83.32504232809563",
+            "tokens": 4
+          }
+        ],
+        "token_stats": [
+          {
+            "network": "solana",
+            "address": "FXVbzeS1eRQypmB7h3bGKSQXKtzEBc2WWqrFSpGkpump",
+            "name": "Pump Quantum Fepe",
+            "symbol": "FEPE",
+            "decimals": 6,
+            "realized_pnl_usd": "778.797736167629040000000000000103705386404825",
+            "unrealized_pnl_usd": null,
+            "average_buy_price_usd": "0.000002128667901687165237066607461625",
+            "average_sell_price_usd": "0.00000726379743127057688139907225751",
+            "total_buy_count": 1,
+            "total_sell_count": 1,
+            "total_buy_token_amount": "151660777.334045",
+            "total_sell_token_amount": "151660777.334045",
+            "total_buy_usd": "322.83542865590596",
+            "total_sell_usd": "1101.633164823535"
+          },
+          {
+            "network": "solana",
+            "address": "5eeQMRFhxKZgvhP3Qo7js3mzVEFg2hQYgTZjThK9pump",
+            "name": "Pump Quantum Fepe",
+            "symbol": "FEPE",
+            "decimals": 6,
+            "realized_pnl_usd": "512.72248633389170000000000000001141649053197",
+            "unrealized_pnl_usd": null,
+            "average_buy_price_usd": "0.000002137062780035647342377734115891",
+            "average_sell_price_usd": "0.000005517781877924611665339635548957",
+            "total_buy_count": 1,
+            "total_sell_count": 1,
+            "total_buy_token_amount": "151660777.334045",
+            "total_sell_token_amount": "151660777.334045",
+            "total_buy_usd": "324.1086024318615",
+            "total_sell_usd": "836.8310887657532"
+          },
+          {
+            "network": "solana",
+            "address": "So11111111111111111111111111111111111111112",
+            "name": "Wrapped SOL",
+            "symbol": "SOL",
+            "decimals": 9,
+            "realized_pnl_usd": "1.729710832314163406266534530893596659554622672",
+            "unrealized_pnl_usd": "-83.325042328095589766030867730893596677743806246849252",
+            "average_buy_price_usd": "65.534617847770974225327116302605575374",
+            "average_sell_price_usd": "65.651373328998006781631717661790449182",
+            "total_buy_count": 2,
+            "total_sell_count": 3,
+            "total_buy_token_amount": "29.579240975999998",
+            "total_sell_token_amount": "14.814814809",
+            "total_buy_usd": "1938.464253589288",
+            "total_sell_usd": "972.6129378256273"
+          },
+          {
+            "network": "solana",
+            "address": "5pw5jABqGauY2eM34yij1UxvX2r1HGtkqyWRuZF9pump",
+            "name": "Pump Quantum Fepe",
+            "symbol": "FEPE",
+            "decimals": 6,
+            "realized_pnl_usd": "0.0",
+            "unrealized_pnl_usd": null,
+            "average_buy_price_usd": "0.000002147350900230111167982691496373",
+            "average_sell_price_usd": "0.0",
+            "total_buy_count": 1,
+            "total_sell_count": 0,
+            "total_buy_token_amount": "151660777.334045",
+            "total_sell_token_amount": "0.0",
+            "total_buy_usd": "325.66890673785997",
+            "total_sell_usd": "0.0"
+          }
+        ]
+      }
+    }
+  }
+}

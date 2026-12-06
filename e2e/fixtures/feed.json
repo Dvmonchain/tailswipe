@@ -1,0 +1,368 @@
+{
+ "mode": "trending",
+ "cards": [
+  {
+   "mint": "5xpFkGq6bQ7YdBu55UNcqv75XUH3KMA5FqqtMgSupump",
+   "poolAddress": "AnrsZsvGXjzjGthi9H7bWy9Xr4RELdnwHKMS5cTfqVeR",
+   "name": "Blep",
+   "symbol": "Blep",
+   "imageUrl": "https://assets.geckoterminal.com/rfjibyxdc7h80pi2ph8mrz38n7hd",
+   "decimals": 6,
+   "dex": "PumpSwap",
+   "quoteSymbol": "SOL",
+   "priceUsd": 0.00005066627114132269,
+   "change1hPct": 0.067,
+   "change24hPct": 141.498,
+   "liquidityUsd": 16209.2695,
+   "volume24hUsd": 1992344.09997651,
+   "marketCapUsd": null,
+   "fdvUsd": 50666.27114,
+   "poolCreatedAt": "2026-12-05T16:51:03Z",
+   "ageHours": 23.08008,
+   "holders": 1621,
+   "top10Pct": 35.1514,
+   "buys24h": 36973,
+   "sells24h": 37443,
+   "gtVerified": false,
+   "safety": {
+    "version": "v1",
+    "score": 53,
+    "level": "yellow",
+    "confidence": "high",
+    "flags": [],
+    "reasons": [
+     {
+      "text": "Pool is 23 hours old — very new",
+      "tone": "warn",
+      "priority": 68
+     },
+     {
+      "text": "Liquidity {{usd:16209}} — thin",
+      "tone": "warn",
+      "priority": 65
+     },
+     {
+      "text": "Mint authority renounced",
+      "tone": "good",
+      "priority": 40
+     },
+     {
+      "text": "Freeze authority renounced",
+      "tone": "good",
+      "priority": 39
+     },
+     {
+      "text": "GeckoTerminal score 50/100 — average",
+      "tone": "info",
+      "priority": 30
+     }
+    ]
+   },
+   "summary": "Blep launched 23 hours ago on PumpSwap. Very heavy trading: {{usd:1992344}} in 24h against {{usd:16209}} of liquidity. Price up 141% today, 1.6K holders. Main risk: it's very new, with almost no track record.",
+   "summarySource": "template"
+  },
+  {
+   "mint": "5pw5jABqGauY2eM34yij1UxvX2r1HGtkqyWRuZF9pump",
+   "poolAddress": "2kL8RRToQjbs1n4oWzELA7G359Fmq4ADiMBrnzA8v8vj",
+   "name": "Pump Quantum Fepe",
+   "symbol": "FEPE",
+   "imageUrl": "https://assets.geckoterminal.com/v6rmcc8l4q21wufc4ewgrvyzbg0m",
+   "decimals": 6,
+   "dex": "PumpSwap",
+   "quoteSymbol": "SOL",
+   "priceUsd": 0.00012972942139239226,
+   "change1hPct": -25.975,
+   "change24hPct": -54.335,
+   "liquidityUsd": 23832.3659,
+   "volume24hUsd": 376335.151667634,
+   "marketCapUsd": null,
+   "fdvUsd": 129729.4214,
+   "poolCreatedAt": "2026-12-04T17:17:35Z",
+   "ageHours": 46.637857777777775,
+   "holders": 1354,
+   "top10Pct": 36.6009,
+   "buys24h": 4722,
+   "sells24h": 3156,
+   "gtVerified": false,
+   "safety": {
+    "version": "v1",
+    "score": 56,
+    "level": "yellow",
+    "confidence": "high",
+    "flags": [],
+    "reasons": [
+     {
+      "text": "Liquidity {{usd:23832}} — thin",
+      "tone": "warn",
+      "priority": 65
+     },
+     {
+      "text": "Mint authority renounced",
+      "tone": "good",
+      "priority": 40
+     },
+     {
+      "text": "Freeze authority renounced",
+      "tone": "good",
+      "priority": 39
+     },
+     {
+      "text": "Pool is 47 hours old — still young",
+      "tone": "info",
+      "priority": 32
+     },
+     {
+      "text": "GeckoTerminal score 56/100 — average",
+      "tone": "info",
+      "priority": 30
+     }
+    ]
+   },
+   "summary": "FEPE launched 47 hours ago on PumpSwap. Busy trading: {{usd:376335}} in 24h against {{usd:23832}} of liquidity. Price down 54% today, 1.4K holders. Main risk: thin liquidity, so prices swing hard and selling can be costly.",
+   "summarySource": "template"
+  },
+  {
+   "mint": "8qaUqpEvLPLL7Yy8Qrh9U3Bm2XfQgaHRRSc3iDe7pump",
+   "poolAddress": "HDdRBMyVg8BXH8Zwz3EYLhsBfssS3RDncM16xa16bypB",
+   "name": "p=nis",
+   "symbol": "P=NIS",
+   "imageUrl": "https://assets.geckoterminal.com/kk9wxphp0u6wlpewwqfsu1pavwmd",
+   "decimals": 6,
+   "dex": "PumpSwap",
+   "quoteSymbol": "SOL",
+   "priceUsd": 0.00012618542845469727,
+   "change1hPct": -18.796,
+   "change24hPct": -82.592,
+   "liquidityUsd": 29718.4072,
+   "volume24hUsd": 1118769.2250571,
+   "marketCapUsd": null,
+   "fdvUsd": 124696.18080057,
+   "poolCreatedAt": "2026-12-05T00:35:16Z",
+   "ageHours": 39.343135555555556,
+   "holders": 5060,
+   "top10Pct": 30.8572,
+   "buys24h": 13911,
+   "sells24h": 11048,
+   "gtVerified": false,
+   "safety": {
+    "version": "v1",
+    "score": 65,
+    "level": "yellow",
+    "confidence": "high",
+    "flags": [],
+    "reasons": [
+     {
+      "text": "Liquidity {{usd:29718}} — thin",
+      "tone": "warn",
+      "priority": 65
+     },
+     {
+      "text": "GeckoTerminal score 71/100 — strong",
+      "tone": "good",
+      "priority": 55
+     },
+     {
+      "text": "Mint authority renounced",
+      "tone": "good",
+      "priority": 40
+     },
+     {
+      "text": "Freeze authority renounced",
+      "tone": "good",
+      "priority": 39
+     },
+     {
+      "text": "Pool is 39 hours old — still young",
+      "tone": "info",
+      "priority": 32
+     }
+    ]
+   },
+   "summary": "P=NIS launched 39 hours ago on PumpSwap. Very heavy trading: {{usd:1118769}} in 24h against {{usd:29718}} of liquidity. Price down 83% today, 5.1K holders. Main risk: thin liquidity, so prices swing hard and selling can be costly.",
+   "summarySource": "template"
+  },
+  {
+   "mint": "2j5SaS7xy776qCBpyPQbZjyQSAtKiFgrwjfErthnW2ZM",
+   "poolAddress": "Fe7bpDYCs74GqiCUF14HwgUMToPKV1d9mDYVX5BTohFr",
+   "name": "Claudia",
+   "symbol": "CLAUDIA",
+   "imageUrl": "https://coin-images.coingecko.com/coins/images/102179377/large/claudia.png?1795766808",
+   "decimals": 6,
+   "dex": "PumpSwap",
+   "quoteSymbol": "SOL",
+   "priceUsd": 0.011427966693872998,
+   "change1hPct": 4.987,
+   "change24hPct": 28.206,
+   "liquidityUsd": 497705.8101,
+   "volume24hUsd": 935999.220058795,
+   "marketCapUsd": 10813273.5898355,
+   "fdvUsd": 10813273.5898355,
+   "poolCreatedAt": "2026-10-07T01:44:30Z",
+   "ageHours": 1454.1892466666666,
+   "holders": 18472,
+   "top10Pct": 20.6178,
+   "buys24h": 5065,
+   "sells24h": 5289,
+   "gtVerified": true,
+   "safety": {
+    "version": "v1",
+    "score": 91,
+    "level": "green",
+    "confidence": "high",
+    "flags": [],
+    "reasons": [
+     {
+      "text": "Liquidity {{usd:497706}} — healthy",
+      "tone": "good",
+      "priority": 60
+     },
+     {
+      "text": "GeckoTerminal score 89/100 — strong",
+      "tone": "good",
+      "priority": 55
+     },
+     {
+      "text": "Top 10 wallets hold 21% — well spread",
+      "tone": "good",
+      "priority": 50
+     },
+     {
+      "text": "Pool is 2 months old — established",
+      "tone": "good",
+      "priority": 45
+     },
+     {
+      "text": "Mint authority renounced",
+      "tone": "good",
+      "priority": 40
+     }
+    ]
+   },
+   "summary": "CLAUDIA has traded on PumpSwap for 2 months. Steady trading: {{usd:935999}} in 24h against {{usd:497706}} of liquidity. Price up 28% today, 18.5K holders. Passes our safety checks, but new tokens stay volatile.",
+   "summarySource": "template"
+  },
+  {
+   "mint": "8TiMkgvsrat9tM2esko8zVTt99LZLpefUM4SnZaziXaQ",
+   "poolAddress": "cb4GFRgEitfu5qtxfRMiqzsaVPwgbD3HEor4cs2jFpn",
+   "name": "Quantum Inu",
+   "symbol": "QI",
+   "imageUrl": "https://coin-images.coingecko.com/coins/images/102179372/large/04a7hhafp6m3mhze5s59jiq5w9i2.?1791614028",
+   "decimals": 6,
+   "dex": "PumpSwap",
+   "quoteSymbol": "SOL",
+   "priceUsd": 0.0007375178731418615,
+   "change1hPct": 2.075,
+   "change24hPct": 36.746,
+   "liquidityUsd": 95295.0997,
+   "volume24hUsd": 353113.439490026,
+   "marketCapUsd": 702563.88969478,
+   "fdvUsd": 702563.875324779,
+   "poolCreatedAt": "2026-10-09T04:48:07Z",
+   "ageHours": 1403.128968888889,
+   "holders": 10225,
+   "top10Pct": 25.001,
+   "buys24h": 3438,
+   "sells24h": 3223,
+   "gtVerified": true,
+   "safety": {
+    "version": "v1",
+    "score": 82,
+    "level": "green",
+    "confidence": "high",
+    "flags": [],
+    "reasons": [
+     {
+      "text": "GeckoTerminal score 79/100 — strong",
+      "tone": "good",
+      "priority": 55
+     },
+     {
+      "text": "Pool is 58 days old — established",
+      "tone": "good",
+      "priority": 45
+     },
+     {
+      "text": "Mint authority renounced",
+      "tone": "good",
+      "priority": 40
+     },
+     {
+      "text": "Freeze authority renounced",
+      "tone": "good",
+      "priority": 39
+     },
+     {
+      "text": "Liquidity {{usd:95295}} — moderate",
+      "tone": "info",
+      "priority": 35
+     }
+    ]
+   },
+   "summary": "QI has traded on PumpSwap for 58 days. Busy trading: {{usd:353113}} in 24h against {{usd:95295}} of liquidity. Price up 37% today, 10.2K holders. Passes our safety checks, but new tokens stay volatile.",
+   "summarySource": "template"
+  },
+  {
+   "mint": "GocXFZi8bRbybVKwC6AwbDJFYba5e4XrN7Yeorbupump",
+   "poolAddress": "GmQMjy9xxGJ5YbpFdppA7v5jdPcd5WHdSB6X8FjnNV2b",
+   "name": "Pinu",
+   "symbol": "Pinu",
+   "imageUrl": "https://assets.geckoterminal.com/wvobrzngqrfkqmmc9semc4l3mgkh",
+   "decimals": 6,
+   "dex": "PumpSwap",
+   "quoteSymbol": "SOL",
+   "priceUsd": 0.00003092753195195201,
+   "change1hPct": -6.73,
+   "change24hPct": 25.568,
+   "liquidityUsd": 11996.504,
+   "volume24hUsd": 1425692.08135132,
+   "marketCapUsd": null,
+   "fdvUsd": 30875.2907745442,
+   "poolCreatedAt": "2026-12-06T05:04:20Z",
+   "ageHours": 10.858691111111112,
+   "holders": 1429,
+   "top10Pct": 38.8001,
+   "buys24h": 27709,
+   "sells24h": 21073,
+   "gtVerified": false,
+   "safety": {
+    "version": "v1",
+    "score": 56,
+    "level": "yellow",
+    "confidence": "high",
+    "flags": [],
+    "reasons": [
+     {
+      "text": "Pool is 11 hours old — very new",
+      "tone": "warn",
+      "priority": 68
+     },
+     {
+      "text": "Liquidity {{usd:11997}} — thin",
+      "tone": "warn",
+      "priority": 65
+     },
+     {
+      "text": "Mint authority renounced",
+      "tone": "good",
+      "priority": 40
+     },
+     {
+      "text": "Freeze authority renounced",
+      "tone": "good",
+      "priority": 39
+     },
+     {
+      "text": "GeckoTerminal score 63/100 — average",
+      "tone": "info",
+      "priority": 30
+     }
+    ]
+   },
+   "summary": "Pinu launched 11 hours ago on PumpSwap. Very heavy trading: {{usd:1425692}} in 24h against {{usd:11997}} of liquidity. Price up 26% today, 1.4K holders. Main risk: it's very new, with almost no track record.",
+   "summarySource": "template"
+  }
+ ],
+ "nextCursor": null,
+ "hiddenRisky": 1,
+ "generatedAt": "2026-12-06T15:57:39.367Z"
+}

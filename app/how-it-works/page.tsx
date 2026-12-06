@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CoinGeckoAttribution } from "@/components/CoinGeckoAttribution";
+import { LiveStats } from "@/components/LiveStats";
 import { Logo } from "@/components/Logo";
 import { ENDPOINTS } from "@/lib/coingecko/registry";
 import { SAFETY_CONFIG } from "@/lib/safety/config";
@@ -126,6 +127,10 @@ export default function HowItWorks() {
               </li>
             ))}
           </ul>
+        </section>
+        <section className="space-y-3">
+          <h2 className="text-2xl font-semibold">Live stats</h2>
+          <LiveStats />
         </section>
       </main>
 

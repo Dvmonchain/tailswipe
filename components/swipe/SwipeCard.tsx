@@ -1,6 +1,6 @@
 "use client";
 
-import { animate, motion, useMotionValue, useReducedMotion, useTransform, type PanInfo } from "framer-motion";
+import { animate, m, useMotionValue, useReducedMotion, useTransform, type PanInfo } from "framer-motion";
 import { useImperativeHandle, type Ref } from "react";
 import { haptic } from "@/lib/client/haptics";
 import type { FeedCard } from "@/lib/feed/types";
@@ -91,7 +91,7 @@ export function SwipeCard({
   };
 
   return (
-    <motion.article
+    <m.article
       aria-label={`${card.name}, ${card.symbol}. Swipe left to skip, right to buy, up for details.`}
       className="absolute inset-0 cursor-grab touch-none overflow-hidden rounded-3xl border border-border bg-card shadow-2xl shadow-black/30 select-none active:cursor-grabbing"
       style={{ x, y, rotate }}
@@ -103,27 +103,27 @@ export function SwipeCard({
       <CardFace card={card} isTop />
 
       {/* Drag stamps */}
-      <motion.div
+      <m.div
         aria-hidden
         style={{ opacity: skipOpacity }}
         className="pointer-events-none absolute top-6 left-6 -rotate-12 rounded-lg border-4 border-danger px-3 py-1 text-3xl font-black tracking-widest text-danger"
       >
         SKIP
-      </motion.div>
-      <motion.div
+      </m.div>
+      <m.div
         aria-hidden
         style={{ opacity: buyOpacity }}
         className="pointer-events-none absolute top-6 right-6 rotate-12 rounded-lg border-4 border-safe px-3 py-1 text-3xl font-black tracking-widest text-safe"
       >
         BUY
-      </motion.div>
-      <motion.div
+      </m.div>
+      <m.div
         aria-hidden
         style={{ opacity: upOpacity }}
         className="pointer-events-none absolute inset-x-0 bottom-10 mx-auto w-fit rounded-lg border-4 border-sol-purple px-3 py-1 text-2xl font-black tracking-widest text-sol-purple"
       >
         DETAILS
-      </motion.div>
-    </motion.article>
+      </m.div>
+    </m.article>
   );
 }

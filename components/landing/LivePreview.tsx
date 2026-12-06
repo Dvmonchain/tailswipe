@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, m, useReducedMotion } from "framer-motion";
 import { useEffect, useState } from "react";
 import { CardFace } from "@/components/swipe/CardFace";
 import { CardSkeleton } from "@/components/swipe/CardSkeleton";
@@ -39,7 +39,7 @@ export function LivePreview() {
           <CardSkeleton />
         ) : (
           <AnimatePresence mode="wait" initial={false}>
-            <motion.div
+            <m.div
               key={card.mint}
               className="h-full"
               initial={reduced ? false : { opacity: 0, x: 40, rotate: 2 }}
@@ -48,7 +48,7 @@ export function LivePreview() {
               transition={{ duration: 0.3 }}
             >
               <CardFace card={card} isTop />
-            </motion.div>
+            </m.div>
           </AnimatePresence>
         )}
       </div>

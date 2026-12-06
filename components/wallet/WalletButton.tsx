@@ -1,6 +1,5 @@
 "use client";
 
-import { useWallet } from "@solana/wallet-adapter-react";
 import { Copy, ExternalLink, LogOut, Wallet } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
@@ -9,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useBalances } from "@/lib/client/balances";
 import { useMoney, useRates } from "@/lib/client/rates";
+import { useWalletShell } from "@/lib/client/wallet";
 import { lamportsToSol } from "@/lib/currency";
 import { solscanAccount } from "@/lib/swap/constants";
 import { cn } from "@/lib/utils";
@@ -17,7 +17,7 @@ import { useConnectDialog } from "./WalletProviders";
 export const shortAddress = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
 
 export function WalletButton({ className }: { className?: string }) {
-  const { connected, connecting, disconnect, wallet } = useWallet();
+  const { connected, connecting, disconnect, walletIcon, walletName } = useWalletShell();
   const { address, data: bal } = useBalances();
   const { data: rates } = useRates();
   const money = useMoney();
@@ -42,9 +42,9 @@ export function WalletButton({ className }: { className?: string }) {
         className={cn("rounded-full font-mono", className)}
         aria-label={`Wallet ${shortAddress(address)}`}
       >
-        {wallet?.adapter.icon && (
+        {walletIcon && (
           // eslint-disable-next-line @next/next/no-img-element -- data URI icon
-          <img src={wallet.adapter.icon} alt="" width={16} height={16} className="size-4 rounded-sm" />
+          <img src={walletIcon} alt="" width={16} height={16} className="size-4 rounded-sm" />
         )}
         {sol === null ? shortAddress(address) : `${sol.toFixed(sol < 1 ? 3 : 2)} SOL`}
       </Button>
@@ -53,7 +53,7 @@ export function WalletButton({ className }: { className?: string }) {
         <DialogContent className="max-w-sm">
           <DialogHeader>
             <DialogTitle className="font-mono">{shortAddress(address)}</DialogTitle>
-            <DialogDescription>Connected with {wallet?.adapter.name ?? "wallet"}</DialogDescription>
+            <DialogDescription>Connected with {walletName ?? "wallet"}</DialogDescription>
           </DialogHeader>
           <dl className="space-y-1.5 rounded-xl bg-muted/50 p-3 text-sm">
             <div className="flex justify-between">

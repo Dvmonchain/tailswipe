@@ -1,43 +1,84 @@
 "use client";
 
-import { ConnectionProvider, WalletProvider } from "@solana/wallet-adapter-react";
 import type { WalletError } from "@solana/wallet-adapter-base";
-import { clusterApiUrl } from "@solana/web3.js";
-import { createContext, useCallback, useContext, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type ComponentType } from "react";
 import { toast } from "sonner";
+import {
+  INITIAL_WALLET_STATE,
+  WALLET_STORAGE_KEY,
+  WalletShellContext,
+  useWalletShell,
+  type WalletState,
+} from "@/lib/client/wallet";
 import { isUserRejection } from "@/lib/swap/errors";
 import { ConnectWalletDialog } from "./ConnectWalletDialog";
 
+type Runtime = ComponentType<{ onChange: (s: WalletState) => void; onError: (e: WalletError) => void }>;
+
+/** New visitors: keep the wallet stack off the first-paint path. */
+const NEW_VISITOR_DELAY_MS = 5000;
+
+/** Loads the wallet runtime once per tab. */
+let runtimePromise: Promise<Runtime> | null = null;
+const loadRuntime = () => (runtimePromise ??= import("./WalletRuntime").then((m) => m.default));
+
 /**
- * Wallets are discovered via Wallet Standard (Phantom, Solflare, Backpack…), so
- * `wallets` is empty. On Android browsers the adapter adds Mobile Wallet Adapter
- * automatically. The browser never talks to an RPC with our key: balances and
- * swaps go through our API routes; this public endpoint only tells adapters
- * which cluster we're on.
+ * Renders children immediately and loads the wallet stack after the page is
+ * idle (or right away when the user asks to connect). See D29.
  */
-const ENDPOINT = clusterApiUrl("mainnet-beta");
-
-const ConnectDialogContext = createContext<{ open: () => void }>({ open: () => {} });
-export const useConnectDialog = () => useContext(ConnectDialogContext);
-
 export function WalletProviders({ children }: { children: React.ReactNode }) {
+  const [state, setState] = useState<WalletState>(INITIAL_WALLET_STATE);
+  const [Runtime, setRuntime] = useState<Runtime | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
-  const open = useCallback(() => setDialogOpen(true), []);
-  const ctx = useMemo(() => ({ open }), [open]);
+
+  const load = useCallback(() => {
+    void loadRuntime().then((R) => setRuntime(() => R));
+  }, []);
+
+  useEffect(() => {
+    // Returning users (a remembered wallet) reconnect as soon as the page is idle;
+    // everyone else gets the wallet stack a few seconds in, or on first Connect tap.
+    let remembered = false;
+    try {
+      remembered = Boolean(localStorage.getItem(WALLET_STORAGE_KEY));
+    } catch {
+      // storage blocked: treat as a new visitor
+    }
+    const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number };
+    let idleId: number | undefined;
+    const t = setTimeout(
+      () => {
+        if (w.requestIdleCallback) idleId = w.requestIdleCallback(load, { timeout: 3000 });
+        else load();
+      },
+      remembered ? 0 : NEW_VISITOR_DELAY_MS,
+    );
+    return () => {
+      clearTimeout(t);
+      if (idleId !== undefined) window.cancelIdleCallback?.(idleId);
+    };
+  }, [load]);
 
   const onError = useCallback((e: WalletError) => {
     if (isUserRejection(e)) toast("Connection cancelled");
     else toast.error(e.message || "Wallet error", { description: "Try again or pick another wallet." });
   }, []);
 
+  const openConnect = useCallback(() => {
+    load();
+    setDialogOpen(true);
+  }, [load]);
+
+  const shell = useMemo(() => ({ ...state, openConnect }), [state, openConnect]);
+
   return (
-    <ConnectionProvider endpoint={ENDPOINT}>
-      <WalletProvider wallets={[]} autoConnect onError={onError} localStorageKey="tailswipe:wallet">
-        <ConnectDialogContext.Provider value={ctx}>
-          {children}
-          <ConnectWalletDialog open={dialogOpen} onOpenChange={setDialogOpen} />
-        </ConnectDialogContext.Provider>
-      </WalletProvider>
-    </ConnectionProvider>
+    <WalletShellContext.Provider value={shell}>
+      {children}
+      {Runtime && <Runtime onChange={setState} onError={onError} />}
+      <ConnectWalletDialog open={dialogOpen} onOpenChange={setDialogOpen} />
+    </WalletShellContext.Provider>
   );
 }
+
+/** Opens the connect dialog. */
+export const useConnectDialog = () => ({ open: useWalletShell().openConnect });

@@ -1,0 +1,159 @@
+import { expect, test } from "@playwright/test";
+import { FEED, TOKEN, connectTestWallet, expectAccessible, installTestWallet, mockApi } from "./helpers";
+
+const first = FEED.cards[0]!;
+const second = FEED.cards[1]!;
+// Behind-cards are aria-hidden, so role queries only see the top card.
+const topCard = (page: import("@playwright/test").Page) =>
+  page.locator("section[aria-label$='tokens']").getByRole("heading", { level: 2 });
+
+test.describe("landing & info pages", () => {
+  test("landing shows the pitch, CTA and attribution", async ({ page }) => {
+    await mockApi(page);
+    await page.goto("/");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Swipe the long tail");
+    await expect(page.getByRole("link", { name: /CoinGecko API/ }).first()).toBeVisible();
+    await expectAccessible(page);
+  });
+
+  test("how it works explains the score", async ({ page }) => {
+    await mockApi(page);
+    await page.route("**/api/stats", (r) => r.fulfill({ json: { totals: {}, last7d: {}, storage: "memory", generatedAt: "" } }));
+    await page.goto("/how-it-works");
+    await expect(page.getByRole("heading", { name: /Safety Score/ })).toBeVisible();
+    await expect(page.getByText("30%").first()).toBeVisible();
+    await expectAccessible(page);
+  });
+});
+
+test.describe("swipe deck", () => {
+  test("first visit shows the intro, then the deck", async ({ page }) => {
+    await mockApi(page, { settings: { onboarded: false } });
+    await page.goto("/swipe");
+    await expect(page.getByRole("dialog", { name: "Swipe the long tail" })).toBeVisible();
+    await page.getByRole("button", { name: "Skip" }).click();
+    await expect(topCard(page)).toHaveText(first.name);
+  });
+
+  test("keyboard: ← skips, ↑ opens details", async ({ page, isMobile }) => {
+    test.skip(isMobile, "keyboard shortcuts are a desktop feature");
+    await mockApi(page);
+    await page.goto("/swipe");
+    await expect(topCard(page)).toHaveText(first.name);
+    await page.keyboard.press("ArrowLeft");
+    await expect(topCard(page)).toHaveText(second.name);
+    await page.keyboard.press("ArrowUp");
+    await expect(page.getByRole("dialog", { name: "Token details" })).toBeVisible();
+  });
+
+  test("skip button advances the deck", async ({ page }) => {
+    await mockApi(page);
+    await page.goto("/swipe");
+    await expect(topCard(page)).toHaveText(first.name);
+    await page.getByRole("button", { name: /^Skip/ }).click();
+    await expect(topCard(page)).toHaveText(second.name);
+  });
+
+  test("currency switch re-renders prices", async ({ page }) => {
+    await mockApi(page);
+    await page.goto("/swipe");
+    await page.getByRole("combobox", { name: /Display currency/ }).click();
+    await page.getByRole("option", { name: /Kenyan shilling/ }).click();
+    await expect(page.locator("section[aria-label$='tokens']").getByText(/KES/).first()).toBeVisible();
+  });
+
+  test("Show the API labels the feed with its endpoint", async ({ page }) => {
+    await mockApi(page, { settings: { showApi: true } });
+    await page.goto("/swipe");
+    await expect(page.getByText("/onchain/networks/solana/trending_pools")).toBeVisible();
+  });
+
+  test("swipe screen is accessible", async ({ page }) => {
+    await mockApi(page);
+    await page.goto("/swipe");
+    await expect(topCard(page)).toHaveText(first.name);
+    await expectAccessible(page);
+  });
+});
+
+test.describe("buying (fake wallet, mocked Jupiter)", () => {
+  test("buy → wallet signs → success → My Snipes", async ({ page }) => {
+    await installTestWallet(page);
+    await mockApi(page);
+    await page.goto("/swipe");
+    await connectTestWallet(page);
+    await page.getByRole("button", { name: /^Buy /, exact: false }).first().click();
+    const sheet = page.getByRole("dialog", { name: `Buy ${first.symbol}` });
+    await expect(sheet).toBeVisible();
+    await expect(sheet.getByText("Price impact")).toBeVisible();
+    await sheet.getByRole("button", { name: new RegExp(`^Buy .* of ${first.symbol}`) }).click();
+    await expect(sheet.getByText(`You sniped ${first.symbol}!`)).toBeVisible();
+    expect(await page.evaluate(() => (window as unknown as { __signed?: number }).__signed)).toBe(1);
+    await sheet.getByRole("link", { name: "My Snipes" }).click();
+    await expect(page.getByRole("link", { name: first.symbol })).toBeVisible();
+  });
+
+  test("not enough SOL blocks the buy and explains how to add SOL", async ({ page }) => {
+    await installTestWallet(page);
+    await mockApi(page, { lamports: 1_000_000 });
+    await page.goto("/swipe");
+    await connectTestWallet(page);
+    await page.getByRole("button", { name: /^Buy /, exact: false }).first().click();
+    const sheet = page.getByRole("dialog");
+    await expect(sheet.getByText("Add SOL to buy")).toBeVisible();
+    await expect(sheet.getByRole("button", { name: new RegExp(`^Buy .* of ${first.symbol}`) })).toBeDisabled();
+  });
+
+  test("red tokens need an explicit risk acknowledgement", async ({ page }) => {
+    const red = { ...first, safety: { ...first.safety, level: "red" as const, score: 20 } };
+    await installTestWallet(page);
+    await mockApi(page, { cards: [red, ...FEED.cards.slice(1)], settings: { showRisky: true } });
+    await page.goto("/swipe");
+    await connectTestWallet(page);
+    await page.getByRole("button", { name: /^Buy /, exact: false }).first().click();
+    const sheet = page.getByRole("dialog");
+    const buy = sheet.getByRole("button", { name: new RegExp(`^Buy .* of ${first.symbol}`) });
+    await expect(buy).toBeDisabled();
+    await sheet.getByRole("checkbox").check();
+    await expect(buy).toBeEnabled();
+  });
+
+  test("a failed swap shows a plain-English error", async ({ page }) => {
+    await installTestWallet(page);
+    await mockApi(page, { executeOk: false });
+    await page.goto("/swipe");
+    await connectTestWallet(page);
+    await page.getByRole("button", { name: /^Buy /, exact: false }).first().click();
+    const sheet = page.getByRole("dialog");
+    await sheet.getByRole("button", { name: new RegExp(`^Buy .* of ${first.symbol}`) }).click();
+    await expect(sheet.getByText(/Nothing was spent/)).toBeVisible();
+  });
+});
+
+test.describe("token & wallet pages", () => {
+  test("token page shows chart, breakdown and holders", async ({ page }) => {
+    await mockApi(page);
+    await page.goto(`/token/${TOKEN.card.mint}?pool=${TOKEN.card.poolAddress}`);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(TOKEN.card.name);
+    await expect(page.getByRole("region", { name: "Safety breakdown" })).toContainText("GeckoTerminal score");
+    await expect(page.getByRole("tab", { name: "7d" })).toBeVisible();
+    await expectAccessible(page);
+  });
+
+  test("invalid token address is handled", async ({ page }) => {
+    await mockApi(page);
+    await page.goto("/token/not-a-mint");
+    await expect(page.getByText("That isn't a valid token address.")).toBeVisible();
+  });
+
+  test("check any wallet shows PnL and risk", async ({ page }) => {
+    await mockApi(page);
+    await page.goto("/wallet");
+    await page.getByRole("tab", { name: "Check a wallet" }).click();
+    await page.getByLabel("Solana wallet address").fill("EyjaajvTyS2TEaqSmHpQfTCGmmrVa4wL6Zk4kHd2MRuz");
+    await page.getByRole("button", { name: "Check" }).click();
+    await expect(page.getByText("Realized P&L").first()).toBeVisible();
+    await expect(page.getByRole("region", { name: "Risk check" })).toBeVisible();
+    await expectAccessible(page);
+  });
+});

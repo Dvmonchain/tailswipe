@@ -1,6 +1,6 @@
 "use client";
 
-import { motion, useReducedMotion } from "framer-motion";
+import { m, useReducedMotion } from "framer-motion";
 import type { Ref } from "react";
 import type { FeedCard } from "@/lib/feed/types";
 import { CardFace } from "./CardFace";
@@ -32,7 +32,7 @@ export function CardStack({
         .map((card, i) => {
           if (i === 0) {
             return (
-              <motion.div
+              <m.div
                 key={card.mint}
                 className="absolute inset-0 z-30"
                 initial={reduced ? false : { scale: 0.96, y: 10 }}
@@ -46,11 +46,11 @@ export function CardStack({
                   onBuy={() => onBuy(card)}
                   onDetails={() => onDetails(card)}
                 />
-              </motion.div>
+              </m.div>
             );
           }
           return (
-            <motion.div
+            <m.div
               key={card.mint}
               aria-hidden
               inert
@@ -63,7 +63,7 @@ export function CardStack({
               <CardFace card={card} isTop={false} />
               {/* Dim with an opaque overlay (not opacity) so cards never show through each other. */}
               <div className="absolute inset-0 bg-background" style={{ opacity: 0.35 + i * 0.15 }} />
-            </motion.div>
+            </m.div>
           );
         })
         .reverse()}

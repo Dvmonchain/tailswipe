@@ -3,6 +3,7 @@
 import { Code2 } from "lucide-react";
 import { ENDPOINTS, UI_SECTIONS, type UiSection } from "@/lib/coingecko/registry";
 import { updateSettings, useSettings } from "@/lib/client/settings";
+import { track } from "@/lib/client/track";
 import { cn } from "@/lib/utils";
 
 /**
@@ -45,7 +46,10 @@ export function ApiToggle({ className }: { className?: string }) {
   return (
     <button
       type="button"
-      onClick={() => updateSettings({ showApi: !showApi })}
+      onClick={() => {
+        if (!showApi) track("api_overlay_on");
+        updateSettings({ showApi: !showApi });
+      }}
       aria-pressed={showApi}
       aria-label={showApi ? "Hide API sources" : "Show the API behind each section"}
       title="Show the API"

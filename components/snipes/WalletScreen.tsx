@@ -1,12 +1,11 @@
 "use client";
 
-import { useWallet } from "@solana/wallet-adapter-react";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { ApiTag, ApiToggle } from "@/components/api/ApiTag";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { WalletCheck } from "./WalletCheck";
 import { CoinGeckoAttribution } from "@/components/CoinGeckoAttribution";
 import { CurrencySelect } from "@/components/CurrencySelect";
@@ -19,6 +18,7 @@ import { useConnectDialog } from "@/components/wallet/WalletProviders";
 import { fetchJson } from "@/lib/client/api";
 import { useMoney } from "@/lib/client/rates";
 import { useSnipes } from "@/lib/client/snipes";
+import { useWalletShell } from "@/lib/client/wallet";
 import { valueSnipe, type PricesResponse, type Snipe } from "@/lib/snipes/types";
 import { solscanTx } from "@/lib/swap/constants";
 import { cn } from "@/lib/utils";
@@ -35,8 +35,7 @@ function usePrices(mints: string[]) {
 }
 
 export function WalletScreen() {
-  const { publicKey } = useWallet();
-  const address = publicKey?.toBase58() ?? null;
+  const { address } = useWalletShell();
   const snipes = useSnipes(address);
   const { open } = useConnectDialog();
   const prices = usePrices(snipes.map((s) => s.mint));
@@ -63,59 +62,73 @@ export function WalletScreen() {
         </div>
       </header>
 
-      <Link href="/swipe" className="mb-4 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+      <Link
+        href="/swipe"
+        className="text-muted-foreground hover:text-foreground mb-4 inline-flex items-center gap-1 text-sm"
+      >
         <ArrowLeft className="size-4" aria-hidden /> Back to swiping
       </Link>
 
       <main className="flex-1 space-y-4">
         <h1 className="text-2xl font-semibold">Wallet</h1>
         <Tabs value={tab} onValueChange={(v) => setTab(v as "snipes" | "check")}>
-          <TabsList>
+          <TabsList aria-label="Wallet views">
             <TabsTrigger value="snipes">My Snipes</TabsTrigger>
             <TabsTrigger value="check">Check a wallet</TabsTrigger>
           </TabsList>
+          <TabsContent value="check" className="pt-2">
+            <WalletCheck key={address ?? "none"} defaultAddress={address} />
+          </TabsContent>
+          <TabsContent value="snipes" className="space-y-4 pt-2">
+            {!address ? (
+              <div className="border-border space-y-3 rounded-2xl border p-6 text-center">
+                <p className="text-muted-foreground">
+                  Connect your wallet to see what you&apos;ve bought with Tailswipe.
+                </p>
+                <Button onClick={open}>Connect wallet</Button>
+              </div>
+            ) : snipes.length === 0 ? (
+              <div className="border-border space-y-3 rounded-2xl border p-6 text-center">
+                <p className="text-muted-foreground">
+                  No snipes yet. Swipe right on a token you like to buy a small amount.
+                </p>
+                <Button asChild>
+                  <Link href="/swipe">Start swiping</Link>
+                </Button>
+              </div>
+            ) : (
+              <>
+                <section
+                  aria-label="Totals"
+                  className="border-border grid grid-cols-3 gap-2 rounded-2xl border p-4 text-center"
+                >
+                  <Stat label="Spent" value={money(totalCost)} />
+                  <Stat label="Worth now" value={prices.isPending ? "…" : money(totalValue)} />
+                  <Stat
+                    label="P&L"
+                    value={
+                      prices.isPending ? "…" : `${totalPnl >= 0 ? "+" : "−"}${money(Math.abs(totalPnl))}`
+                    }
+                    tone={totalPnl >= 0 ? "up" : "down"}
+                  />
+                </section>
+                <ul className="divide-border border-border divide-y rounded-2xl border">
+                  {rows.map(({ s, v }) => (
+                    <SnipeRow key={s.signature} s={s} v={v} money={money} />
+                  ))}
+                </ul>
+                <p className="text-muted-foreground text-xs">
+                  Saved in this browser. Values use the amount you bought; tokens sold or moved elsewhere
+                  aren&apos;t tracked yet.
+                </p>
+                <ApiTag section="wallet.snipes" />
+              </>
+            )}
+          </TabsContent>
         </Tabs>
-
-        {tab === "check" ? (
-          <WalletCheck key={address ?? "none"} defaultAddress={address} />
-        ) : !address ? (
-          <div className="space-y-3 rounded-2xl border border-border p-6 text-center">
-            <p className="text-muted-foreground">Connect your wallet to see what you&apos;ve bought with Tailswipe.</p>
-            <Button onClick={open}>Connect wallet</Button>
-          </div>
-        ) : snipes.length === 0 ? (
-          <div className="space-y-3 rounded-2xl border border-border p-6 text-center">
-            <p className="text-muted-foreground">No snipes yet. Swipe right on a token you like to buy a small amount.</p>
-            <Button asChild>
-              <Link href="/swipe">Start swiping</Link>
-            </Button>
-          </div>
-        ) : (
-          <>
-            <section aria-label="Totals" className="grid grid-cols-3 gap-2 rounded-2xl border border-border p-4 text-center">
-              <Stat label="Spent" value={money(totalCost)} />
-              <Stat label="Worth now" value={prices.isPending ? "…" : money(totalValue)} />
-              <Stat
-                label="P&L"
-                value={prices.isPending ? "…" : `${totalPnl >= 0 ? "+" : "−"}${money(Math.abs(totalPnl))}`}
-                tone={totalPnl >= 0 ? "up" : "down"}
-              />
-            </section>
-            <ul className="divide-y divide-border rounded-2xl border border-border">
-              {rows.map(({ s, v }) => (
-                <SnipeRow key={s.signature} s={s} v={v} money={money} />
-              ))}
-            </ul>
-            <p className="text-xs text-muted-foreground">
-              Saved in this browser. Values use the amount you bought; tokens sold or moved elsewhere aren&apos;t tracked
-              yet.
-            </p>
-            <ApiTag section="wallet.snipes" />
-          </>
-        )}
       </main>
 
-      <footer className="flex flex-wrap items-center justify-between gap-2 py-4 text-[11px] text-muted-foreground">
+      <footer className="text-muted-foreground flex flex-wrap items-center justify-between gap-2 py-4 text-[11px]">
         <span>Prices refresh every minute. Not financial advice.</span>
         <CoinGeckoAttribution />
       </footer>
@@ -126,7 +139,7 @@ export function WalletScreen() {
 function Stat({ label, value, tone }: { label: string; value: string; tone?: "up" | "down" }) {
   return (
     <div>
-      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className="text-muted-foreground text-xs">{label}</p>
       <p
         className={cn(
           "font-mono text-lg font-semibold tabular-nums",
@@ -163,9 +176,15 @@ function SnipeRow({
           </Link>
           <SafetyBadge level={s.safetyLevel} size="sm" />
         </div>
-        <p className="flex items-center gap-1 text-xs text-muted-foreground">
-          {new Date(s.boughtAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })} · paid {money(s.costUsd)}
-          <a href={solscanTx(s.signature)} target="_blank" rel="noreferrer" aria-label="View transaction on Solscan">
+        <p className="text-muted-foreground flex items-center gap-1 text-xs">
+          {new Date(s.boughtAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })} · paid{" "}
+          {money(s.costUsd)}
+          <a
+            href={solscanTx(s.signature)}
+            target="_blank"
+            rel="noreferrer"
+            aria-label="View transaction on Solscan"
+          >
             <ExternalLink className="size-3" aria-hidden />
           </a>
         </p>

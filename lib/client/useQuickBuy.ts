@@ -8,6 +8,7 @@ import { planBuy } from "@/lib/swap/plan";
 import { useBalances } from "./balances";
 import { useMoney, useRates } from "./rates";
 import { useSettings } from "./settings";
+import { track } from "./track";
 import { useBuy } from "./useBuy";
 
 /**
@@ -31,6 +32,7 @@ export function useQuickBuy(openSheet: (card: FeedCard) => void, onBought?: (car
       if (!eligible) return openSheet(card);
 
       busy.current = true;
+      track("quick_buy");
       const id = toast.loading(`Quick buy ${money(defaultBuyUsd, { whole: true })} of ${card.symbol}: approve in your wallet…`);
       void buy(card, plan, { amountUsd: defaultBuyUsd, pay: "SOL" })
         .then((r) => {

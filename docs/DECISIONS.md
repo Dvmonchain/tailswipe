@@ -235,3 +235,73 @@ without Anthropic.
 - Driven by the endpoint registry, so labels can't drift from the server.
 - Each tag shows the endpoint path, our cache TTL and a docs link.
 - Toggle: the `</>` button (desktop header, token and wallet pages) or Settings.
+
+## Phase 5: polish, performance, security
+
+**D28. Security headers and Content Security Policy.**
+- Header-based CSP from `next.config.ts`, applied to every route:
+  - `default-src 'self'`.
+  - `img-src https:` because token logos come from many hosts.
+  - `connect-src 'self'` plus localhost websockets for Android Mobile Wallet
+    Adapter. The browser only ever talks to our own origin; CoinGecko, Jupiter,
+    the Solana RPC and Anthropic are called server-side.
+  - `frame-ancestors 'none'`, `object-src 'none'`.
+- `script-src` keeps `'unsafe-inline'`. Nonces need fully dynamic rendering,
+  which is incompatible with Partial Prerendering (Next.js docs); the app has no
+  user-generated HTML, and every external input is zod-validated.
+- Also sent: `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options: DENY`,
+  `Permissions-Policy` and COOP (`same-origin-allow-popups`, so wallet popups
+  work). HSTS and `upgrade-insecure-requests` are sent on Vercel only, so
+  localhost still works over http.
+- `poweredByHeader: false`.
+- Analytics are anonymous counters only: `/api/events` accepts an allow-listed
+  event name, with no IDs, wallets or IPs. Counts live in Redis when configured,
+  otherwise in memory. `/api/stats` feeds "Live stats" on How it works.
+
+**D29. The wallet stack and the animation engine load lazily.**
+- **Problem:** Lighthouse mobile performance was 80 on `/` and 77 on `/swipe`.
+  A 366 KB chunk (wallet-adapter, Wallet Standard, Mobile Wallet Adapter,
+  web3.js) was on every page's critical path.
+- **Fix:**
+  - The app talks to a small wallet "shell" (`lib/client/wallet.ts`: address,
+    wallets, select, disconnect, sign bytes).
+  - The real stack lives in `components/wallet/WalletRuntime.tsx`, loaded with
+    a dynamic `import()`: at idle for returning users (a remembered wallet, so
+    auto-reconnect is quick), after 5 s for new visitors, or immediately on the
+    first Connect tap.
+  - Nothing else imports wallet-adapter or web3.js in the browser.
+- **Gotcha we hit:** `WalletProvider wallets={[]}` builds a new array each
+  render. Once the provider sat below shell state, that caused an update loop.
+  We now use a module-level constant and `memo` the runtime.
+- framer-motion uses `LazyMotion` + `m.*` with async `domMax` features
+  (`strict`, so a stray `motion.*` fails loudly). The buy sheet is
+  `next/dynamic`, loaded on the first Buy tap.
+
+**D30. First paint is server-rendered (`/swipe`, `/token/[mint]`).**
+- **Problem:** with the JS fixed, `/swipe` was still ~4.3 s LCP on Lighthouse's
+  simulated phone, because the first card was drawn only after JS ran and then
+  fetched `/api/feed`.
+- **Fix:**
+  - The page's static shell prerenders.
+  - Inside `<Suspense>`, a request-time component (`connection()`) streams the
+    first page of the default feed (Trending, risky hidden) into the same HTML
+    response, from the same server cache `/api/feed` uses.
+  - The deck starts from it (`initialData`); the browser takes over refreshes.
+  - The token page does the same with `getTokenDetail`.
+- **Never block the page:** `prefetchWithin` caps the server wait at 1.5 s. On
+  a cold cache or a CoinGecko 429 the page renders the skeleton, and the browser
+  fetches as before. The server work keeps going, so the cache warms anyway.
+- **Hydration must match exactly:**
+  - Money formatting now sets `minimumFractionDigits` explicitly. Node printed
+    "$1.0M" where Chrome printed "$1M", so React discarded the server HTML.
+    Covered by a unit test.
+  - The card's price row has a fixed height and length-based font size. The
+    server renders USD and the browser may switch to local currency, so the row
+    must not change height (it caused CLS 0.1).
+- **Tests:** e2e mocks the API in the browser, so Playwright's dev server runs
+  with `SERVER_PREFETCH=off`.
+- **Result (Lighthouse mobile, production build):**
+  - Performance: `/` 100, `/swipe` 100, `/token` 99, `/wallet` 100,
+    `/how-it-works` 100.
+  - Accessibility, Best Practices and SEO: 100 on every page.
+  - LCP 0.9 s on every page.

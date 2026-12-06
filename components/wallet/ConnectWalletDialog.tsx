@@ -1,18 +1,17 @@
 "use client";
 
-import { WalletReadyState, type WalletName } from "@solana/wallet-adapter-base";
-import { useWallet } from "@solana/wallet-adapter-react";
-import { ExternalLink, Smartphone } from "lucide-react";
+import { ExternalLink, Loader2, Smartphone } from "lucide-react";
 import { useEffect, useMemo, useSyncExternalStore } from "react";
+import { track } from "@/lib/client/track";
+import { useWalletShell, type WalletOption } from "@/lib/client/wallet";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
-/** Phantom first, then other installed wallets, then the rest. */
+/** Phantom first, then other detected wallets. */
 const PREFERRED = ["Phantom", "Solflare", "Backpack"];
 
-function rank(name: string, state: WalletReadyState) {
-  const installed = state === WalletReadyState.Installed || state === WalletReadyState.Loadable ? 0 : 100;
-  const pref = PREFERRED.indexOf(name);
-  return installed + (pref === -1 ? 50 : pref);
+function rank(w: WalletOption) {
+  const pref = PREFERRED.indexOf(w.name);
+  return (w.installed ? 0 : 100) + (pref === -1 ? 50 : pref);
 }
 
 const noopSubscribe = () => () => {};
@@ -29,26 +28,20 @@ function deepLinks() {
 }
 
 export function ConnectWalletDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
-  const { wallets, select, connected, connecting } = useWallet();
+  const { ready, wallets, select, connected, connecting } = useWalletShell();
   // Browser-only values; the server snapshot keeps SSR deterministic.
   const mobile = useSyncExternalStore(noopSubscribe, isMobileUA, () => false);
   const href = useSyncExternalStore(noopSubscribe, () => window.location.href, () => "");
   const links = useMemo(() => (href ? deepLinks() : []), [href]);
 
   useEffect(() => {
-    if (connected && open) onOpenChange(false);
+    if (connected && open) {
+      track("wallet_connect");
+      onOpenChange(false);
+    }
   }, [connected, open, onOpenChange]);
 
-  const sorted = useMemo(
-    () =>
-      [...wallets]
-        .filter((w) => w.readyState !== WalletReadyState.Unsupported)
-        .sort((a, b) => rank(a.adapter.name, a.readyState) - rank(b.adapter.name, b.readyState)),
-    [wallets],
-  );
-  const detected = sorted.filter(
-    (w) => w.readyState === WalletReadyState.Installed || w.readyState === WalletReadyState.Loadable,
-  );
+  const detected = useMemo(() => wallets.filter((w) => w.installed).sort((a, b) => rank(a) - rank(b)), [wallets]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -60,19 +53,25 @@ export function ConnectWalletDialog({ open, onOpenChange }: { open: boolean; onO
           </DialogDescription>
         </DialogHeader>
 
-        {detected.length > 0 && (
+        {!ready && (
+          <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status">
+            <Loader2 className="size-4 animate-spin" aria-hidden /> Looking for wallets…
+          </p>
+        )}
+
+        {ready && detected.length > 0 && (
           <ul className="space-y-2">
             {detected.map((w) => (
-              <li key={w.adapter.name}>
+              <li key={w.name}>
                 <button
                   type="button"
                   disabled={connecting}
-                  onClick={() => select(w.adapter.name as WalletName)}
+                  onClick={() => select(w.name)}
                   className="flex w-full items-center gap-3 rounded-xl border border-border px-3 py-2.5 text-left hover:bg-muted disabled:opacity-60"
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element -- wallet icons are data URIs */}
-                  <img src={w.adapter.icon} alt="" width={28} height={28} className="size-7 rounded-md" />
-                  <span className="flex-1 font-medium">{w.adapter.name}</span>
+                  <img src={w.icon} alt="" width={28} height={28} className="size-7 rounded-md" />
+                  <span className="flex-1 font-medium">{w.name}</span>
                   <span className="text-xs text-safe">{connecting ? "Connecting…" : "Detected"}</span>
                 </button>
               </li>
@@ -80,7 +79,7 @@ export function ConnectWalletDialog({ open, onOpenChange }: { open: boolean; onO
           </ul>
         )}
 
-        {detected.length === 0 && mobile && (
+        {ready && detected.length === 0 && mobile && (
           <div className="space-y-2">
             <p className="flex items-center gap-2 text-sm text-muted-foreground">
               <Smartphone className="size-4" aria-hidden /> Open Tailswipe inside your wallet app:
@@ -97,7 +96,7 @@ export function ConnectWalletDialog({ open, onOpenChange }: { open: boolean; onO
           </div>
         )}
 
-        {detected.length === 0 && !mobile && (
+        {ready && detected.length === 0 && !mobile && (
           <div className="space-y-3 text-sm">
             <p className="text-muted-foreground">No Solana wallet found in this browser.</p>
             <a

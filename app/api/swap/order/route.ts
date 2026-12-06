@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { errorResponse, handleError, parseQuery, rateLimit } from "@/lib/api/http";
+import { trackSoon } from "@/lib/analytics";
 import { getCache } from "@/lib/cache";
 import { jupOrder } from "@/lib/jupiter/client";
 import { getRates } from "@/lib/rates";
@@ -69,6 +70,7 @@ export async function GET(req: Request) {
       const hit = await getCache().get<SwapOrder>(cacheKey);
       if (hit) return Response.json(hit, { headers: { "cache-control": "no-store" } });
     }
+    if (!taker) trackSoon("quote");
     const order = toClient(await jupOrder({ inputMint, outputMint, amount, taker, slippageBps }));
     if (cacheKey) await getCache().set(cacheKey, order, 8);
     return Response.json(order, { headers: { "cache-control": "no-store" } });

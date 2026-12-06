@@ -1,14 +1,13 @@
 "use client";
 
-import { useWallet } from "@solana/wallet-adapter-react";
 import { useQuery } from "@tanstack/react-query";
 import type { Balances } from "@/lib/swap/plan";
 import { fetchJson } from "./api";
+import { useWalletShell } from "./wallet";
 
 /** SOL + USDC balances of the connected wallet, via our server (never the browser RPC). */
 export function useBalances() {
-  const { publicKey } = useWallet();
-  const address = publicKey?.toBase58() ?? null;
+  const { address } = useWalletShell();
   const query = useQuery({
     queryKey: ["balances", address],
     queryFn: () => fetchJson<Balances>(`/api/wallet/${address}/balances`),

@@ -94,12 +94,14 @@ export function formatMoney(
   const abs = Math.abs(amount);
   const base: Intl.NumberFormatOptions = { style: "currency", currency, currencyDisplay: "narrowSymbol" };
   let o: Intl.NumberFormatOptions;
-  if (opts.compact && abs >= 10_000) o = { ...base, notation: "compact", maximumFractionDigits: 1 };
-  else if (opts.whole && (abs >= 10 || Number.isInteger(amount))) o = { ...base, maximumFractionDigits: 0 };
+  // minimumFractionDigits is explicit wherever max < the currency default (2): engines
+  // resolve that conflict differently (Node "$1.0M" vs Chrome "$1M"), which broke hydration.
+  if (opts.compact && abs >= 10_000) o = { ...base, notation: "compact", minimumFractionDigits: 0, maximumFractionDigits: 1 };
+  else if (opts.whole && (abs >= 10 || Number.isInteger(amount))) o = { ...base, minimumFractionDigits: 0, maximumFractionDigits: 0 };
   else if (abs === 0) o = { ...base, maximumFractionDigits: 2 };
   else if (abs < 0.01) o = { ...base, maximumSignificantDigits: 3 };
   else if (abs < 1) o = { ...base, maximumFractionDigits: 4 };
-  else if (abs >= 1000) o = { ...base, maximumFractionDigits: 0 };
+  else if (abs >= 1000) o = { ...base, minimumFractionDigits: 0, maximumFractionDigits: 0 };
   else o = { ...base, maximumFractionDigits: 2 };
   return new Intl.NumberFormat("en-US", o).format(amount);
 }

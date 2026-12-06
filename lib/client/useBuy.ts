@@ -1,7 +1,5 @@
 "use client";
 
-import { useWallet } from "@solana/wallet-adapter-react";
-import { VersionedTransaction } from "@solana/web3.js";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
 import type { FeedCard } from "@/lib/feed/types";
@@ -12,6 +10,7 @@ import type { BuyPlan } from "@/lib/swap/plan";
 import type { SwapOrder, SwapResult } from "@/lib/swap/types";
 import { ApiError, fetchJson } from "./api";
 import { addSnipe } from "./snipes";
+import { useWalletShell } from "./wallet";
 
 /** Live price preview (no wallet, no transaction). Refreshes every 20s to respect Jupiter's keyless limit. */
 export function useQuote(outputMint: string | null, plan: BuyPlan, enabled: boolean) {
@@ -44,7 +43,7 @@ export type BuyStep =
  * explicit tap; the wallet prompt is the final confirmation.
  */
 export function useBuy() {
-  const { publicKey, signTransaction } = useWallet();
+  const { address, signTransaction } = useWalletShell();
   const qc = useQueryClient();
   const [state, setState] = useState<BuyStep>({ step: "idle" });
 
@@ -56,13 +55,13 @@ export function useBuy() {
         setState(s);
         return s;
       };
-      if (!publicKey || !signTransaction) {
+      if (!address || !signTransaction) {
         return finish({ step: "error", message: "Connect a wallet first." });
       }
       if (plan.problem) {
         return finish({ step: "error", message: "Not enough balance for this buy." });
       }
-      const taker = publicKey.toBase58();
+      const taker = address;
       try {
         setState({ step: "preparing" });
         const order = await fetchJson<SwapOrder>(
@@ -73,10 +72,9 @@ export function useBuy() {
         }
 
         setState({ step: "signing" });
-        const tx = VersionedTransaction.deserialize(base64ToBytes(order.transaction));
-        let signed: VersionedTransaction;
+        let signed: Uint8Array;
         try {
-          signed = await signTransaction(tx);
+          signed = await signTransaction(base64ToBytes(order.transaction));
         } catch (e) {
           return finish({
             step: "error",
@@ -89,7 +87,7 @@ export function useBuy() {
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({
-            signedTransaction: bytesToBase64(signed.serialize()),
+            signedTransaction: bytesToBase64(signed),
             requestId: order.requestId,
             ...(order.lastValidBlockHeight ? { lastValidBlockHeight: order.lastValidBlockHeight } : {}),
           }),
@@ -125,8 +123,8 @@ export function useBuy() {
         });
       }
     },
-    [publicKey, signTransaction, qc],
+    [address, signTransaction, qc],
   );
 
-  return { state, buy, reset, connected: Boolean(publicKey) };
+  return { state, buy, reset, connected: Boolean(address) };
 }

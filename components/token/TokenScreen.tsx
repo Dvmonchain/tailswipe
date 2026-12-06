@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, ArrowLeft, Check, ExternalLink, Info, Share2, X, Zap } from "lucide-react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { ApiTag, ApiToggle } from "@/components/api/ApiTag";
 import { BuySheet } from "@/components/buy/BuySheet";
@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { WalletButton } from "@/components/wallet/WalletButton";
 import { useAiSummaries } from "@/lib/client/aiSummaries";
 import { fetchJson } from "@/lib/client/api";
+import { track } from "@/lib/client/track";
 import { useLocalText, useMoney } from "@/lib/client/rates";
 import { useSettings } from "@/lib/client/settings";
 import { formatAgeHours, formatCountCompact } from "@/lib/format";
@@ -44,15 +45,25 @@ const FLAG_COPY: Record<string, string> = {
 
 const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
 
-export function TokenScreen() {
+export function TokenScreen({
+  initialDetail = null,
+  fetchedAt = 0,
+}: {
+  /** Server-rendered data for the first paint (D30); the browser refreshes it from there. */
+  initialDetail?: TokenDetail | null;
+  fetchedAt?: number;
+}) {
   const { mint } = useParams<{ mint: string }>();
   const pool = useSearchParams().get("pool");
   const valid = isSolanaAddress(mint) && (!pool || isSolanaAddress(pool));
+  useEffect(() => track("token_page"), [mint]);
   const q = useQuery({
     queryKey: ["token", mint, pool],
     queryFn: () => fetchJson<TokenDetail>(`/api/token/${mint}${pool ? `?pool=${pool}` : ""}`),
     enabled: valid,
     refetchInterval: 60_000,
+    staleTime: 30_000,
+    ...(initialDetail && { initialData: initialDetail, initialDataUpdatedAt: fetchedAt }),
   });
 
   return (
@@ -125,6 +136,7 @@ function TokenBody({ detail }: { detail: TokenDetail }) {
   const share = async () => {
     const url = `${window.location.origin}/token/${c.mint}?pool=${c.poolAddress}`;
     const data = { title: `${c.symbol} on Tailswipe`, text: `${c.symbol}: safety ${c.safety.score}/100 (${c.safety.level})`, url };
+    track("share");
     try {
       if (navigator.share) await navigator.share(data);
       else {

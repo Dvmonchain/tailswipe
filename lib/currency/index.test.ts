@@ -70,6 +70,8 @@ describe("formatMoney", () => {
   });
   it("uses compact notation when asked", () => {
     expect(formatMoney(1_500_000, "USD", { compact: true })).toBe("$1.5M");
+    // Same output in Node and browsers (server-rendered cards must hydrate cleanly).
+    expect(formatMoney(1_000_000, "USD", { compact: true })).toBe("$1M");
   });
   it("renders narrow local currency symbols", () => {
     expect(formatMoney(1354.78, "NGN")).toBe("₦1,355");

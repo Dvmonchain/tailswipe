@@ -49,9 +49,17 @@ function Stat({ label, value }: { label: string; value: string }) {
 }
 
 /** The visual content of a token card. Pure display; gestures live in SwipeCard. */
+/** Long prices (tiny tokens, e.g. "$0.00005451") get a smaller font so they stay on one line. */
+function priceSize(text: string) {
+  if (text.length <= 8) return "text-3xl";
+  if (text.length <= 11) return "text-2xl";
+  return "text-xl";
+}
+
 export function CardFace({ card, isTop }: { card: FeedCard; isTop: boolean }) {
   const money = useMoney();
   const t = useLocalText();
+  const price = money(card.priceUsd);
   const reasons = card.safety.reasons.slice(0, 3);
 
   return (
@@ -71,11 +79,16 @@ export function CardFace({ card, isTop }: { card: FeedCard; isTop: boolean }) {
       </div>
 
       {/* Price */}
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <p className="font-mono text-3xl font-semibold tracking-tight tabular-nums" aria-label="Price">
-          {money(card.priceUsd)}
+      {/* One fixed-height line: the server renders USD and the browser may switch to a
+          local currency, so the row must not change height (layout shift). */}
+      <div className="flex h-9 items-end justify-between gap-2">
+        <p
+          className={cn("min-w-0 truncate font-mono leading-9 font-semibold tracking-tight tabular-nums", priceSize(price))}
+          aria-label="Price"
+        >
+          {price}
         </p>
-        <div className="flex gap-1.5">
+        <div className="flex shrink-0 gap-1.5">
           <ChangePill label="1h" pct={card.change1hPct} />
           <ChangePill label="24h" pct={card.change24hPct} />
         </div>

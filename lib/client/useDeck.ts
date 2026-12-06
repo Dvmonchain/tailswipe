@@ -11,6 +11,7 @@ const SEEN_KEY = "tailswipe:seen:v1";
 /** Fetch more when fewer than this many cards are left. */
 const LOW_WATER = 5;
 export const AUTO_REFRESH_MS = 60_000;
+const NO_SEEN: ReadonlySet<string> = new Set();
 
 function loadSeen(): Set<string> {
   try {
@@ -28,16 +29,24 @@ export type SwipeAction = "skip" | "buy";
  * unless paused. Callers must remount (React `key`) when mode or showRisky
  * changes so the queue starts fresh.
  */
-export function useDeck(mode: FeedMode, paused: boolean) {
+export function useDeck(mode: FeedMode, paused: boolean, initialFeed: FeedResponse | null = null) {
   const { showRisky } = useSettings();
   const [seen, setSeen] = useState<Set<string>>(() => (typeof window === "undefined" ? new Set() : loadSeen()));
-  const [queue, setQueue] = useState<FeedCard[]>([]);
+  // Server-rendered cards show immediately; `seen` is applied by the merge effect
+  // after hydration (sessionStorage isn't available on the server).
+  const [queue, setQueue] = useState<FeedCard[]>(() =>
+    initialFeed ? mergeQueue([], initialFeed.cards, NO_SEEN, showRisky) : [],
+  );
 
   const query = useInfiniteQuery({
     queryKey: ["feed", mode, showRisky],
     queryFn: ({ pageParam }) =>
       fetchJson<FeedResponse>(`/api/feed?mode=${mode}&cursor=${pageParam}&showRisky=${showRisky}`),
     initialPageParam: "1",
+    ...(initialFeed && {
+      initialData: { pages: [initialFeed], pageParams: ["1"] },
+      initialDataUpdatedAt: Date.parse(initialFeed.generatedAt),
+    }),
     getNextPageParam: (last) => last.nextCursor ?? undefined,
     refetchInterval: paused ? false : AUTO_REFRESH_MS,
     retry: (count, err) => (err instanceof ApiError && err.isRateLimited ? count < 6 : count < 2),

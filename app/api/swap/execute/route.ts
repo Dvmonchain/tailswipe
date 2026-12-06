@@ -1,6 +1,7 @@
 import { VersionedTransaction } from "@solana/web3.js";
 import { z } from "zod";
 import { errorResponse, handleError, parseBody, rateLimit } from "@/lib/api/http";
+import { trackSoon } from "@/lib/analytics";
 import { jupExecute } from "@/lib/jupiter/client";
 import { base64ToBytes } from "@/lib/solana/base64";
 import { friendlyExecuteError } from "@/lib/swap/errors";
@@ -48,6 +49,7 @@ export async function POST(req: Request) {
       totalInputAmount: r.totalInputAmount ?? null,
       totalOutputAmount: r.totalOutputAmount ?? null,
     };
+    trackSoon(ok ? "swap_success" : "swap_failed");
     if (!ok) console.warn("[swap] execute failed", { code: r.code });
     return Response.json(out, { headers: { "cache-control": "no-store" } });
   } catch (e) {

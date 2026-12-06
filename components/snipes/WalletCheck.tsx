@@ -9,6 +9,7 @@ import { SafetyBadge } from "@/components/safety/SafetyBadge";
 import { TokenAvatar } from "@/components/token/TokenAvatar";
 import { Button } from "@/components/ui/button";
 import { fetchJson } from "@/lib/client/api";
+import { track } from "@/lib/client/track";
 import { useMoney } from "@/lib/client/rates";
 import { isSolanaAddress } from "@/lib/solana/address";
 import { solscanAccount } from "@/lib/swap/constants";
@@ -34,7 +35,10 @@ export function WalletCheck({ defaultAddress }: { defaultAddress: string | null 
         className="flex gap-2"
         onSubmit={(e) => {
           e.preventDefault();
-          if (valid) setAddress(input.trim());
+          if (valid) {
+            track("wallet_check");
+            setAddress(input.trim());
+          }
         }}
       >
         <label className="sr-only" htmlFor="wallet-address">

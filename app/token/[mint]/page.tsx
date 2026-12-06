@@ -1,13 +1,17 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { TokenScreen, TokenScreenSkeleton } from "@/components/token/TokenScreen";
+import { prefetchWithin } from "@/lib/serverPrefetch";
+import { isSolanaAddress } from "@/lib/solana/address";
+import { getTokenDetail } from "@/lib/token/detail";
 
 export const metadata: Metadata = {
   title: "Token · Tailswipe",
 };
 
 /** The token address is a runtime param, so the screen renders inside Suspense (cacheComponents). */
-export default function TokenPage() {
+export default function TokenPage(props: PageProps<"/token/[mint]">) {
   return (
     <Suspense
       fallback={
@@ -16,7 +20,23 @@ export default function TokenPage() {
         </div>
       }
     >
-      <TokenScreen />
+      <TokenWithData {...props} />
     </Suspense>
   );
+}
+
+/** Streams the token's data into the HTML so the page paints without waiting on JavaScript (D30). */
+async function TokenWithData({ params, searchParams }: PageProps<"/token/[mint]">) {
+  await connection(); // live market data: always render at request time
+  const { mint } = await params;
+  const rawPool = (await searchParams).pool;
+  const pool = typeof rawPool === "string" ? rawPool : null;
+  const valid = isSolanaAddress(mint) && (!pool || isSolanaAddress(pool));
+  const { detail, fetchedAt } = valid ? await loadDetail(mint, pool) : { detail: null, fetchedAt: 0 };
+  return <TokenScreen initialDetail={detail} fetchedAt={fetchedAt} />;
+}
+
+async function loadDetail(mint: string, pool: string | null) {
+  const detail = await prefetchWithin(() => getTokenDetail(mint, pool));
+  return { detail, fetchedAt: detail ? Date.now() : 0 };
 }

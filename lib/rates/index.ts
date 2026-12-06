@@ -1,14 +1,10 @@
 import "server-only";
 import { getExchangeRates, getSolPrice, SOL_MINT } from "@/lib/coingecko/endpoints";
-import { usdRatesFromBtcRates, type FxRates } from "@/lib/currency";
+import { usdRatesFromBtcRates } from "@/lib/currency";
 import { num } from "@/lib/format";
+import type { RatesPayload } from "./types";
 
-export interface RatesPayload {
-  /** USD → currency multipliers. */
-  fx: FxRates;
-  sol: { priceUsd: number; change24hPct: number | null };
-  updatedAt: string;
-}
+export type { RatesPayload };
 
 export async function getRates(): Promise<RatesPayload> {
   const [ex, sol] = await Promise.all([getExchangeRates(), getSolPrice()]);

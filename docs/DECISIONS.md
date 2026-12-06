@@ -110,3 +110,29 @@ Warm requests take ~10ms. A cold request after 15+ minutes idle takes ~7–10s.
   is noise, not signal).
 - Copycat tokens are common (six "QuagBob" pools in one minute). A
   "duplicate name" warning is a good v2 signal; noted for the roadmap.
+
+## 2026-12-06 — Phase 2
+
+**D16. Server text carries money as `{{usd:N}}` tokens; the client renders them in the user's currency.**
+Safety reasons and template summaries are generated once on the server and
+shared by every user, but must read "Liquidity ₦21.7M — thin" for a Lagos user
+and "KES 62.5M" for Nairobi. The browser swaps tokens for local amounts via
+`useLocalText()`. AI summaries (Phase 4) will be told to avoid currency amounts
+for the same reason.
+
+**D17. UI kit: shadcn/ui (radix-nova style, Radix primitives) + next-themes.**
+`shadcn init -b radix` was used. `--base-color` no longer exists in the
+current CLI. Theme tokens live in `app/globals.css`: dark is the default, and
+light uses darker safety colors so text keeps AA contrast.
+
+**D18. Swipe-right never buys directly.**
+It opens the confirmation sheet and the card springs back. Only a skip makes
+the card fly away. Quick mode (Phase 4) can skip the sheet for green tokens,
+but the wallet still prompts.
+
+**D19. Deck behaviour.**
+- The queue keeps its order across 60s auto-refreshes, so the card under your
+  thumb never changes.
+- Swiped tokens are remembered for the browser session.
+- More pages load when fewer than 5 cards remain.
+- Space pauses auto-refresh.

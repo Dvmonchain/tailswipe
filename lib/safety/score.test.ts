@@ -190,8 +190,8 @@ describe("computeSafety — reasons", () => {
   });
 
   it("healthy liquidity is described with compact USD", () => {
-    expect(withInput({ liquidityUsd: 240_000 }).reasons).toContain("Liquidity $240K — moderate");
-    expect(withInput({ liquidityUsd: 260_000 }).reasons).toContain("Liquidity $260K — healthy");
+    expect(withInput({ liquidityUsd: 240_000 }).reasons).toContain("Liquidity {{usd:240000}} — moderate");
+    expect(withInput({ liquidityUsd: 260_000 }).reasons).toContain("Liquidity {{usd:260000}} — healthy");
   });
 
   it("renounced authorities appear as positives", () => {

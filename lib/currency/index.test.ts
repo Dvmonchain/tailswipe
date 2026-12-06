@@ -60,7 +60,10 @@ describe("isCurrency", () => {
 
 describe("formatMoney", () => {
   it("formats normal amounts with 2 decimals", () => {
-    expect(formatMoney(1234.567, "USD")).toBe("$1,234.57");
+    expect(formatMoney(123.456, "USD")).toBe("$123.46");
+  });
+  it("drops decimals for large amounts", () => {
+    expect(formatMoney(1354.78, "USD")).toBe("$1,355");
   });
   it("keeps significant digits for tiny prices", () => {
     expect(formatMoney(0.000002128, "USD")).toBe("$0.00000213");
@@ -68,8 +71,9 @@ describe("formatMoney", () => {
   it("uses compact notation when asked", () => {
     expect(formatMoney(1_500_000, "USD", { compact: true })).toBe("$1.5M");
   });
-  it("renders local currency symbols", () => {
-    expect(formatMoney(1500, "NGN")).toContain("1,500");
+  it("renders narrow local currency symbols", () => {
+    expect(formatMoney(1354.78, "NGN")).toBe("₦1,355");
+    expect(formatMoney(0.0702, "NGN")).toBe("₦0.0702");
   });
 });
 
@@ -94,5 +98,24 @@ describe("lamports math", () => {
   });
   it("fromBaseUnits handles strings and decimals", () => {
     expect(fromBaseUnits("151660777334045", 6)).toBeCloseTo(151660777.334045);
+  });
+});
+
+describe("renderMoneyTokens", async () => {
+  const { renderMoneyTokens, usdToken, formatUsdCompact } = await import("@/lib/format");
+  it("replaces usd tokens with the formatter output", () => {
+    const text = `Liquidity ${usdToken(16_300)} — thin`;
+    expect(renderMoneyTokens(text, formatUsdCompact)).toBe("Liquidity $16.3K — thin");
+    expect(renderMoneyTokens(text, (u) => formatMoney(u * 1355, "NGN", { compact: true }))).toBe("Liquidity ₦22.1M — thin");
+  });
+  it("leaves text without tokens untouched", () => {
+    expect(renderMoneyTokens("Mint authority renounced", formatUsdCompact)).toBe("Mint authority renounced");
+  });
+});
+
+describe("formatMoney whole option", () => {
+  it("rounds button-style amounts to whole units", () => {
+    expect(formatMoney(129.87, "KES", { whole: true })).toMatch(/130$/);
+    expect(formatMoney(1, "USD", { whole: true })).toBe("$1");
   });
 });

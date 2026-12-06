@@ -86,14 +86,20 @@ export function detectCurrency(timeZone?: string, locale?: string): Currency {
  * Formats a local-currency amount. Long-tail token prices can be tiny
  * (0.000002), so small values use significant digits instead of 2 decimals.
  */
-export function formatMoney(amount: number, currency: Currency, opts: { compact?: boolean } = {}): string {
+export function formatMoney(
+  amount: number,
+  currency: Currency,
+  opts: { compact?: boolean; whole?: boolean } = {},
+): string {
   const abs = Math.abs(amount);
-  const base: Intl.NumberFormatOptions = { style: "currency", currency };
+  const base: Intl.NumberFormatOptions = { style: "currency", currency, currencyDisplay: "narrowSymbol" };
   let o: Intl.NumberFormatOptions;
   if (opts.compact && abs >= 10_000) o = { ...base, notation: "compact", maximumFractionDigits: 1 };
+  else if (opts.whole && (abs >= 10 || Number.isInteger(amount))) o = { ...base, maximumFractionDigits: 0 };
   else if (abs === 0) o = { ...base, maximumFractionDigits: 2 };
   else if (abs < 0.01) o = { ...base, maximumSignificantDigits: 3 };
   else if (abs < 1) o = { ...base, maximumFractionDigits: 4 };
+  else if (abs >= 1000) o = { ...base, maximumFractionDigits: 0 };
   else o = { ...base, maximumFractionDigits: 2 };
   return new Intl.NumberFormat("en-US", o).format(amount);
 }

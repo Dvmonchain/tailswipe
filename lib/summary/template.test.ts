@@ -44,7 +44,7 @@ describe("templateSummary", () => {
   it("handles unknown data without inventing numbers", () => {
     const s = templateSummary({ ...base, ageHours: null, liquidityUsd: null, volume24hUsd: null, change24hPct: null });
     expect(s).toContain("of unknown age");
-    expect(s).not.toMatch(/\$\d/);
+    expect(s).not.toMatch(/\{\{usd:/);
   });
 });
 

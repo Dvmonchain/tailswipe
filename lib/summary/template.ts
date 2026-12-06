@@ -1,4 +1,4 @@
-import { formatAgeHours, formatUsdCompact } from "@/lib/format";
+import { formatAgeHours, usdToken } from "@/lib/format";
 import type { SummaryInput } from "./types";
 
 /**
@@ -14,8 +14,8 @@ export function templateSummary(t: SummaryInput): string {
   parts.push(`${t.symbol} is a Solana token${dexTxt}, pool ${ageTxt}.`);
 
   const stats: string[] = [];
-  if (t.liquidityUsd !== null) stats.push(`${formatUsdCompact(t.liquidityUsd)} liquidity`);
-  if (t.volume24hUsd !== null) stats.push(`${formatUsdCompact(t.volume24hUsd)} 24h volume`);
+  if (t.liquidityUsd !== null) stats.push(`${usdToken(t.liquidityUsd)} liquidity`);
+  if (t.volume24hUsd !== null) stats.push(`${usdToken(t.volume24hUsd)} 24h volume`);
   if (t.change24hPct !== null) {
     const pct = Math.round(t.change24hPct);
     stats.push(pct === 0 ? "flat today" : `${pct > 0 ? "up" : "down"} ${Math.abs(pct).toLocaleString("en-US")}% today`);

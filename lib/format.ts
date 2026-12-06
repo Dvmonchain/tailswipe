@@ -43,3 +43,16 @@ export function num(v: unknown): number | null {
   const n = typeof v === "number" ? v : Number(v);
   return Number.isFinite(n) ? n : null;
 }
+
+/**
+ * Server-generated text (safety reasons, template summaries) embeds USD amounts
+ * as tokens so the client can render them in the user's currency:
+ * "Liquidity {{usd:16300}} — thin" → "Liquidity ₦22M — thin".
+ */
+export const usdToken = (n: number) => `{{usd:${Math.round(n)}}}`;
+
+const TOKEN_RE = /\{\{usd:(-?\d+(?:\.\d+)?)\}\}/g;
+
+export function renderMoneyTokens(text: string, fmt: (usd: number) => string): string {
+  return text.replace(TOKEN_RE, (_, n: string) => fmt(Number(n)));
+}

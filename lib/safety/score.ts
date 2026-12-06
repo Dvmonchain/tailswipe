@@ -1,5 +1,5 @@
 import { SAFETY_CONFIG, type CurvePoint, type SafetyConfig } from "./config";
-import { formatAgeHours, formatCountCompact, formatUsdCompact } from "../format";
+import { formatAgeHours, formatCountCompact, usdToken } from "../format";
 
 /**
  * Tailswipe Safety Score v1 — pure function, no I/O.
@@ -117,7 +117,7 @@ export function computeSafety(input: SafetyInput, cfg: SafetyConfig = SAFETY_CON
   }
   if (input.liquidityUsd !== null && input.liquidityUsd < cfg.hard.minLiquidityUsd) {
     flags.push("LOW_LIQUIDITY");
-    add(`Liquidity ${formatUsdCompact(input.liquidityUsd)} — too thin to trade safely`, "bad", 97);
+    add(`Liquidity ${usdToken(input.liquidityUsd)} — too thin to trade safely`, "bad", 97);
   }
   if (
     input.sells24h === 0 &&
@@ -164,13 +164,13 @@ export function computeSafety(input: SafetyInput, cfg: SafetyConfig = SAFETY_CON
       label: "Liquidity depth",
       weight: w.liquidity,
       score: l === null ? null : interpolate(l, c.liquidityUsd, true),
-      value: l === null ? "unknown" : formatUsdCompact(l),
+      value: l === null ? "unknown" : usdToken(l),
     });
     if (l === null) add("Liquidity unknown", "warn", 60);
     else if (l >= cfg.hard.minLiquidityUsd) {
-      if (l < b.liquidity.thin) add(`Liquidity ${formatUsdCompact(l)} — thin`, "warn", 65);
-      else if (l >= b.liquidity.healthy) add(`Liquidity ${formatUsdCompact(l)} — healthy`, "good", 60);
-      else add(`Liquidity ${formatUsdCompact(l)} — moderate`, "info", 35);
+      if (l < b.liquidity.thin) add(`Liquidity ${usdToken(l)} — thin`, "warn", 65);
+      else if (l >= b.liquidity.healthy) add(`Liquidity ${usdToken(l)} — healthy`, "good", 60);
+      else add(`Liquidity ${usdToken(l)} — moderate`, "info", 35);
     }
   }
 

@@ -16,7 +16,7 @@ export function SafetyBadge({
   className,
 }: {
   level: SafetyLevel;
-  score: number;
+  score?: number;
   size?: "sm" | "md";
   className?: string;
 }) {
@@ -29,11 +29,11 @@ export function SafetyBadge({
         tone,
         className,
       )}
-      aria-label={`Safety: ${label}, score ${score} out of 100`}
+      aria-label={score === undefined ? `Safety: ${label}` : `Safety: ${label}, score ${score} out of 100`}
     >
       <Icon aria-hidden className={size === "sm" ? "size-3.5" : "size-4"} />
       <span>{label}</span>
-      <span className="font-mono tabular-nums opacity-80">{score}</span>
+      {score !== undefined && <span className="font-mono tabular-nums opacity-80">{score}</span>}
     </span>
   );
 }

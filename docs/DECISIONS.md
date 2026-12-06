@@ -136,3 +136,49 @@ but the wallet still prompts.
 - Swiped tokens are remembered for the browser session.
 - More pages load when fewer than 5 cards remain.
 - Space pauses auto-refresh.
+
+## 2026-12-06 — Phase 3
+
+**D20. Swap flow: Jupiter Swap API V2, order → wallet signs → execute.**
+Verified against the current docs and a live keyless quote
+(`docs/samples/jupiter_order_quote.json`).
+- **What's newer than the spec:** `/order` now also returns `priceImpact` (in
+  percentage points), `inUsdValue`, `gasless`, and per-pair fees (`feeBps`,
+  10 bps on most long-tail tokens). The buy sheet shows impact and fee.
+- **Inputs:** Tailswipe only buys, paying with SOL or USDC. The server enforces
+  this with zod, plus a $100 cap (5% tolerance for SOL price moves).
+- **SOL reserve:** paying with SOL keeps back 0.003 SOL, which covers the new
+  token account (~0.00204 SOL), fees, and the rent-exempt minimum. The sheet
+  blocks the buy and shows "Add SOL" help when the wallet is short.
+- **Keyless limits:** keyless Jupiter allows 0.5 requests/second per server IP.
+  Quote previews refresh every 20s and are shared through an 8s server cache.
+  For a busy deployment, set the free `JUPITER_API_KEY` (1 RPS).
+- **Execute check:** `/api/swap/execute` refuses anything that isn't a
+  deserializable, signed versioned transaction. The server never signs or holds
+  keys.
+
+**D21. Wallets: Wallet Standard discovery, our own connect dialog.**
+- `wallets=[]`: Phantom, Solflare and Backpack register themselves through
+  Wallet Standard.
+- Android browsers get Mobile Wallet Adapter automatically (built into
+  wallet-adapter-react).
+- iOS and other mobile browsers without a wallet get "Open in Phantom" /
+  "Open in Solflare" deep links.
+- `@solana/wallet-adapter-react-ui` is no longer used; the dialog is shadcn,
+  for brand consistency.
+- The browser never calls an RPC: balances come from
+  `/api/wallet/:address/balances` via the server's `SOLANA_RPC_URL`, so a
+  private RPC key stays server-side.
+
+**D22. My Snipes lives in localStorage (per wallet) for now.**
+- Server sync without auth would let anyone write to anyone's list. Verifying
+  signatures onchain is possible but not needed for the demo.
+- Value = amount received × current CoinGecko price (`tokens/multi`), refreshed
+  every 60s. Cost = Jupiter's `inUsdValue`.
+- Phase 4's wallet page adds CoinGecko wallet PnL for the full onchain picture.
+
+**D23. Buy-flow tests use a fake Wallet Standard wallet.**
+`e2e/manual/buy-flow.mjs` registers a test wallet and mocks
+order-with-taker/execute, while live quotes still hit Jupiter. It covers:
+success, insufficient SOL, red-token acknowledgement, and execute failure. No
+keys or funds are involved.

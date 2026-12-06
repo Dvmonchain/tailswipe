@@ -1,0 +1,133 @@
+"use client";
+
+import { useWallet } from "@solana/wallet-adapter-react";
+import { VersionedTransaction } from "@solana/web3.js";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCallback, useState } from "react";
+import type { FeedCard } from "@/lib/feed/types";
+import { base64ToBytes, bytesToBase64 } from "@/lib/solana/base64";
+import type { PayToken } from "@/lib/swap/constants";
+import { isUserRejection } from "@/lib/swap/errors";
+import type { BuyPlan } from "@/lib/swap/plan";
+import type { SwapOrder, SwapResult } from "@/lib/swap/types";
+import { ApiError, fetchJson } from "./api";
+import { addSnipe } from "./snipes";
+
+/** Live price preview (no wallet, no transaction). Refreshes every 20s to respect Jupiter's keyless limit. */
+export function useQuote(outputMint: string | null, plan: BuyPlan, enabled: boolean) {
+  const ready = enabled && Boolean(outputMint) && plan.amount !== "0" && plan.problem?.kind !== "BAD_AMOUNT";
+  return useQuery({
+    queryKey: ["quote", plan.inputMint, outputMint, plan.amount],
+    queryFn: () =>
+      fetchJson<SwapOrder>(
+        `/api/swap/order?inputMint=${plan.inputMint}&outputMint=${outputMint}&amount=${plan.amount}`,
+      ),
+    enabled: ready,
+    staleTime: 15_000,
+    refetchInterval: 20_000,
+    retry: (n, e) => n < 2 && e instanceof ApiError && e.isRateLimited,
+    retryDelay: 3_000,
+  });
+}
+
+export type BuyStep =
+  | { step: "idle" }
+  | { step: "preparing" }
+  | { step: "signing" }
+  | { step: "sending" }
+  | { step: "success"; signature: string; outAmount: string | null }
+  | { step: "error"; message: string; signature?: string | null };
+
+/**
+ * The buy flow: fresh order for this wallet → wallet signs (user approves in the
+ * wallet) → our server forwards to Jupiter /execute. No step runs without an
+ * explicit tap; the wallet prompt is the final confirmation.
+ */
+export function useBuy() {
+  const { publicKey, signTransaction } = useWallet();
+  const qc = useQueryClient();
+  const [state, setState] = useState<BuyStep>({ step: "idle" });
+
+  const reset = useCallback(() => setState({ step: "idle" }), []);
+
+  const buy = useCallback(
+    async (card: FeedCard, plan: BuyPlan, meta: { amountUsd: number; pay: PayToken }) => {
+      if (!publicKey || !signTransaction) {
+        setState({ step: "error", message: "Connect a wallet first." });
+        return;
+      }
+      if (plan.problem) {
+        setState({ step: "error", message: "Not enough balance for this buy." });
+        return;
+      }
+      const taker = publicKey.toBase58();
+      try {
+        setState({ step: "preparing" });
+        const order = await fetchJson<SwapOrder>(
+          `/api/swap/order?inputMint=${plan.inputMint}&outputMint=${card.mint}&amount=${plan.amount}&taker=${taker}`,
+        );
+        if (order.problem || !order.transaction) {
+          setState({ step: "error", message: order.problem?.message ?? "Jupiter couldn't prepare this swap." });
+          return;
+        }
+
+        setState({ step: "signing" });
+        const tx = VersionedTransaction.deserialize(base64ToBytes(order.transaction));
+        let signed: VersionedTransaction;
+        try {
+          signed = await signTransaction(tx);
+        } catch (e) {
+          setState({
+            step: "error",
+            message: isUserRejection(e) ? "You cancelled in your wallet. Nothing was spent." : "Your wallet couldn't sign this swap.",
+          });
+          return;
+        }
+
+        setState({ step: "sending" });
+        const result = await fetchJson<SwapResult>("/api/swap/execute", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            signedTransaction: bytesToBase64(signed.serialize()),
+            requestId: order.requestId,
+            ...(order.lastValidBlockHeight ? { lastValidBlockHeight: order.lastValidBlockHeight } : {}),
+          }),
+        });
+
+        void qc.invalidateQueries({ queryKey: ["balances"] });
+        if (!result.ok || !result.signature) {
+          setState({ step: "error", message: result.message ?? "The swap failed.", signature: result.signature });
+          return;
+        }
+
+        const outAmount = result.totalOutputAmount ?? order.outAmount;
+        addSnipe({
+          signature: result.signature,
+          wallet: taker,
+          mint: card.mint,
+          poolAddress: card.poolAddress,
+          symbol: card.symbol,
+          name: card.name,
+          imageUrl: card.imageUrl,
+          decimals: card.decimals,
+          costUsd: order.inUsdValue ?? meta.amountUsd,
+          payToken: meta.pay,
+          outAmount,
+          priceUsdAtBuy: card.priceUsd,
+          safetyLevel: card.safety.level,
+          boughtAt: new Date().toISOString(),
+        });
+        setState({ step: "success", signature: result.signature, outAmount });
+      } catch (e) {
+        setState({
+          step: "error",
+          message: e instanceof ApiError ? e.message : "Something went wrong. Check your wallet before retrying.",
+        });
+      }
+    },
+    [publicKey, signTransaction, qc],
+  );
+
+  return { state, buy, reset, connected: Boolean(publicKey) };
+}

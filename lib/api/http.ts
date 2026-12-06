@@ -1,6 +1,8 @@
 import "server-only";
 import type { z } from "zod";
 import { CoinGeckoError } from "@/lib/coingecko/client";
+import { JupiterError } from "@/lib/jupiter/client";
+import { RpcError } from "@/lib/solana/rpc";
 
 /** Consistent error shape for every route: { error: { code, message } }. */
 export type ErrorCode =
@@ -30,7 +32,22 @@ export function handleError(e: unknown): Response {
         return errorResponse(502, "UPSTREAM_ERROR", "Market data is temporarily unavailable. Try again.");
     }
   }
-  console.error("[api] unhandled", e);
+  if (e instanceof JupiterError) {
+    switch (e.code) {
+      case "RATE_LIMITED":
+        return errorResponse(503, "UPSTREAM_RATE_LIMITED", "Jupiter is busy. Try again in a few seconds.", {
+          "retry-after": "3",
+        });
+      case "BAD_REQUEST":
+        return errorResponse(400, "BAD_REQUEST", "Jupiter couldn't route this swap. The token may not be tradable right now.");
+      default:
+        return errorResponse(502, "UPSTREAM_ERROR", "Jupiter is temporarily unavailable. Try again.");
+    }
+  }
+  if (e instanceof RpcError) {
+    return errorResponse(502, "UPSTREAM_ERROR", "Couldn't reach the Solana network. Try again.");
+  }
+  console.error("[api] unhandled", e instanceof Error ? e.message : "unknown error");
   return errorResponse(500, "INTERNAL", "Something went wrong");
 }
 

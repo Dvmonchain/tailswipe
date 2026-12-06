@@ -85,12 +85,24 @@ docs/
 
 ## Request flow: a swap
 
-1. Client: `GET /api/swap/order?inputMint&outputMint&amount&taker`.
-2. Server validates (zod, mint format, USD cap) and proxies Jupiter `GET /order`.
-3. Client deserializes the base64 `VersionedTransaction`; the wallet signs.
-4. Client: `POST /api/swap/execute { signedTransaction, requestId }`.
-5. Server proxies Jupiter `POST /execute` and returns status and signature.
-6. Client records the snipe (localStorage, plus Redis when configured).
+0. While the buy sheet is open, it shows a live preview from `GET /api/swap/order`
+   without `taker`. That is a quote only: no transaction, cached 8s on the
+   server, refreshed every 20s.
+1. The user taps Buy, and the client calls
+   `GET /api/swap/order?inputMint&outputMint&amount&taker`.
+2. The server validates the request (zod; input must be SOL/USDC; mint format;
+   $100 cap priced with CoinGecko SOL) and proxies Jupiter `GET /order`, adding
+   `x-api-key` if set.
+3. The client deserializes the base64 `VersionedTransaction`, and the user
+   approves in their wallet (`signTransaction`).
+4. Client: `POST /api/swap/execute { signedTransaction, requestId, lastValidBlockHeight }`.
+5. The server checks that it is a signed versioned transaction, proxies Jupiter
+   `POST /execute`, and maps error codes to plain English (`lib/swap/errors.ts`).
+6. The client records the snipe in localStorage, per wallet (D22).
+
+Balance checks (SOL + USDC) run before step 1, via
+`/api/wallet/:address/balances` on the server RPC. A 0.003 SOL reserve is
+kept for rent and fees (D20).
 
 ## Rate-limit strategy (CoinGecko)
 

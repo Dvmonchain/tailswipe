@@ -8,6 +8,7 @@ import { CurrencySelect } from "@/components/CurrencySelect";
 import { Logo } from "@/components/Logo";
 import { TokenDetails } from "@/components/token/TokenDetails";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { WalletButton } from "@/components/wallet/WalletButton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useMoney } from "@/lib/client/rates";
 import { updateSettings, useSettings } from "@/lib/client/settings";
@@ -37,7 +38,7 @@ export function SwipeScreen() {
         <Logo />
         <div className="flex items-center gap-2">
           <CurrencySelect className="w-[84px]" />
-          {/* Wallet button arrives in Phase 3 */}
+          <WalletButton />
         </div>
       </header>
 

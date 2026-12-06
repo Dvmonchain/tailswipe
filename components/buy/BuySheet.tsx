@@ -1,23 +1,29 @@
 "use client";
 
-import { ShieldAlert, Zap } from "lucide-react";
-import { useState } from "react";
+import { CheckCircle2, Copy, ExternalLink, Loader2, ShieldAlert, Wallet, XCircle, Zap } from "lucide-react";
+import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
 import { SafetyBadge } from "@/components/safety/SafetyBadge";
 import { TokenAvatar } from "@/components/token/TokenAvatar";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { useConnectDialog } from "@/components/wallet/WalletProviders";
+import { useBalances } from "@/lib/client/balances";
 import { useLocalText, useMoney, useRates } from "@/lib/client/rates";
 import { useSettings } from "@/lib/client/settings";
-import { formatMoney } from "@/lib/currency";
+import { useBuy, useQuote } from "@/lib/client/useBuy";
+import { formatMoney, lamportsToSol } from "@/lib/currency";
 import type { FeedCard } from "@/lib/feed/types";
+import { BUY_PRESETS_USD, MAX_BUY_USD, solscanTx, type PayToken } from "@/lib/swap/constants";
+import { planBuy, type BuyProblem } from "@/lib/swap/plan";
 import { cn } from "@/lib/utils";
 
-export const BUY_PRESETS_USD = [1, 5, 10] as const;
-export const MAX_BUY_USD = 100;
+const fmtTokens = (n: number) => n.toLocaleString("en-US", { maximumSignificantDigits: 4 });
 
 /**
- * Buy confirmation sheet. Phase 2: amount selection and quote preview.
- * Phase 3 wires the wallet + Jupiter order/sign/execute flow into `onConfirm`.
+ * Buy confirmation sheet. Swiping right only opens this; nothing is bought
+ * until the user taps Confirm *and* approves in their wallet (D18).
  */
 export function BuySheet({
   card,
@@ -32,17 +38,55 @@ export function BuySheet({
   const money = useMoney();
   const text = useLocalText();
   const { data: rates } = useRates();
+  const { address, data: balances } = useBalances();
+  const { open: openConnect } = useConnectDialog();
+  const { state, buy, reset, connected } = useBuy();
+
   const [amountUsd, setAmountUsd] = useState<number>(defaultBuyUsd);
   const [custom, setCustom] = useState("");
+  const [pay, setPay] = useState<PayToken>("SOL");
+  const [riskAck, setRiskAck] = useState(false);
+
+  const plan = useMemo(
+    () => planBuy({ amountUsd, pay, solPriceUsd: rates?.sol.priceUsd, balances: balances ?? null }),
+    [amountUsd, pay, rates?.sol.priceUsd, balances],
+  );
+  const busy = state.step === "preparing" || state.step === "signing" || state.step === "sending";
+  const done = state.step === "success" || state.step === "error";
+  const quote = useQuote(card?.mint ?? null, plan, open && !busy && !done);
+
+  // Celebrate (respecting reduced motion).
+  useEffect(() => {
+    if (state.step !== "success") return;
+    void import("canvas-confetti").then(({ default: confetti }) =>
+      confetti({ particleCount: 120, spread: 70, origin: { y: 0.7 }, disableForReducedMotion: true }),
+    );
+  }, [state.step]);
 
   if (!card) return null;
-  const estTokens = card.priceUsd ? amountUsd / card.priceUsd : null;
-  const solCost = rates ? amountUsd / rates.sol.priceUsd : null;
+
+  const usdcAvailable = (balances?.usdcUnits ?? 0) >= 1_000_000;
   const customValid = custom === "" || (Number(custom) > 0 && Number(custom) <= MAX_BUY_USD);
+  const isRed = card.safety.level === "red";
+  const q = quote.data && !quote.data.problem ? quote.data : null;
+  const estTokens =
+    q && card.decimals != null
+      ? Number(q.outAmount) / 10 ** card.decimals
+      : card.priceUsd
+        ? amountUsd / card.priceUsd
+        : null;
+  const impact = q?.priceImpactPct ?? null;
+  const solCost = rates ? amountUsd / rates.sol.priceUsd : null;
+  const canConfirm = connected && customValid && !plan.problem && (!isRed || riskAck) && !busy;
+
+  const onConfirm = () => {
+    if (!connected) return openConnect();
+    void buy(card, plan, { amountUsd, pay });
+  };
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="bottom" className="mx-auto max-w-lg rounded-t-3xl">
+    <Sheet open={open} onOpenChange={(o) => !busy && onOpenChange(o)}>
+      <SheetContent side="bottom" className="mx-auto max-h-[92dvh] max-w-lg overflow-y-auto rounded-t-3xl">
         <SheetHeader>
           <div className="flex items-center gap-3 pr-8">
             <TokenAvatar src={card.imageUrl} symbol={card.symbol} size={40} />
@@ -54,92 +98,300 @@ export function BuySheet({
           </div>
         </SheetHeader>
 
-        <div className="space-y-4 px-4">
-          {card.safety.level !== "green" && (
-            <p className="flex items-start gap-2 rounded-xl bg-warn/10 p-3 text-sm text-warn">
-              <ShieldAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
-              <span>{text(card.safety.reasons.find((r) => r.tone === "bad" || r.tone === "warn")?.text ?? "Higher risk token")}</span>
-            </p>
-          )}
-
-          <fieldset>
-            <legend className="mb-2 text-sm font-medium">Amount</legend>
-            <div className="grid grid-cols-4 gap-2">
-              {BUY_PRESETS_USD.map((usd) => (
-                <button
-                  key={usd}
-                  type="button"
-                  onClick={() => {
-                    setAmountUsd(usd);
-                    setCustom("");
-                  }}
-                  aria-pressed={amountUsd === usd && custom === ""}
+        {state.step === "success" ? (
+          <SuccessView
+            symbol={card.symbol}
+            tokens={state.outAmount && card.decimals != null ? Number(state.outAmount) / 10 ** card.decimals : null}
+            signature={state.signature}
+            onDone={() => onOpenChange(false)}
+          />
+        ) : state.step === "error" ? (
+          <ErrorView message={state.message} signature={state.signature ?? null} onRetry={reset} onClose={() => onOpenChange(false)} />
+        ) : (
+          <>
+            <div className="space-y-4 px-4">
+              {card.safety.level !== "green" && (
+                <p
                   className={cn(
-                    "rounded-xl border px-2 py-2.5 text-center font-mono text-sm tabular-nums transition",
-                    amountUsd === usd && custom === ""
-                      ? "border-safe bg-safe/15 text-safe"
-                      : "border-border hover:bg-muted",
+                    "flex items-start gap-2 rounded-xl p-3 text-sm",
+                    isRed ? "bg-danger/10 text-danger" : "bg-warn/10 text-warn",
                   )}
                 >
-                  ${usd}
-                </button>
-              ))}
-              <label className="relative">
-                <span className="sr-only">Custom amount in US dollars (max {MAX_BUY_USD})</span>
-                <span className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-sm text-muted-foreground">$</span>
-                <input
-                  inputMode="decimal"
-                  placeholder="Custom"
-                  value={custom}
-                  onChange={(e) => {
-                    const v = e.target.value.replace(/[^\d.]/g, "");
-                    setCustom(v);
-                    const n = Number(v);
-                    if (n > 0 && n <= MAX_BUY_USD) setAmountUsd(n);
-                  }}
-                  className={cn(
-                    "w-full rounded-xl border bg-transparent py-2.5 pr-2 pl-5 font-mono text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                    customValid ? "border-border" : "border-danger",
+                  <ShieldAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
+                  <span>
+                    {text(card.safety.reasons.find((r) => r.tone === "bad" || r.tone === "warn")?.text ?? "Higher risk token")}
+                  </span>
+                </p>
+              )}
+
+              <fieldset disabled={busy}>
+                <legend className="mb-2 text-sm font-medium">Amount</legend>
+                <div className="grid grid-cols-4 gap-2">
+                  {BUY_PRESETS_USD.map((usd) => (
+                    <button
+                      key={usd}
+                      type="button"
+                      onClick={() => {
+                        setAmountUsd(usd);
+                        setCustom("");
+                      }}
+                      aria-pressed={amountUsd === usd && custom === ""}
+                      className={cn(
+                        "rounded-xl border px-2 py-2.5 text-center font-mono text-sm tabular-nums transition",
+                        amountUsd === usd && custom === "" ? "border-safe bg-safe/15 text-safe" : "border-border hover:bg-muted",
+                      )}
+                    >
+                      ${usd}
+                    </button>
+                  ))}
+                  <label className="relative">
+                    <span className="sr-only">Custom amount in US dollars (max {MAX_BUY_USD})</span>
+                    <span className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-sm text-muted-foreground">
+                      $
+                    </span>
+                    <input
+                      inputMode="decimal"
+                      placeholder="Custom"
+                      value={custom}
+                      onChange={(e) => {
+                        const v = e.target.value.replace(/[^\d.]/g, "");
+                        setCustom(v);
+                        const n = Number(v);
+                        if (n > 0 && n <= MAX_BUY_USD) setAmountUsd(n);
+                      }}
+                      className={cn(
+                        "w-full rounded-xl border bg-transparent py-2.5 pr-2 pl-5 font-mono text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                        customValid ? "border-border" : "border-danger",
+                      )}
+                      aria-invalid={!customValid}
+                    />
+                  </label>
+                </div>
+                {!customValid && <p className="mt-1 text-xs text-danger">Enter between $0.01 and ${MAX_BUY_USD}.</p>}
+              </fieldset>
+
+              {connected && usdcAvailable && (
+                <div className="flex items-center gap-2 text-sm" role="radiogroup" aria-label="Pay with">
+                  <span className="text-muted-foreground">Pay with</span>
+                  {(["SOL", "USDC"] as const).map((t) => (
+                    <button
+                      key={t}
+                      type="button"
+                      role="radio"
+                      aria-checked={pay === t}
+                      disabled={busy}
+                      onClick={() => setPay(t)}
+                      className={cn(
+                        "rounded-full px-3 py-1 font-mono text-xs ring-1 ring-inset",
+                        pay === t ? "bg-foreground text-background ring-foreground" : "ring-border hover:bg-muted",
+                      )}
+                    >
+                      {t}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              <dl className="space-y-1.5 rounded-xl bg-muted/50 p-3 text-sm">
+                <Row label="You pay">
+                  {money(amountUsd)}
+                  {currency !== "USD" && <span className="text-muted-foreground"> · {formatMoney(amountUsd, "USD")}</span>}
+                </Row>
+                {pay === "SOL" && <Row label="In SOL">{solCost === null ? "…" : `≈ ${solCost.toFixed(5)} SOL`}</Row>}
+                <Row label="You get (est.)">
+                  {quote.isFetching && !q ? (
+                    <span className="text-muted-foreground">Getting price…</span>
+                  ) : estTokens === null ? (
+                    "unknown"
+                  ) : (
+                    `≈ ${fmtTokens(estTokens)} ${card.symbol}`
                   )}
-                  aria-invalid={!customValid}
-                />
-              </label>
-            </div>
-            {!customValid && <p className="mt-1 text-xs text-danger">Enter between $0.01 and ${MAX_BUY_USD}.</p>}
-          </fieldset>
+                </Row>
+                {impact !== null && Math.abs(impact) >= 0.01 && (
+                  <Row label="Price impact">
+                    <span className={cn(Math.abs(impact) >= 5 ? "text-danger" : Math.abs(impact) >= 1 ? "text-warn" : "")}>
+                      {impact.toFixed(2)}%
+                    </span>
+                  </Row>
+                )}
+                <Row label="Route">
+                  Jupiter{q?.feeBps != null ? ` · fee ${(q.feeBps / 100).toFixed(2)}%` : " · best price"}
+                </Row>
+              </dl>
+              {quote.data?.problem && <p className="text-xs text-warn">{quote.data.problem.message}</p>}
+              {quote.isError && (
+                <p className="text-xs text-warn">
+                  {quote.error instanceof Error ? quote.error.message : "Couldn't get a live price."} You can still try.
+                </p>
+              )}
 
-          <dl className="space-y-1.5 rounded-xl bg-muted/50 p-3 text-sm">
-            <div className="flex justify-between">
-              <dt className="text-muted-foreground">You pay</dt>
-              <dd className="text-right font-mono tabular-nums">
-                {money(amountUsd)}
-                {currency !== "USD" && <span className="text-muted-foreground"> · {formatMoney(amountUsd, "USD")}</span>}
-              </dd>
-            </div>
-            <div className="flex justify-between">
-              <dt className="text-muted-foreground">In SOL</dt>
-              <dd className="font-mono tabular-nums">{solCost === null ? "…" : `≈ ${solCost.toFixed(5)} SOL`}</dd>
-            </div>
-            <div className="flex justify-between">
-              <dt className="text-muted-foreground">You get (est.)</dt>
-              <dd className="font-mono tabular-nums">
-                {estTokens === null ? "unknown" : `≈ ${estTokens.toLocaleString("en-US", { maximumSignificantDigits: 4 })} ${card.symbol}`}
-              </dd>
-            </div>
-            <div className="flex justify-between">
-              <dt className="text-muted-foreground">Route</dt>
-              <dd>Jupiter · best price</dd>
-            </div>
-          </dl>
-        </div>
+              {(plan.problem?.kind === "INSUFFICIENT_SOL" || plan.problem?.kind === "INSUFFICIENT_USDC") && address && (
+                <FundingHelp problem={plan.problem} address={address} />
+              )}
 
-        <SheetFooter>
-          <Button size="lg" disabled className="w-full bg-safe text-safe-foreground">
-            <Zap aria-hidden /> Wallet connect arrives in the next build
-          </Button>
-          <p className="text-center text-[11px] text-muted-foreground">Not financial advice. Long-tail tokens are high risk.</p>
-        </SheetFooter>
+              {isRed && (
+                <label className="flex items-start gap-3 rounded-xl border border-danger/40 p-3 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={riskAck}
+                    onChange={(e) => setRiskAck(e.target.checked)}
+                    disabled={busy}
+                    className="mt-0.5 size-4 accent-[var(--color-danger)]"
+                  />
+                  <span>
+                    I understand this token is <strong className="text-danger">high risk</strong> and I could lose everything I put
+                    in.
+                  </span>
+                </label>
+              )}
+            </div>
+
+            <SheetFooter>
+              <Button
+                size="lg"
+                onClick={onConfirm}
+                disabled={connected ? !canConfirm : busy}
+                className="w-full bg-safe text-safe-foreground hover:bg-safe/90"
+              >
+                {!connected ? (
+                  <>
+                    <Wallet aria-hidden /> Connect wallet to buy
+                  </>
+                ) : busy ? (
+                  <>
+                    <Loader2 className="animate-spin" aria-hidden />
+                    {state.step === "preparing" ? "Getting best price…" : state.step === "signing" ? "Approve in your wallet…" : "Sending to Solana…"}
+                  </>
+                ) : plan.problem?.kind === "NO_PRICE" ? (
+                  <>
+                    <Loader2 className="animate-spin" aria-hidden /> Loading SOL price…
+                  </>
+                ) : (
+                  <>
+                    <Zap aria-hidden /> Buy {money(amountUsd, { whole: true })} of {card.symbol}
+                  </>
+                )}
+              </Button>
+              <p className="text-center text-[11px] text-muted-foreground">
+                You&apos;ll approve this in your wallet. Not financial advice. Long-tail tokens are high risk.
+              </p>
+            </SheetFooter>
+          </>
+        )}
       </SheetContent>
     </Sheet>
+  );
+}
+
+function Row({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex justify-between gap-3">
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="text-right font-mono tabular-nums">{children}</dd>
+    </div>
+  );
+}
+
+function FundingHelp({ problem, address }: { problem: BuyProblem; address: string }) {
+  let msg: string;
+  if (problem.kind === "INSUFFICIENT_SOL") {
+    msg = `You need about ${lamportsToSol(problem.needLamports).toFixed(4)} SOL (this includes ~0.003 SOL for network fees and the new token account). You have ${lamportsToSol(problem.haveLamports).toFixed(4)} SOL.`;
+  } else if (problem.kind === "INSUFFICIENT_USDC") {
+    msg = `You have ${(problem.haveUnits / 1e6).toFixed(2)} USDC. Pick a smaller amount or pay with SOL.`;
+  } else {
+    return null;
+  }
+  return (
+    <div className="space-y-2 rounded-xl border border-warn/40 bg-warn/5 p-3 text-sm">
+      <p className="font-medium text-warn">{problem.kind === "INSUFFICIENT_SOL" ? "Add SOL to buy" : "Not enough USDC"}</p>
+      <p className="text-muted-foreground">{msg}</p>
+      {problem.kind === "INSUFFICIENT_SOL" && (
+        <>
+          <p className="text-muted-foreground">
+            Send SOL to your wallet from an exchange or another wallet, or use your wallet&apos;s Buy button.
+          </p>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => void navigator.clipboard.writeText(address).then(() => toast("Wallet address copied"))}
+          >
+            <Copy aria-hidden /> Copy my address
+          </Button>
+        </>
+      )}
+    </div>
+  );
+}
+
+function SuccessView({
+  symbol,
+  tokens,
+  signature,
+  onDone,
+}: {
+  symbol: string;
+  tokens: number | null;
+  signature: string;
+  onDone: () => void;
+}) {
+  return (
+    <div className="space-y-4 px-4 pb-6 text-center" role="status">
+      <CheckCircle2 className="mx-auto size-12 text-safe" aria-hidden />
+      <div>
+        <p className="text-lg font-semibold">You sniped {symbol}!</p>
+        {tokens !== null && <p className="text-muted-foreground">≈ {fmtTokens(tokens)} {symbol} is in your wallet.</p>}
+      </div>
+      <a
+        href={solscanTx(signature)}
+        target="_blank"
+        rel="noreferrer"
+        className="inline-flex items-center gap-1 text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
+      >
+        View on Solscan <ExternalLink className="size-3.5" aria-hidden />
+      </a>
+      <div className="grid grid-cols-2 gap-2">
+        <Button variant="outline" asChild>
+          <Link href="/wallet">My Snipes</Link>
+        </Button>
+        <Button onClick={onDone} className="bg-safe text-safe-foreground hover:bg-safe/90">
+          Keep swiping
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function ErrorView({
+  message,
+  signature,
+  onRetry,
+  onClose,
+}: {
+  message: string;
+  signature: string | null;
+  onRetry: () => void;
+  onClose: () => void;
+}) {
+  return (
+    <div className="space-y-4 px-4 pb-6 text-center" role="alert">
+      <XCircle className="mx-auto size-12 text-danger" aria-hidden />
+      <p className="font-medium">{message}</p>
+      {signature && (
+        <a
+          href={solscanTx(signature)}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex items-center gap-1 text-sm text-muted-foreground underline underline-offset-4"
+        >
+          Check on Solscan <ExternalLink className="size-3.5" aria-hidden />
+        </a>
+      )}
+      <div className="grid grid-cols-2 gap-2">
+        <Button variant="outline" onClick={onClose}>
+          Close
+        </Button>
+        <Button onClick={onRetry}>Try again</Button>
+      </div>
+    </div>
   );
 }

@@ -1,7 +1,7 @@
 import "server-only";
 import type { z } from "zod";
 import { env } from "@/lib/env";
-import { JupExecuteSchema, JupOrderSchema } from "@/lib/swap/types";
+import { JupBuildSchema, JupExecuteSchema, JupOrderSchema } from "@/lib/swap/types";
 
 /**
  * Jupiter Swap API V2. Keyless works (0.5 RPS on /order, 20 RPS on /execute);
@@ -79,4 +79,27 @@ export function jupExecute(body: { signedTransaction: string; requestId: string;
     // /execute waits for the transaction to land; give it time.
     45_000,
   );
+}
+
+/**
+ * GET /build: raw swap instructions (Metis router only) for a transaction we
+ * assemble ourselves. Used by Blinks, where the wallet sends the transaction:
+ * /order transactions must go through /execute (Jupiter docs), /build ones
+ * must not. Shares the keyless 0.5 RPS bucket with /order.
+ */
+export function jupBuild(params: {
+  inputMint: string;
+  outputMint: string;
+  amount: string;
+  taker: string;
+  slippageBps: number;
+}) {
+  const q = new URLSearchParams({
+    inputMint: params.inputMint,
+    outputMint: params.outputMint,
+    amount: params.amount,
+    taker: params.taker,
+    slippageBps: String(params.slippageBps),
+  });
+  return call(`${BASE}/build?${q}`, { headers: headers() }, JupBuildSchema, 12_000);
 }

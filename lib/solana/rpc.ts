@@ -82,3 +82,25 @@ export async function getWalletBalances(address: string): Promise<WalletBalances
 export async function invalidateBalances(address: string) {
   await getCache().set(`rpc:balances:${address}`, null, 1);
 }
+
+const SimulationSchema = z.object({
+  value: z.object({
+    err: z.unknown().nullable(),
+    unitsConsumed: z.number().nullable().optional(),
+    logs: z.array(z.string()).nullable().optional(),
+  }),
+});
+
+/**
+ * Simulates an unsigned transaction (no signature check, fresh blockhash).
+ * Used to size the compute-unit limit and to catch failures before the wallet
+ * prompts.
+ */
+export async function simulateTransaction(base64Tx: string) {
+  const r = await rpc(
+    "simulateTransaction",
+    [base64Tx, { encoding: "base64", sigVerify: false, replaceRecentBlockhash: true, commitment: "processed" }],
+    SimulationSchema,
+  );
+  return { ok: r.value.err == null, unitsConsumed: r.value.unitsConsumed ?? null, logs: r.value.logs ?? [] };
+}

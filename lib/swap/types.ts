@@ -80,3 +80,37 @@ export interface SwapResult {
   totalInputAmount: string | null;
   totalOutputAmount: string | null;
 }
+
+/** One instruction as Jupiter /build returns it. */
+const JupInstructionSchema = z.object({
+  programId: z.string(),
+  accounts: z.array(z.object({ pubkey: z.string(), isSigner: z.boolean(), isWritable: z.boolean() })),
+  data: z.string(), // base64
+});
+export type JupInstruction = z.infer<typeof JupInstructionSchema>;
+
+/**
+ * GET /swap/v2/build: raw Metis instructions for transactions we assemble and
+ * the wallet sends itself (Blinks, D31). Sample: docs/samples/jupiter_build.json.
+ */
+export const JupBuildSchema = z
+  .object({
+    inAmount: z.string(),
+    outAmount: z.string(),
+    otherAmountThreshold: z.string().optional(),
+    slippageBps: z.number().optional(),
+    priceImpactPct: z.union([z.string(), z.number()]).optional(),
+    computeBudgetInstructions: z.array(JupInstructionSchema).default([]),
+    setupInstructions: z.array(JupInstructionSchema).default([]),
+    swapInstruction: JupInstructionSchema,
+    cleanupInstruction: JupInstructionSchema.nullable().optional(),
+    otherInstructions: z.array(JupInstructionSchema).default([]),
+    tipInstruction: JupInstructionSchema.nullable().optional(),
+    addressesByLookupTableAddress: z.record(z.string(), z.array(z.string())).nullable().default({}),
+    blockhashWithMetadata: z.object({
+      blockhash: z.array(z.number().int().min(0).max(255)).length(32),
+      lastValidBlockHeight: z.number(),
+    }),
+  })
+  .passthrough();
+export type JupBuild = z.infer<typeof JupBuildSchema>;

@@ -305,3 +305,51 @@ without Anthropic.
     `/how-it-works` 100.
   - Accessibility, Best Practices and SEO: 100 on every page.
   - LCP 0.9 s on every page.
+
+## Phase 6: Blinks
+
+**D31. Blinks: buy from a post, built on Jupiter `/build`.**
+- **What:** a Solana Action at `/api/actions/buy/[mint]`.
+  - `GET` returns the token's Safety Score, level and summary (USD), "Data by
+    CoinGecko API", and buttons for $1 / $5 / $10 plus a custom amount (max $100).
+  - `POST ?amount=` with `{account}` returns an unsigned transaction.
+  - `/actions.json` maps shared `/token/*` links to the Action.
+  - The icon is a generated 600×600 PNG (`/api/actions/image/[mint]`, `next/og`).
+  - The token page has "Copy Blink link"
+    (`https://dial.to/?action=solana-action:<encoded url>`).
+- **Why not `/order` like the app?** Jupiter's docs (2026-12-06) say `/order`
+  transactions are built for `/execute`: JupiterZ quotes need a market-maker
+  signature added there, and gasless routes need a sponsor signature. A Blink's
+  wallet signs and sends the transaction itself. The documented self-send path
+  is `GET /swap/v2/build`.
+  - It returns raw instructions plus lookup-table addresses and a blockhash.
+  - We assemble a v0 transaction with the user as fee payer and sole signer.
+  - We simulate it on our RPC to size the compute-unit limit (×1.2).
+  - A failed simulation returns a friendly error, so the wallet never prompts
+    for a transaction that would fail.
+  - Sample: `docs/samples/jupiter_build.json`.
+  - Trade-offs: Metis routes only (no RFQ), and slippage is a fixed 3%, shown
+    in the wallet message, because these are volatile long-tail tokens. `/build`
+    shares the keyless 0.5 RPS limit; the endpoint also has its own rate limit
+    (10 buys/min per IP).
+- **Guardrails, same as the app:**
+  - The wallet always asks for approval.
+  - Amounts are $1–$100, zod-validated server-side, with the mint and account
+    checked.
+  - Red tokens show the card but buttons are disabled. The server re-checks
+    safety at buy time and refuses red.
+  - SOL must cover amount + reserve (`planBuy`), otherwise an "Add SOL" message.
+- **Spec details** (Actions spec v2.3 / @solana/actions 1.6.6 constants):
+  - CORS `*` only on Action routes and `/actions.json`.
+  - Headers `X-Action-Version: 2.4` and
+    `X-Blockchain-Ids: solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp`.
+  - Errors are `{ message }` plus our `{ error: { code, message } }`.
+  - `links.next` is an inline "completed" card.
+  - We don't depend on `@solana/actions` (it pulls in QR and crypto libraries
+    for a few constants).
+- **Not verified:** whether X unfurls Blinks inline depends on Dialect's
+  registry, whose docs were unreachable during this phase. The dial.to link
+  works without registration; registering the deployed domain is a follow-up
+  for the owner.
+- Blink buys aren't in My Snipes: that list lives in the buyer's own browser
+  storage. Counted as `blink_view` / `blink_tx` in analytics.

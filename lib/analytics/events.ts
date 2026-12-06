@@ -12,7 +12,7 @@ export const CLIENT_EVENTS = [
 ] as const;
 
 /** Recorded by the server itself (trustworthy). */
-export const SERVER_EVENTS = ["feed_served", "quote", "swap_success", "swap_failed"] as const;
+export const SERVER_EVENTS = ["feed_served", "quote", "swap_success", "swap_failed", "blink_view", "blink_tx"] as const;
 
 export type ClientEvent = (typeof CLIENT_EVENTS)[number];
 export type ServerEvent = (typeof SERVER_EVENTS)[number];
@@ -32,6 +32,8 @@ export const EVENT_LABELS: Record<EventName, string> = {
   quote: "Jupiter quotes",
   swap_success: "Swaps completed",
   swap_failed: "Swaps failed",
+  blink_view: "Blinks viewed",
+  blink_tx: "Blink buys prepared",
 };
 
 export interface StatsResponse {

@@ -140,6 +140,18 @@ test.describe("token & wallet pages", () => {
     await expectAccessible(page);
   });
 
+  test("token page copies a Blink link", async ({ page, context, browserName }) => {
+    test.skip(browserName !== "chromium", "clipboard permissions are Chromium-only in Playwright");
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await mockApi(page);
+    await page.goto(`/token/${TOKEN.card.mint}?pool=${TOKEN.card.poolAddress}`);
+    await page.getByRole("button", { name: "Copy Blink link" }).click();
+    await expect(page.getByText("Blink link copied")).toBeVisible();
+    const copied = await page.evaluate(() => navigator.clipboard.readText());
+    expect(copied).toContain("https://dial.to/?action=solana-action:");
+    expect(decodeURIComponent(copied)).toContain(`/api/actions/buy/${TOKEN.card.mint}`);
+  });
+
   test("invalid token address is handled", async ({ page }) => {
     await mockApi(page);
     await page.goto("/token/not-a-mint");

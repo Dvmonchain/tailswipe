@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, ArrowLeft, Check, ExternalLink, Info, Share2, X, Zap } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Check, ExternalLink, Info, Link2, Share2, X, Zap } from "lucide-react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -26,6 +26,7 @@ import { isSolanaAddress } from "@/lib/solana/address";
 import { solscanAccount } from "@/lib/swap/constants";
 import type { TokenDetail, TopHolder } from "@/lib/token/types";
 import { cn } from "@/lib/utils";
+import { blinkPath } from "@/lib/blinks/action";
 import { TokenAvatar } from "./TokenAvatar";
 
 const TONE: Record<ReasonTone, { Icon: typeof Check; className: string }> = {
@@ -148,6 +149,19 @@ function TokenBody({ detail }: { detail: TokenDetail }) {
     }
   };
 
+  /** A Blink: a link that shows this card with Buy buttons inside X and other blink clients (D31). */
+  const copyBlink = async () => {
+    const action = `${window.location.origin}${blinkPath(c.mint)}`;
+    const url = `https://dial.to/?action=solana-action:${encodeURIComponent(action)}`;
+    track("share");
+    try {
+      await navigator.clipboard.writeText(url);
+      toast("Blink link copied", { description: "Post it on X: people can buy from the post, with their own wallet." });
+    } catch {
+      toast.error("Couldn't copy the link");
+    }
+  };
+
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-3">
@@ -175,6 +189,11 @@ function TokenBody({ detail }: { detail: TokenDetail }) {
           <Button variant="outline" size="icon" onClick={() => void share()} aria-label="Share">
             <Share2 aria-hidden />
           </Button>
+          {c.safety.level !== "red" && (
+            <Button variant="outline" size="icon" onClick={() => void copyBlink()} aria-label="Copy Blink link">
+              <Link2 aria-hidden />
+            </Button>
+          )}
           <Button
             onClick={() => {
               setBuyKey((k) => k + 1);

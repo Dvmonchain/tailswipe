@@ -84,7 +84,7 @@ async function fetchInfos(mints: string[], budgetMs: number): Promise<InfoResult
   return results.slice();
 }
 
-interface Candidate {
+export interface Candidate {
   pool: Pool;
   mint: string;
   base: Included | undefined;
@@ -116,22 +116,19 @@ export function selectCandidates(list: PoolList): Candidate[] {
 }
 
 /** Step 3–5: build the card from pool + token info. Pure, exported for tests. */
-export function buildCard(c: Candidate, info: TokenInfo | null, now = Date.now()): FeedCard {
+export function safetyInputFor(c: Candidate, info: TokenInfo | null, now = Date.now()): SafetyInput {
   const a = c.pool.attributes;
   const tx24 = a.transactions?.h24;
   const distribution = info?.holders?.distribution_percentage ?? null;
-  const top10Pct = distribution ? num(distribution.top_10) : null;
-  const ageHours = ageHoursFrom(a.pool_created_at, now);
-
-  const safetyInput: SafetyInput = {
+  return {
     gtScore: info?.gt_score ?? null,
     isHoneypot: toTriState(info?.is_honeypot),
     mintAuthority: toTriState(info?.mint_authority),
     freezeAuthority: toTriState(info?.freeze_authority),
     liquidityUsd: num(a.reserve_in_usd),
-    ageHours,
+    ageHours: ageHoursFrom(a.pool_created_at, now),
     holderCount: info?.holders?.count ?? null,
-    top10Pct,
+    top10Pct: distribution ? num(distribution.top_10) : null,
     buys24h: tx24?.buys ?? null,
     sells24h: tx24?.sells ?? null,
     priceChange1hPct: num(a.price_change_percentage?.h1),
@@ -139,6 +136,13 @@ export function buildCard(c: Candidate, info: TokenInfo | null, now = Date.now()
     developerHoldingPct: num(info?.developer_holding_percentage),
     gtVerified: info?.gt_verified ?? false,
   };
+}
+
+export function buildCard(c: Candidate, info: TokenInfo | null, now = Date.now()): FeedCard {
+  const a = c.pool.attributes;
+  const ageHours = ageHoursFrom(a.pool_created_at, now);
+  const safetyInput = safetyInputFor(c, info, now);
+  const top10Pct = safetyInput.top10Pct;
   const safety = computeSafety(safetyInput);
 
   const symbol = info?.symbol ?? c.base?.attributes.symbol ?? "???";
@@ -227,6 +231,19 @@ export interface CachedPage {
   complete: boolean;
 }
 
+const CARD_TTL_SECONDS = 15 * 60;
+const cardKey = (pool: string) => `card:${pool}`;
+
+/** A card built recently by any feed page, or null. */
+export function getCachedCard(pool: string): Promise<FeedCard | null | undefined> {
+  return getCache().get<FeedCard>(cardKey(pool));
+}
+
+/** Store a single card (used by the token page when it builds one). */
+export function cacheCard(card: FeedCard) {
+  return getCache().set(cardKey(card.poolAddress), card, CARD_TTL_SECONDS);
+}
+
 const rebuilding = new Map<string, Promise<CachedPage>>();
 
 async function buildPage(mode: FeedSource, page: number): Promise<CachedPage> {
@@ -246,6 +263,8 @@ async function buildPage(mode: FeedSource, page: number): Promise<CachedPage> {
   const complete = infos.every((r) => r.status === "ok" || r.status === "missing");
   const built: CachedPage = { cards, upstreamHadPools: list.data.length > 0, builtAt: now, complete };
   await getCache().set(`feed:${mode}:${page}`, built, STALE_MAX_SECONDS);
+  // Individual cards are kept so /api/summary and the token page can reuse them.
+  await Promise.all(cards.map((c) => getCache().set(cardKey(c.poolAddress), c, CARD_TTL_SECONDS)));
   return built;
 }
 

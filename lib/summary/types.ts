@@ -18,3 +18,9 @@ export interface SummaryInput {
   topRisk: string | null;
   reasons: string[];
 }
+
+export interface SummaryResponse {
+  summaries: Record<string, string>;
+  /** False when the server has no Anthropic key (template summaries only). */
+  enabled: boolean;
+}

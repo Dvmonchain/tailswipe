@@ -51,14 +51,16 @@ export function useBuy() {
   const reset = useCallback(() => setState({ step: "idle" }), []);
 
   const buy = useCallback(
-    async (card: FeedCard, plan: BuyPlan, meta: { amountUsd: number; pay: PayToken }) => {
+    async (card: FeedCard, plan: BuyPlan, meta: { amountUsd: number; pay: PayToken }): Promise<BuyStep> => {
+      const finish = (s: BuyStep) => {
+        setState(s);
+        return s;
+      };
       if (!publicKey || !signTransaction) {
-        setState({ step: "error", message: "Connect a wallet first." });
-        return;
+        return finish({ step: "error", message: "Connect a wallet first." });
       }
       if (plan.problem) {
-        setState({ step: "error", message: "Not enough balance for this buy." });
-        return;
+        return finish({ step: "error", message: "Not enough balance for this buy." });
       }
       const taker = publicKey.toBase58();
       try {
@@ -67,8 +69,7 @@ export function useBuy() {
           `/api/swap/order?inputMint=${plan.inputMint}&outputMint=${card.mint}&amount=${plan.amount}&taker=${taker}`,
         );
         if (order.problem || !order.transaction) {
-          setState({ step: "error", message: order.problem?.message ?? "Jupiter couldn't prepare this swap." });
-          return;
+          return finish({ step: "error", message: order.problem?.message ?? "Jupiter couldn't prepare this swap." });
         }
 
         setState({ step: "signing" });
@@ -77,11 +78,10 @@ export function useBuy() {
         try {
           signed = await signTransaction(tx);
         } catch (e) {
-          setState({
+          return finish({
             step: "error",
             message: isUserRejection(e) ? "You cancelled in your wallet. Nothing was spent." : "Your wallet couldn't sign this swap.",
           });
-          return;
         }
 
         setState({ step: "sending" });
@@ -97,8 +97,7 @@ export function useBuy() {
 
         void qc.invalidateQueries({ queryKey: ["balances"] });
         if (!result.ok || !result.signature) {
-          setState({ step: "error", message: result.message ?? "The swap failed.", signature: result.signature });
-          return;
+          return finish({ step: "error", message: result.message ?? "The swap failed.", signature: result.signature });
         }
 
         const outAmount = result.totalOutputAmount ?? order.outAmount;
@@ -118,9 +117,9 @@ export function useBuy() {
           safetyLevel: card.safety.level,
           boughtAt: new Date().toISOString(),
         });
-        setState({ step: "success", signature: result.signature, outAmount });
+        return finish({ step: "success", signature: result.signature, outAmount });
       } catch (e) {
-        setState({
+        return finish({
           step: "error",
           message: e instanceof ApiError ? e.message : "Something went wrong. Check your wallet before retrying.",
         });

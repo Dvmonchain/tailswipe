@@ -3,6 +3,7 @@ import { z } from "zod";
 import { handleError, parseQuery, rateLimit } from "@/lib/api/http";
 import { SUPPORTED_CURRENCIES } from "@/lib/currency";
 import { getEnrichedPage, MAX_PAGES, prefetchPage, type Scheduler } from "@/lib/feed/pipeline";
+import { aiEnabled, getCachedSummaries } from "@/lib/summary/ai";
 import { feedSource, type FeedCard, type FeedResponse } from "@/lib/feed/types";
 
 const Query = z.object({
@@ -53,9 +54,16 @@ export async function GET(req: Request) {
 
     if (hasMore) prefetchPage(source, page, schedule);
 
+    // Swap in AI summaries already generated (shared cache). Copies, never mutate cached cards.
+    let out = cards;
+    if (aiEnabled() && cards.length) {
+      const ai = await getCachedSummaries(cards.map((c) => c.poolAddress));
+      out = cards.map((c) => (ai[c.poolAddress] ? { ...c, summary: ai[c.poolAddress]!, summarySource: "ai" as const } : c));
+    }
+
     const body: FeedResponse = {
       mode,
-      cards,
+      cards: out,
       nextCursor: hasMore && page <= MAX_PAGES ? String(page) : null,
       hiddenRisky,
       generatedAt: new Date().toISOString(),

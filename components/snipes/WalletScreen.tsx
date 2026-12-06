@@ -4,6 +4,10 @@ import { useWallet } from "@solana/wallet-adapter-react";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
+import { ApiTag, ApiToggle } from "@/components/api/ApiTag";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { WalletCheck } from "./WalletCheck";
 import { CoinGeckoAttribution } from "@/components/CoinGeckoAttribution";
 import { CurrencySelect } from "@/components/CurrencySelect";
 import { Logo } from "@/components/Logo";
@@ -37,6 +41,7 @@ export function WalletScreen() {
   const { open } = useConnectDialog();
   const prices = usePrices(snipes.map((s) => s.mint));
   const money = useMoney();
+  const [tab, setTab] = useState<"snipes" | "check">("snipes");
 
   const rows = snipes.map((s) => {
     const p = prices.data?.prices[s.mint];
@@ -52,6 +57,7 @@ export function WalletScreen() {
       <header className="flex items-center justify-between gap-2 pt-3 pb-4">
         <Logo />
         <div className="flex items-center gap-2">
+          <ApiToggle />
           <CurrencySelect className="w-[84px]" />
           <WalletButton />
         </div>
@@ -62,9 +68,17 @@ export function WalletScreen() {
       </Link>
 
       <main className="flex-1 space-y-4">
-        <h1 className="text-2xl font-semibold">My Snipes</h1>
+        <h1 className="text-2xl font-semibold">Wallet</h1>
+        <Tabs value={tab} onValueChange={(v) => setTab(v as "snipes" | "check")}>
+          <TabsList>
+            <TabsTrigger value="snipes">My Snipes</TabsTrigger>
+            <TabsTrigger value="check">Check a wallet</TabsTrigger>
+          </TabsList>
+        </Tabs>
 
-        {!address ? (
+        {tab === "check" ? (
+          <WalletCheck key={address ?? "none"} defaultAddress={address} />
+        ) : !address ? (
           <div className="space-y-3 rounded-2xl border border-border p-6 text-center">
             <p className="text-muted-foreground">Connect your wallet to see what you&apos;ve bought with Tailswipe.</p>
             <Button onClick={open}>Connect wallet</Button>
@@ -96,6 +110,7 @@ export function WalletScreen() {
               Saved in this browser. Values use the amount you bought; tokens sold or moved elsewhere aren&apos;t tracked
               yet.
             </p>
+            <ApiTag section="wallet.snipes" />
           </>
         )}
       </main>

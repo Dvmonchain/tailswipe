@@ -2,7 +2,7 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 
 /** Wordmark: stacked-cards glyph in the Solana gradient. */
-export function Logo({ className, href = "/" }: { className?: string; href?: string }) {
+export function Logo({ className, href = "/", compact = false }: { className?: string; href?: string; compact?: boolean }) {
   return (
     <Link href={href} className={cn("flex items-center gap-2 font-semibold tracking-tight", className)} aria-label="Tailswipe home">
       <svg viewBox="0 0 28 28" className="size-7" aria-hidden>
@@ -16,7 +16,7 @@ export function Logo({ className, href = "/" }: { className?: string; href?: str
         <rect x="6" y="5" width="15" height="20" rx="4" fill="url(#ts-logo)" />
         <path d="M10 15.5l2.5 2.5 5-5.5" stroke="#0b0d12" strokeWidth="2.2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
-      <span className="text-lg">Tailswipe</span>
+      <span className={cn("text-lg", compact && "max-[430px]:sr-only")}>Tailswipe</span>
     </Link>
   );
 }

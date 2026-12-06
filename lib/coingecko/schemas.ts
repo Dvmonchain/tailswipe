@@ -157,6 +157,10 @@ export const TokensMultiSchema = z.object({
           volume_usd: timeframes.optional(),
         })
         .passthrough(),
+      relationships: z
+        .object({ top_pools: z.object({ data: z.array(z.object({ id: z.string() })) }).optional() })
+        .passthrough()
+        .optional(),
     }),
   ),
 });

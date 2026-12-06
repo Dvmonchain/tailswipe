@@ -2,17 +2,22 @@
 
 import { Pause, Play, Shield, ShieldOff } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { ApiTag, ApiToggle } from "@/components/api/ApiTag";
 import { BuySheet } from "@/components/buy/BuySheet";
 import { CoinGeckoAttribution } from "@/components/CoinGeckoAttribution";
 import { CurrencySelect } from "@/components/CurrencySelect";
 import { Logo } from "@/components/Logo";
+import { Onboarding } from "@/components/onboarding/Onboarding";
+import { SettingsSheet } from "@/components/settings/SettingsSheet";
 import { TokenDetails } from "@/components/token/TokenDetails";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { WalletButton } from "@/components/wallet/WalletButton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useMoney } from "@/lib/client/rates";
 import { updateSettings, useSettings } from "@/lib/client/settings";
+import { useAiSummaries } from "@/lib/client/aiSummaries";
 import { useDeck } from "@/lib/client/useDeck";
+import { useQuickBuy } from "@/lib/client/useQuickBuy";
 import { FEED_MODES, type FeedCard, type FeedMode } from "@/lib/feed/types";
 import { cn } from "@/lib/utils";
 import { ActionBar } from "./ActionBar";
@@ -35,9 +40,11 @@ export function SwipeScreen() {
   return (
     <div className="flex h-dvh flex-col overflow-hidden">
       <header className="flex items-center justify-between gap-2 px-4 pt-3 pb-2">
-        <Logo />
+        <Logo compact />
         <div className="flex items-center gap-2">
+          <ApiToggle className="max-sm:hidden" />
           <CurrencySelect className="w-[84px]" />
+          <SettingsSheet />
           <WalletButton />
         </div>
       </header>
@@ -77,9 +84,12 @@ export function SwipeScreen() {
         </div>
       </div>
 
+      <ApiTag section={`feed.${mode}`} className="mx-4 mb-2" />
+
       {/* Remount per feed so the queue starts fresh (see useDeck). */}
       <Deck key={`${mode}:${showRisky}`} mode={mode} paused={paused} setPaused={setPaused} onSwitchMode={setMode} />
 
+      <Onboarding />
       <footer className="flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5 px-4 pb-2 text-center text-[11px] text-muted-foreground sm:justify-between">
         <span>Not financial advice. Long-tail tokens are high risk.</span>
         <CoinGeckoAttribution />
@@ -100,6 +110,7 @@ function Deck({
   onSwitchMode: (m: FeedMode) => void;
 }) {
   const deck = useDeck(mode, paused);
+  const queue = useAiSummaries(deck.queue);
   const { showRisky, defaultBuyUsd } = useSettings();
   const money = useMoney();
   const topRef = useRef<SwipeCardHandle>(null);
@@ -107,13 +118,14 @@ function Deck({
   const [buyOpen, setBuyOpen] = useState(false);
   const [buyKey, setBuyKey] = useState(0);
   const [detailsOpen, setDetailsOpen] = useState(false);
-  const top = deck.queue[0] ?? null;
+  const top = queue[0] ?? null;
 
-  const openBuy = useCallback((card: FeedCard) => {
+  const openSheet = useCallback((card: FeedCard) => {
     setBuyCard(card);
     setBuyKey((k) => k + 1);
     setBuyOpen(true);
   }, []);
+  const openBuy = useQuickBuy(openSheet, deck.act);
 
   // Keyboard: ← skip, → buy, ↑ details, Space pause auto-refresh.
   useEffect(() => {
@@ -159,7 +171,7 @@ function Deck({
   else
     stage = (
       <CardStack
-        cards={deck.queue}
+        cards={queue}
         topRef={topRef}
         onSkip={deck.act}
         onBuy={openBuy}
@@ -194,6 +206,7 @@ function Deck({
         aria-label="Token details"
       >
         {top ? <TokenDetails card={top} /> : <p className="text-sm text-muted-foreground">Details appear here.</p>}
+        <ApiTag section="card.safety" className="mt-4" />
         <p className="mt-6 text-xs text-muted-foreground">
           Keyboard: <kbd>←</kbd> skip · <kbd>→</kbd> buy · <kbd>↑</kbd> details · <kbd>Space</kbd> pause
         </p>

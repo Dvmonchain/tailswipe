@@ -182,3 +182,56 @@ Verified against the current docs and a live keyless quote
 order-with-taker/execute, while live quotes still hit Jupiter. It covers:
 success, insufficient SOL, red-token acknowledgement, and execute failure. No
 keys or funds are involved.
+
+## 2026-12-06 — Phase 4
+
+**D24. Quick mode skips the sheet only when everything checks out.**
+All of these must hold, otherwise the normal buy sheet opens:
+- Quick mode is on.
+- The token is green.
+- A wallet is connected.
+- Balances are known and cover the buy.
+- The SOL price has loaded.
+
+The wallet approval always remains: it is the confirmation. Progress and the
+result appear as a toast with a Solscan link, and the deck moves to the next
+card after a successful buy.
+
+**D25. Template summaries are the primary path; AI is optional.**
+The product owner has only a CoinGecko key, so the app must be complete
+without Anthropic.
+- **Template:** rewritten to read like a human explainer: launch age, trading
+  pace relative to liquidity ("very heavy / busy / steady / quiet"), price move,
+  holders, then the biggest risk explained in plain English ("thin liquidity, so
+  prices swing hard and selling can be costly"). It never repeats a fact and
+  stays ≤ 40 words.
+- **With a key** (`ANTHROPIC_API_KEY`), `/api/summary` upgrades the next 5
+  cards in one batched call:
+  - Model from `ANTHROPIC_MODEL`, default `claude-haiku-5-5`.
+  - Thinking off, low effort, zod structured output.
+  - Cached per pool in 10-minute buckets.
+  - The server only summarises cards it built from CoinGecko data, so there is
+    no prompt injection via the request.
+  - Outputs with money amounts, advice or more than 45 words are rejected
+    (template kept).
+- **Without a key:** the endpoint answers `{enabled:false}` and the client stops
+  asking. The UI labels the text "Quick summary".
+
+**D26. Token page and wallet check.**
+- **Token page:** `/token/[mint]?pool=` rebuilds the same card as the feed from
+  CoinGecko pool + token info. It adds the full factor breakdown, locked
+  liquidity, holder distribution (CoinGecko's actual buckets: top 10 / 11–20 /
+  21–40 / rest) and top 20 holders (lazy). If no pool is given, it uses the
+  token's top pool from `tokens/multi`.
+- **Wallet check:** "Check a wallet" works for any address, read-only. It shows
+  CoinGecko wallet PnL plus a quick per-holding risk check (honeypot,
+  freeze/mint authority, GT score). This uses token info only, because PnL has
+  no pool data; the page says so.
+- **Params under cacheComponents:** client screens that read route params sit
+  inside `<Suspense>`. Client code never reads the clock during render (the AI
+  summary map is an external store, not query `initialData`).
+
+**D27. "Show the API" overlay.**
+- Driven by the endpoint registry, so labels can't drift from the server.
+- Each tag shows the endpoint path, our cache TTL and a docs link.
+- Toggle: the `</>` button (desktop header, token and wallet pages) or Settings.

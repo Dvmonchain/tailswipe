@@ -76,3 +76,37 @@ more, including UGX, XOF, EGP, ZMW), so we need no second FX source.
 We keep a mint denylist for majors/stables/LSTs, plus a symbol backstop
 (USDC, SOL, …). Copycat "USDC" tokens on fresh pools are impersonation scams,
 so hiding them is the safe default.
+
+## 2026-12-06 — Phase 1
+
+**D13. "Fresh" tab = megafilter (2–72h old, ≥$20K liquidity, ≥200 trades/24h) by default; raw `/new_pools` when "Show risky tokens" is on.**
+Live data: 18 of 18 `/new_pools` tokens scored red (pools minutes old, mostly
+<$10K liquidity, no holder data yet). Since red is hidden by default, Fresh
+would always be empty. The filtered query gives "new tokens that survived
+their first hours" (live: 16 yellow, 2 green). The raw firehose is still one
+toggle away, and both endpoints appear in "Show the API". Easy to revert.
+
+**D14. Feed latency: stale-while-revalidate + 6s token-info budget + next-page prefetch.**
+CoinGecko token-info latency varies from 0.2s to 3.7s per call, so a cold page
+took 7–20s. Now:
+- Cached pages are served instantly and refreshed in the background with
+  Next's `after()`.
+- A cold build waits at most 6s on token info. Cards still loading are left
+  out of that response, never shown without a safety check, and appear on the
+  next request.
+- The next page is prefetched in the background.
+
+Warm requests take ~10ms. A cold request after 15+ minutes idle takes ~7–10s.
+
+**D15. Safety tuning on live data.**
+- Mint *and* freeze authority both unknown: confidence is low (capped at
+  yellow) unless CoinGecko has verified the token (`gt_verified`), which
+  covers bridged/Token-2022 tokens like STRK whose authority fields come back
+  null. The reason text says exactly that ("Couldn't verify mint or freeze
+  authority") instead of a vague "limited data".
+- The volatility factor uses the worse of the 1h and 24h moves. A pool 17
+  hours old that's up 1,685% was green and is now yellow.
+- "Lopsided trading" needs ≥20 trades in 24h to be flagged (1 buy / 0 sells
+  is noise, not signal).
+- Copycat tokens are common (six "QuagBob" pools in one minute). A
+  "duplicate name" warning is a good v2 signal; noted for the roadmap.

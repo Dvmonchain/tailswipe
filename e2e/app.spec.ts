@@ -16,6 +16,16 @@ test.describe("landing & info pages", () => {
     await expectAccessible(page);
   });
 
+  test("landing broadcast explains how it works and follows the scroll", async ({ page }) => {
+    await mockApi(page);
+    await page.goto("/");
+    await expect(page.getByRole("heading", { name: /How it works, live from the newsroom/ })).toBeVisible();
+    const segments = page.getByRole("navigation", { name: "Broadcast segments" });
+    await segments.getByRole("button", { name: /^Markets: jump to segment 5/ }).click();
+    await expect(segments.getByRole("button", { name: /^Markets:/ })).toHaveAttribute("aria-current", "step");
+    await expect(page.getByRole("heading", { name: "Swipe right to snipe $1" })).toBeInViewport();
+  });
+
   test("how it works explains the score", async ({ page }) => {
     await mockApi(page);
     await page.route("**/api/stats", (r) => r.fulfill({ json: { totals: {}, last7d: {}, storage: "memory", generatedAt: "" } }));

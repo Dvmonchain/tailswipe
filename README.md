@@ -49,6 +49,9 @@ Consumer Apps track.
   wallet:** CoinGecko PnL plus a risk check of any wallet's holdings.
 - **Blinks:** share any token as a Solana Action, so people can buy from a post
   on X with their own wallet. The same guardrails apply.
+- **Landing page "news broadcast":** How it works is explained on the home
+  page as a scroll-driven live show, with a Shield Score box and a green/yellow
+  safety ticker. An animated WebGL ocean-sunset footer closes the page.
 - **"Show the API"** toggle: labels every section with the CoinGecko endpoint
   that powers it.
 - **Search and live ticker:** search any token by name or paste a mint address

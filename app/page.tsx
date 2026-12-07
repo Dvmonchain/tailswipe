@@ -1,7 +1,5 @@
 import {
-  ArrowLeft,
   ArrowRight,
-  ArrowUp,
   Code2,
   Coins,
   Flame,
@@ -12,34 +10,11 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { CometMark } from "@/components/brand/CometMark";
-import { CoinGeckoAttribution } from "@/components/CoinGeckoAttribution";
+import { Broadcast } from "@/components/landing/Broadcast";
 import { LivePreview } from "@/components/landing/LivePreview";
+import { OceanFooter } from "@/components/landing/OceanFooter";
 import { Logo } from "@/components/Logo";
 import { LiveTicker } from "@/components/shell/LiveTicker";
-
-const GESTURES = [
-  {
-    Icon: ArrowLeft,
-    verb: "Nope",
-    tone: "text-danger bg-danger/10 ring-danger/30",
-    title: "Swipe left to skip",
-    body: "Not feeling it? Flick it away. Risky tokens are hidden before you even see them.",
-  },
-  {
-    Icon: ArrowRight,
-    verb: "Snipe",
-    tone: "text-honey bg-honey/10 ring-honey/30",
-    title: "Swipe right to buy $1",
-    body: "A real micro-buy through Jupiter on Solana. You always confirm in your own wallet. Capped at $100.",
-  },
-  {
-    Icon: ArrowUp,
-    verb: "Dig in",
-    tone: "text-sol-teal bg-sol-teal/10 ring-sol-teal/30",
-    title: "Swipe up for details",
-    body: "Chart, holders, liquidity and every reason behind the score, in plain English.",
-  },
-] as const;
 
 const FEATURES = [
   {
@@ -80,7 +55,7 @@ export default function Landing() {
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-5 py-4">
         <Logo animated />
         <nav className="flex items-center gap-1 text-sm sm:gap-4">
-          <Link href="/how-it-works" className="px-2 text-muted-foreground hover:text-foreground max-[400px]:hidden">
+          <Link href="#how-it-works" className="px-2 text-muted-foreground hover:text-foreground max-[400px]:hidden">
             How it works
           </Link>
           <Link href="/saved" className="px-2 text-muted-foreground hover:text-foreground max-sm:hidden">
@@ -128,10 +103,10 @@ export default function Landing() {
                 <Zap className="size-5 fill-current" aria-hidden /> Start swiping
               </Link>
               <Link
-                href="/how-it-works"
-                className="rounded-full px-4 py-3 text-sm font-semibold text-muted-foreground ring-1 ring-white/10 hover:text-foreground"
+                href="#how-it-works"
+                className="inline-flex items-center gap-2 rounded-full px-4 py-3 text-sm font-semibold text-muted-foreground ring-1 ring-white/10 hover:text-foreground"
               >
-                How the safety score works
+                <span className="size-2 animate-pulse rounded-full bg-danger" aria-hidden /> Watch how it works
               </Link>
             </div>
             <ul className="mt-8 flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground" aria-label="Highlights">
@@ -171,24 +146,7 @@ export default function Landing() {
           </div>
         </section>
 
-        {/* Gestures */}
-        <section className="mx-auto w-full max-w-6xl px-5 py-14" aria-labelledby="how-it-plays">
-          <h2 id="how-it-plays" className="text-3xl font-black tracking-tight sm:text-4xl">
-            Three gestures. <span className="text-muted-foreground">That&apos;s the whole app.</span>
-          </h2>
-          <ol className="mt-8 grid gap-4 md:grid-cols-3">
-            {GESTURES.map((g) => (
-              <li key={g.verb} className="rounded-[28px] bg-card p-6 ring-1 ring-white/[0.06]">
-                <span className={`inline-flex items-center gap-2 rounded-xl px-3 py-1.5 text-sm font-black tracking-wide ring-1 ${g.tone}`}>
-                  <g.Icon className="size-4" aria-hidden />
-                  {g.verb.toUpperCase()}
-                </span>
-                <h3 className="mt-5 text-xl font-bold">{g.title}</h3>
-                <p className="mt-2 text-muted-foreground">{g.body}</p>
-              </li>
-            ))}
-          </ol>
-        </section>
+        <Broadcast />
 
         {/* Features */}
         <section className="mx-auto w-full max-w-6xl px-5 py-14" aria-labelledby="features">
@@ -231,10 +189,7 @@ export default function Landing() {
         </section>
       </main>
 
-      <footer className="mx-auto flex w-full max-w-6xl flex-col items-center justify-between gap-2 border-t border-white/[0.06] px-5 py-6 text-xs text-muted-foreground sm:flex-row">
-        <p>Built in Lagos for everyone. Not financial advice. Long-tail tokens are high risk.</p>
-        <CoinGeckoAttribution />
-      </footer>
+      <OceanFooter />
     </div>
   );
 }

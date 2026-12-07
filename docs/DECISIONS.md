@@ -385,3 +385,29 @@ without Anthropic.
 - **In-app buy vs Blinks:** the in-app buy uses Jupiter `/order` + `/execute`,
   which gives better routing and gasless support. Blinks use `/build` so any
   wallet can sign from a post. Both are real $1 micro-buys on Solana.
+
+## Phase 8b: landing broadcast + ocean footer
+
+- **How it works on the home page:** told as "TSN · Tailswipe Swipe News", a
+  scroll-driven news broadcast.
+  - Cosmo, an original comet mascot, anchors six segments: feed, safety desk,
+    red flags, 15-second read, $1 snipe, Blinks.
+  - A pinned TV shows each segment's scene, plus a Shield box that counts up
+    from scanning to caution (yellow) to safer (green).
+  - A "safety wire" crawl lights each check green or yellow as it airs.
+  - A progress line has jump dots.
+  - Every number comes from `SAFETY_CONFIG` and the shared wording in
+    `lib/safety/copy.ts`, so the show can't drift from the real score.
+  - The TV is decorative (`aria-hidden`); the same story is real text beside it.
+- **Ocean footer:**
+  - Layered SVG swells with a honey line, drifting at different speeds and
+    looping seamlessly.
+  - Above a live sunset ocean drawn by our own WebGL fragment shader (no
+    libraries, no copied shader code): a flat-plane intersection, a sum of
+    sharp-crested directional waves, Fresnel sky reflection, sun glitter and
+    horizon haze.
+  - It runs only while on screen and the tab is visible, with a capped pixel
+    ratio.
+  - Reduced motion shows one still frame. Without WebGL, a CSS gradient stays.
+- **Cost:** landing Lighthouse 97 / 100 / 100 / 100 (performance /
+  accessibility / best practices / SEO).

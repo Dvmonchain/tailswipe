@@ -246,3 +246,101 @@
   background-clip: text;
   color: transparent;
 }
+
+/* ---------- Landing: broadcast + ocean footer ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+/* Seamless wave drift: each path holds two identical periods, so -50% loops. */
+@keyframes ts-wave-drift {
+  to {
+    transform: translateX(-50%);
+  }
+}
+@keyframes ts-wave-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(var(--ts-bob, 6px));
+  }
+}
+.ts-wave {
+  animation: ts-wave-drift var(--ts-wave-duration, 24s) linear infinite;
+  will-change: transform;
+}
+.ts-wave-bob {
+  animation: ts-wave-bob var(--ts-bob-duration, 7s) ease-in-out infinite;
+}
+/* Anchor mascot */
+@keyframes ts-blink {
+  0%,
+  92%,
+  100% {
+    transform: scaleY(1);
+  }
+  95% {
+    transform: scaleY(0.1);
+  }
+}
+.ts-blink {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ts-blink 4.2s infinite;
+}
+@keyframes ts-talk {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  30% {
+    transform: scaleY(1);
+  }
+  55% {
+    transform: scaleY(0.55);
+  }
+  75% {
+    transform: scaleY(0.9);
+  }
+}
+.ts-talk {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ts-talk 0.42s ease-in-out infinite;
+}
+@keyframes ts-float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-2deg);
+  }
+  50% {
+    transform: translateY(-5px) rotate(2deg);
+  }
+}
+.ts-float {
+  animation: ts-float 3.6s ease-in-out infinite;
+}
+@keyframes ts-scan {
+  from {
+    transform: translateY(-100%);
+  }
+  to {
+    transform: translateY(100%);
+  }
+}
+.ts-scan {
+  animation: ts-scan 2.4s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ts-wave,
+  .ts-wave-bob,
+  .ts-blink,
+  .ts-talk,
+  .ts-float,
+  .ts-scan {
+    animation: none;
+  }
+}

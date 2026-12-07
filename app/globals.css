@@ -486,10 +486,78 @@
   opacity: 0;
   animation: ts-slot6 7s ease-in-out infinite both;
 }
+/* Glass curtain wall at blue hour: mullions, floor slabs, sky reflection, a sheen. */
+.ts-glass {
+  background:
+    linear-gradient(104deg, transparent 22%, rgba(190, 215, 255, 0.1) 30%, transparent 38%, transparent 62%, rgba(190, 215, 255, 0.06) 68%, transparent 74%),
+    repeating-linear-gradient(90deg, rgba(6, 9, 18, 0.75) 0 1.5px, transparent 1.5px 44px),
+    repeating-linear-gradient(180deg, rgba(6, 9, 18, 0.9) 0 5px, rgba(255, 255, 255, 0.025) 5px 6px, transparent 6px 30px),
+    linear-gradient(180deg, #2b4677 0%, #1c3058 30%, #132242 62%, #0c152b 100%);
+}
+/* LED pixel pitch over a screen. */
+.ts-led {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.06) 0.9px, transparent 1.3px);
+  background-size: 4px 4px;
+}
+/* A cylinder catching light: dark at the turn, a soft highlight off-centre. */
+.ts-cylinder {
+  background: linear-gradient(
+    90deg,
+    rgba(0, 0, 0, 0.55) 0%,
+    rgba(0, 0, 0, 0.18) 7%,
+    transparent 16%,
+    rgba(255, 255, 255, 0.035) 34%,
+    transparent 48%,
+    transparent 84%,
+    rgba(0, 0, 0, 0.18) 93%,
+    rgba(0, 0, 0, 0.55) 100%
+  );
+}
+@keyframes ts-crawl {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+.ts-crawl {
+  animation: ts-crawl 26s linear infinite;
+}
+@keyframes ts-traffic {
+  from {
+    transform: translateX(-30%);
+  }
+  to {
+    transform: translateX(130%);
+  }
+}
+.ts-traffic {
+  animation: ts-traffic var(--ts-tr, 5s) linear infinite;
+}
+@keyframes ts-ad {
+  0%,
+  30% {
+    opacity: 1;
+  }
+  36%,
+  94% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+.ts-ad {
+  animation: ts-ad 9s ease-in-out infinite;
+}
 @media (prefers-reduced-motion: reduce) {
   .ts-underline {
     transition: none;
   }
+  .ts-crawl,
+  .ts-traffic,
+  .ts-ad,
   .ts-twinkle,
   .ts-beacon,
   .ts-flicker,

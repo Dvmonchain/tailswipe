@@ -2,6 +2,7 @@
 
 import { Code2, Coins, Flame, Link2, ShieldCheck, Sparkles, Star } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { CometMark } from "@/components/brand/CometMark";
 import { cn } from "@/lib/utils";
 
 /* ------------------------------------------------------------------ */
@@ -50,7 +51,7 @@ const FEATURES: { Icon: typeof ShieldCheck; title: string; body: string; demo: D
 ];
 
 /* ------------------------------------------------------------------ */
-/* Skyline (deterministic, so server and browser draw the same city)    */
+/* City at blue hour (deterministic, so server and browser draw the same) */
 /* ------------------------------------------------------------------ */
 
 function rng(seed: number) {
@@ -66,112 +67,239 @@ interface Tower {
   x: number;
   w: number;
   h: number;
+  setback: boolean;
+  mast: boolean;
 }
-function towers(seed: number, minH: number, maxH: number): Tower[] {
+function towers(seed: number, minH: number, maxH: number, gap: number): Tower[] {
   const r = rng(seed);
   const out: Tower[] = [];
-  for (let x = -20; x < 1460;) {
-    const w = Math.round(38 + r() * 74);
-    out.push({ x, w, h: Math.round(minH + r() * (maxH - minH)) });
-    x += w + Math.round(r() * 10);
+  for (let x = -30; x < 1470;) {
+    const w = Math.round(70 + r() * 110);
+    out.push({ x, w, h: Math.round(minH + r() * (maxH - minH)), setback: r() > 0.55, mast: r() > 0.7 });
+    x += w + Math.round(r() * gap);
   }
   return out;
 }
-const FAR = towers(7, 120, 300);
-const NEAR = towers(21, 70, 230);
+const H = 1700; // viewBox height; the ground line is the bottom edge
+const FAR = towers(7, 950, 1520, 6);
+const NEAR = towers(21, 620, 1220, 18);
+// Two named towers carry the neighbouring ad screens.
+const AD_TOWERS: (Tower & { ad: { x: number; y: number; w: number; h: number; a: string; b: string } })[] = [
+  {
+    x: 30,
+    w: 210,
+    h: 1300,
+    setback: true,
+    mast: true,
+    ad: { x: 52, y: 880, w: 166, h: 200, a: "SWIPE", b: "$1" },
+  },
+  {
+    x: 1210,
+    w: 220,
+    h: 1380,
+    setback: true,
+    mast: false,
+    ad: { x: 1232, y: 820, w: 176, h: 220, a: "LONG TAIL", b: "SKIP RUGS" },
+  },
+];
 const TWINKLES = (() => {
   const r = rng(99);
-  return Array.from({ length: 46 }, () => {
+  return Array.from({ length: 60 }, () => {
     const t = NEAR[Math.floor(r() * NEAR.length)]!;
+    const col = Math.floor(r() * Math.max(1, Math.floor((t.w - 8) / 16)));
+    const row = Math.floor(r() * Math.max(1, Math.floor((t.h - 30) / 22)));
     return {
-      x: Math.round(t.x + 6 + r() * Math.max(4, t.w - 16)),
-      y: Math.round(600 - t.h + 10 + r() * (t.h - 30)),
+      x: t.x + 4 + col * 16,
+      y: H - t.h + 12 + row * 22,
       d: (3 + r() * 6).toFixed(1),
       delay: (r() * 6).toFixed(1),
-      warm: r() > 0.35,
+      warm: r() > 0.3,
     };
   });
 })();
 const STARS = (() => {
   const r = rng(5);
-  return Array.from({ length: 70 }, () => ({
+  return Array.from({ length: 26 }, () => ({
     x: (r() * 100).toFixed(1),
-    y: (r() * 45).toFixed(1),
-    s: r() > 0.85 ? 2 : 1,
-    o: (0.25 + r() * 0.6).toFixed(2),
+    y: (r() * 22).toFixed(1),
+    o: (0.15 + r() * 0.4).toFixed(2),
+  }));
+})();
+// Lit offices on the main tower, aligned to the 44 × 30 px curtain-wall grid.
+const OFFICES = (() => {
+  const r = rng(314);
+  return Array.from({ length: 34 }, () => ({
+    c: Math.floor(r() * 24),
+    r: Math.floor(r() * 5),
+    warm: r() > 0.25,
   }));
 })();
 
-function Skyline() {
+function TowerShape({ t, fill }: { t: Tower; fill: string }) {
+  const top = H - t.h;
+  return (
+    <g>
+      <rect x={t.x} y={top} width={t.w} height={t.h} fill={fill} />
+      <rect x={t.x} y={top} width={t.w} height={t.h} fill="url(#bb-mullion)" />
+      {t.setback && (
+        <>
+          <rect x={t.x + t.w * 0.15} y={top - 46} width={t.w * 0.7} height={46} fill={fill} />
+          <rect x={t.x + t.w * 0.15} y={top - 46} width={t.w * 0.7} height={46} fill="url(#bb-mullion)" />
+        </>
+      )}
+      {t.mast && (
+        <rect
+          x={t.x + t.w / 2 - 1.5}
+          y={top - (t.setback ? 46 : 0) - 70}
+          width="3"
+          height="70"
+          fill="#1b2238"
+        />
+      )}
+      {/* roof edge catching the last light */}
+      <rect x={t.x} y={top} width={t.w} height="2" fill="#8fb0e8" opacity="0.25" />
+    </g>
+  );
+}
+
+function City() {
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0">
       {STARS.map((s, i) => (
         <span
           key={i}
-          className="absolute rounded-full bg-white"
-          style={{ left: `${s.x}%`, top: `${s.y}%`, width: s.s, height: s.s, opacity: Number(s.o) }}
+          className="absolute size-px rounded-full bg-white"
+          style={{ left: `${s.x}%`, top: `${s.y}%`, opacity: Number(s.o) }}
         />
       ))}
       <svg
-        viewBox="0 0 1440 600"
+        viewBox={`0 0 1440 ${H}`}
         preserveAspectRatio="xMidYMax slice"
-        className="absolute inset-x-0 bottom-0 h-[78%] w-full"
+        className="absolute inset-x-0 bottom-0 h-full w-full"
       >
         <defs>
-          <pattern id="bb-win-far" width="9" height="12" patternUnits="userSpaceOnUse">
-            <rect width="9" height="12" fill="#0c0e18" />
-            <rect x="2" y="3" width="4" height="5" fill="#f6c77a" opacity="0.10" />
-          </pattern>
-          <pattern id="bb-win-near" width="14" height="18" patternUnits="userSpaceOnUse">
-            <rect width="14" height="18" fill="#090a12" />
-            <rect x="3" y="4" width="7" height="8" fill="#ffd690" opacity="0.07" />
-          </pattern>
-          <pattern id="bb-win-near2" width="14" height="18" patternUnits="userSpaceOnUse">
-            <rect width="14" height="18" fill="#090a12" />
-            <rect x="3" y="4" width="7" height="8" fill="#9fd0ff" opacity="0.09" />
+          <linearGradient id="bb-far" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#2c3c68" />
+            <stop offset="1" stopColor="#1a2240" />
+          </linearGradient>
+          <linearGradient id="bb-near" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#30497c" />
+            <stop offset="0.5" stopColor="#1a2a4f" />
+            <stop offset="1" stopColor="#0e162c" />
+          </linearGradient>
+          <linearGradient id="bb-near2" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stopColor="#16223f" />
+            <stop offset="0.6" stopColor="#253a66" />
+            <stop offset="1" stopColor="#141d36" />
+          </linearGradient>
+          <pattern id="bb-mullion" width="16" height="22" patternUnits="userSpaceOnUse">
+            <rect width="16" height="22" fill="none" />
+            <rect width="16" height="2" fill="#0a1022" opacity="0.85" />
+            <rect width="1.5" height="22" fill="#0a1022" opacity="0.7" />
           </pattern>
           <linearGradient id="bb-haze" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#3b2a55" stopOpacity="0" />
-            <stop offset="1" stopColor="#3b2a55" stopOpacity="0.35" />
+            <stop offset="0" stopColor="#6b4a7a" stopOpacity="0" />
+            <stop offset="1" stopColor="#8a5a6a" stopOpacity="0.35" />
           </linearGradient>
+          <linearGradient id="bb-ad-a" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#9945ff" />
+            <stop offset="1" stopColor="#14f195" />
+          </linearGradient>
+          <linearGradient id="bb-ad-b" x1="0" y1="1" x2="1" y2="0">
+            <stop offset="0" stopColor="#e8871e" />
+            <stop offset="1" stopColor="#ffd23f" />
+          </linearGradient>
+          <filter id="bb-glow" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="22" />
+          </filter>
         </defs>
+
         {FAR.map((t, i) => (
-          <rect
-            key={`f${i}`}
-            x={t.x}
-            y={600 - t.h - 60}
-            width={t.w}
-            height={t.h + 60}
-            fill="url(#bb-win-far)"
-            opacity="0.8"
-          />
-        ))}
-        <rect x="0" y="300" width="1440" height="300" fill="url(#bb-haze)" />
-        {NEAR.map((t, i) => (
-          <g key={`n${i}`}>
-            <rect
-              x={t.x}
-              y={600 - t.h}
-              width={t.w}
-              height={t.h}
-              fill={i % 3 ? "url(#bb-win-near)" : "url(#bb-win-near2)"}
-            />
-            {i % 4 === 0 && (
-              <rect x={t.x + t.w / 2 - 1} y={600 - t.h - 18} width="2" height="18" fill="#1a1c26" />
-            )}
+          <g key={`f${i}`} opacity="0.75">
+            <TowerShape t={{ ...t, mast: t.mast && i % 2 === 0 }} fill="url(#bb-far)" />
           </g>
+        ))}
+        <rect x="0" y={H - 420} width="1440" height="420" fill="url(#bb-haze)" />
+        {NEAR.map((t, i) => (
+          <TowerShape key={`n${i}`} t={t} fill={i % 2 ? "url(#bb-near)" : "url(#bb-near2)"} />
         ))}
         {TWINKLES.map((w, i) => (
           <rect
             key={`w${i}`}
             x={w.x}
             y={w.y}
-            width="6"
-            height="7"
-            fill={w.warm ? "#ffcf7d" : "#a8d8ff"}
+            width="12"
+            height="17"
+            fill={w.warm ? "#ffd690" : "#bfe3ff"}
             className="ts-twinkle"
             style={{ ["--ts-tw" as string]: `${w.d}s`, animationDelay: `${w.delay}s` }}
           />
+        ))}
+
+        {/* Neighbouring towers with their own ad screens, like a real square */}
+        {AD_TOWERS.map((t, i) => (
+          <g key={`ad${i}`}>
+            <TowerShape t={t} fill="url(#bb-near)" />
+            <rect
+              x={t.ad.x - 10}
+              y={t.ad.y - 10}
+              width={t.ad.w + 20}
+              height={t.ad.h + 20}
+              fill={i ? "#ffb347" : "#7a5cff"}
+              opacity="0.45"
+              filter="url(#bb-glow)"
+            />
+            <rect
+              x={t.ad.x - 4}
+              y={t.ad.y - 4}
+              width={t.ad.w + 8}
+              height={t.ad.h + 8}
+              rx="4"
+              fill="#06070c"
+            />
+            <g>
+              <rect
+                x={t.ad.x}
+                y={t.ad.y}
+                width={t.ad.w}
+                height={t.ad.h}
+                fill={i ? "url(#bb-ad-b)" : "url(#bb-ad-a)"}
+              />
+              <text
+                x={t.ad.x + t.ad.w / 2}
+                y={t.ad.y + t.ad.h / 2 + 12}
+                textAnchor="middle"
+                fontSize={t.ad.a.length > 6 ? 26 : 38}
+                fontWeight="900"
+                fill="#0b0b10"
+                fontFamily="system-ui, sans-serif"
+              >
+                {t.ad.a}
+              </text>
+            </g>
+            <g className="ts-ad" style={{ animationDelay: i ? "-4.5s" : "0s" }}>
+              <rect x={t.ad.x} y={t.ad.y} width={t.ad.w} height={t.ad.h} fill="#0b0c14" />
+              <text
+                x={t.ad.x + t.ad.w / 2}
+                y={t.ad.y + t.ad.h / 2 + 14}
+                textAnchor="middle"
+                fontSize={t.ad.b.length > 6 ? 26 : 56}
+                fontWeight="900"
+                fill={i ? "#ffd23f" : "#14f195"}
+                fontFamily="system-ui, sans-serif"
+              >
+                {t.ad.b}
+              </text>
+            </g>
+            <rect
+              x={t.ad.x}
+              y={t.ad.y}
+              width={t.ad.w}
+              height={t.ad.h}
+              fill="url(#bb-mullion)"
+              opacity="0.25"
+            />
+          </g>
         ))}
       </svg>
     </div>
@@ -181,6 +309,14 @@ function Skyline() {
 /* ------------------------------------------------------------------ */
 /* Section                                                              */
 /* ------------------------------------------------------------------ */
+
+const CRAWL = [
+  "Live trending Solana pools",
+  "Data by CoinGecko API",
+  "$1 buys via Jupiter",
+  "Risky tokens hidden by default",
+  "Every card is a Solana Blink",
+];
 
 export function Billboard() {
   const sectionRef = useRef<HTMLElement>(null);
@@ -231,10 +367,8 @@ export function Billboard() {
     <section
       ref={sectionRef}
       aria-labelledby="features-title"
-      className="relative isolate mt-6 overflow-hidden bg-[linear-gradient(180deg,#05060a_0%,#0a0b16_45%,#141026_100%)] pt-16 pb-0"
+      className="relative isolate mt-6 overflow-hidden bg-[linear-gradient(180deg,#060a1a_0%,#0c1532_26%,#1b2552_52%,#3b3060_72%,#6a4058_88%,#8a5050_100%)] pt-16"
     >
-      <Skyline />
-
       <div className="relative z-10 mx-auto w-full max-w-6xl px-5">
         <p className="text-safe flex items-center gap-2 text-xs font-bold tracking-widest uppercase">
           <span className="relative flex size-2.5" aria-hidden>
@@ -251,58 +385,56 @@ export function Billboard() {
             Built for people new to the long tail.
           </span>
         </h2>
-        <p className="text-muted-foreground mt-4 max-w-xl">
-          Tonight&apos;s feature presentation, projected over the city.{" "}
+        <p className="mt-4 max-w-xl text-white/75">
+          Live on the big screen, in the middle of the city.{" "}
           <span className="max-sm:hidden">Point at a panel to light it up.</span>
           <span className="sm:hidden">Scroll and each panel lights up.</span>
         </p>
       </div>
 
-      {/* The tower */}
-      <div className="relative z-10 mx-auto mt-10 w-full max-w-[1120px] px-3 sm:px-8">
-        {/* Crown: antenna + aviation light */}
-        <div
-          aria-hidden
-          className="relative mx-auto h-14 w-[38%] max-w-[300px] rounded-t-[20px] bg-[linear-gradient(180deg,#191b25,#10111a)]"
-        >
-          <div className="absolute -top-16 left-1/2 h-16 w-1 -translate-x-1/2 bg-[#262833]" />
-          <span className="ts-beacon bg-danger absolute -top-[70px] left-1/2 size-2.5 -translate-x-1/2 rounded-full shadow-[0_0_16px_4px_var(--danger)]" />
-        </div>
+      {/* The square: city behind, our tower in front, standing on the street */}
+      <div className="relative mt-6 pt-8 sm:pt-10">
+        <City />
 
-        <div className="relative rounded-t-[10px] bg-[linear-gradient(90deg,#0b0c13,#151722_18%,#11121b_50%,#151722_82%,#0b0c13)] px-3 pt-10 pb-40 shadow-[0_0_120px_-20px_color-mix(in_oklch,var(--honey)_25%,transparent)] sm:px-10 sm:pt-14 sm:pb-56">
-          {/* facade texture */}
+        <div className="relative z-10 mx-auto w-[94%] max-w-[980px]">
+          {/* light from the screen spilling onto the neighbours */}
           <div
             aria-hidden
-            className="pointer-events-none absolute inset-0 rounded-t-[10px] bg-[repeating-linear-gradient(90deg,transparent_0px,transparent_38px,rgba(255,255,255,0.025)_38px,rgba(255,255,255,0.025)_40px)]"
+            className="pointer-events-none absolute -inset-x-[18%] top-[12%] bottom-[8%] -z-10 bg-[radial-gradient(closest-side,color-mix(in_oklch,var(--honey)_26%,transparent),transparent)] blur-2xl"
           />
+          <Crown />
 
-          {/* Billboard lamps */}
-          <div aria-hidden className="absolute inset-x-[10%] top-1 z-20 flex justify-between sm:top-3">
-            {[0, 1, 2, 3].map((k) => (
-              <div key={k} className={cn("relative", k > 0 && k < 3 && "max-sm:hidden")}>
-                <div className="mx-auto h-4 w-0.5 bg-[#2a2c38]" />
-                <div className="h-2.5 w-7 rounded-b-md bg-[#2f3140] shadow-[0_4px_12px_rgba(255,214,140,0.35)]" />
-                <div className="absolute top-6 left-1/2 h-32 w-40 -translate-x-1/2 bg-[radial-gradient(50%_100%_at_50%_0%,rgba(255,220,160,0.16),transparent_70%)] sm:h-48 sm:w-64" />
-              </div>
-            ))}
-          </div>
-
-          {/* Billboard frame */}
-          <div className="relative [perspective:1600px]">
-            <div className="relative [transform:rotateX(3deg)] rounded-xl border-[5px] border-[#1d1f29] bg-[#04050a] p-2 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.9),0_0_0_1px_rgba(255,255,255,0.05),0_0_90px_-10px_color-mix(in_oklch,var(--honey)_35%,transparent)] sm:border-[7px] sm:p-3">
-              {/* bolts */}
-              {["top-1 left-1", "top-1 right-1", "bottom-1 left-1", "bottom-1 right-1"].map((p) => (
-                <span key={p} aria-hidden className={cn("absolute size-1.5 rounded-full bg-[#3a3d4b]", p)} />
+          {/* Tower body: one glass cylinder, screen wrapped around it */}
+          <div className="ts-glass relative overflow-hidden rounded-t-[40px] shadow-[0_40px_120px_-30px_rgba(0,0,0,0.9)] sm:rounded-t-[80px]">
+            {/* upper floors with a few offices still lit */}
+            <div aria-hidden className="relative h-[120px] overflow-hidden sm:h-[210px]">
+              {OFFICES.map((o, k) => (
+                <span
+                  key={k}
+                  className="absolute"
+                  style={{
+                    left: o.c * 44 + 2,
+                    top: o.r * 30 + 3,
+                    width: 42,
+                    height: 27,
+                    background: o.warm
+                      ? "linear-gradient(180deg,rgba(255,214,150,0.38),rgba(255,190,110,0.22))"
+                      : "linear-gradient(180deg,rgba(200,230,255,0.2),rgba(160,200,255,0.1))",
+                  }}
+                />
               ))}
-              {/* projected-light treatment */}
+            </div>
+
+            {/* The screen */}
+            <div className="relative rounded-[50%/14px] bg-[#04050a] px-2 pt-3 pb-3 shadow-[0_0_0_3px_#0a0c14,0_0_80px_-4px_color-mix(in_oklch,var(--honey)_50%,transparent)] sm:rounded-[50%/26px] sm:px-5 sm:pt-6 sm:pb-6">
               <div
                 aria-hidden
-                className="pointer-events-none absolute inset-0 z-20 overflow-hidden rounded-lg"
+                className="pointer-events-none absolute inset-0 z-20 overflow-hidden rounded-[inherit]"
               >
-                <div className="absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.05)_1px,transparent_1.2px)] [background-size:4px_4px]" />
-                <div className="ts-sweep absolute inset-x-0 top-0 h-1/4 bg-gradient-to-b from-transparent via-white/[0.04] to-transparent" />
+                <div className="ts-led absolute inset-0" />
+                <div className="ts-sweep absolute inset-x-0 top-0 h-1/4 bg-gradient-to-b from-transparent via-white/[0.035] to-transparent" />
               </div>
-              <div className="mb-2 flex items-center justify-between px-1 font-mono text-[10px] tracking-widest text-white/60 uppercase sm:text-[11px]">
+              <div className="mb-2 flex items-center justify-between px-2 font-mono text-[10px] tracking-widest text-white/60 uppercase sm:mb-3 sm:px-4 sm:text-[11px]">
                 <span className="flex items-center gap-1.5">
                   <span className="bg-safe size-1.5 animate-pulse rounded-full" aria-hidden /> Tailswipe · Now
                   showing
@@ -313,39 +445,139 @@ export function Billboard() {
               </div>
               <ul
                 ref={listRef}
-                className="ts-flicker grid gap-2 [transform-style:preserve-3d] sm:grid-cols-2 sm:gap-3 lg:grid-cols-3"
+                className="grid gap-2 [perspective:1400px] sm:grid-cols-2 sm:gap-3 lg:grid-cols-3"
               >
                 {FEATURES.map((f, i) => (
                   <Panel key={f.title} f={f} i={i} lit={lit === i} onEnter={enter} onLeave={leave} />
                 ))}
               </ul>
             </div>
-            {/* catwalk */}
-            <div
-              aria-hidden
-              className="mx-4 mt-2 h-3 rounded-sm bg-[repeating-linear-gradient(90deg,#20222d_0px,#20222d_2px,transparent_2px,transparent_14px)] ring-1 ring-[#20222d]"
-            />
+
+            {/* a floor of glass between the screen and the marquee */}
+            <div aria-hidden className="h-6 sm:h-10" />
+
+            <Marquee />
+            <Lobby />
+
+            {/* the cylinder turning away from the light */}
+            <div aria-hidden className="ts-cylinder pointer-events-none absolute inset-0 z-30" />
           </div>
         </div>
       </div>
 
-      {/* Street-level projector and its beam */}
-      <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-28 sm:h-40">
-        <div className="ts-flicker absolute bottom-10 left-1/2 h-[120px] w-[86%] max-w-[1000px] -translate-x-1/2 bg-[linear-gradient(0deg,rgba(255,226,170,0.28),rgba(255,226,170,0.04)_70%,transparent)] mix-blend-screen [clip-path:polygon(48.6%_100%,51.4%_100%,100%_0,0_0)] sm:bottom-14 sm:h-[168px]" />
-        <div className="absolute inset-x-0 bottom-0 h-12 bg-[linear-gradient(180deg,#0d0e16,#07070b)] sm:h-16" />
-        <svg
-          viewBox="0 0 80 40"
-          className="absolute bottom-6 left-1/2 w-16 -translate-x-1/2 sm:bottom-9 sm:w-20"
-        >
-          <rect x="8" y="10" width="64" height="22" rx="5" fill="#1d1f2a" stroke="#34374a" />
-          <circle cx="40" cy="12" r="7" fill="#0c0d13" stroke="#44475a" />
-          <circle cx="40" cy="12" r="3.5" fill="#ffe3a8" />
-          <circle cx="40" cy="12" r="8" fill="#ffe3a8" opacity="0.25" />
-          <rect x="16" y="32" width="6" height="6" fill="#16171f" />
-          <rect x="58" y="32" width="6" height="6" fill="#16171f" />
-        </svg>
-      </div>
+      <Street />
     </section>
+  );
+}
+
+function Crown() {
+  return (
+    <div aria-hidden className="relative mx-auto flex flex-col items-center">
+      <span className="ts-beacon bg-danger relative z-10 size-2.5 rounded-full shadow-[0_0_16px_4px_var(--danger)]" />
+      <div className="h-16 w-1 bg-[linear-gradient(180deg,#3a4466,#1b2238)] sm:h-24" />
+      <div className="ts-glass h-8 w-[18%] rounded-t-[14px] sm:h-10" />
+      <div className="ts-glass relative grid h-12 w-[44%] min-w-[150px] place-items-center rounded-t-[28px] sm:h-16 sm:rounded-t-[44px]">
+        <div className="flex items-center gap-2 rounded-md bg-[#05060b]/90 px-3 py-1 shadow-[0_0_24px_-2px_color-mix(in_oklch,var(--honey)_55%,transparent)] sm:px-4 sm:py-1.5">
+          <CometMark className="h-4 w-auto sm:h-5" />
+          <span className="text-honey text-[11px] font-black tracking-[0.25em] sm:text-sm">TAILSWIPE</span>
+        </div>
+      </div>
+      {/* the shaft rising above the screen */}
+      <div className="ts-glass relative h-[150px] w-[76%] overflow-hidden rounded-t-[22px] sm:h-[240px] sm:rounded-t-[40px]">
+        {OFFICES.slice(0, 12).map((o, k) => (
+          <span
+            key={k}
+            className="absolute"
+            style={{
+              left: ((o.c * 7) % 18) * 44 + 2,
+              top: ((o.r * 3) % 8) * 30 + 3,
+              width: 42,
+              height: 27,
+              background: o.warm ? "rgba(255,205,140,0.3)" : "rgba(190,220,255,0.14)",
+            }}
+          />
+        ))}
+        <div className="ts-cylinder absolute inset-0" />
+      </div>
+    </div>
+  );
+}
+
+function Marquee() {
+  return (
+    <div className="ts-led relative z-10 border-y-[3px] border-[#0a0c14] bg-[#03040a] shadow-[0_0_50px_-8px_color-mix(in_oklch,var(--honey)_35%,transparent)]">
+      <div className="flex flex-col items-center gap-1.5 py-3 sm:flex-row sm:gap-8 sm:px-12 sm:py-4">
+        <div className="flex shrink-0 items-center gap-2.5 sm:gap-3">
+          <CometMark className="h-7 w-auto sm:h-10" />
+          <span className="text-2xl font-black tracking-tight text-white sm:text-4xl">Tailswipe</span>
+        </div>
+        <div
+          aria-hidden
+          className="w-full overflow-hidden [mask-image:linear-gradient(90deg,transparent,#000_8%,#000_92%,transparent)]"
+        >
+          <div className="ts-crawl flex w-max gap-8 font-mono text-[11px] font-bold tracking-widest whitespace-nowrap uppercase sm:text-sm">
+            {[...CRAWL, ...CRAWL].map((t, k) => (
+              <span key={k} className={k % 2 ? "text-honey" : "text-white/80"}>
+                {t} <span className="text-white/30">◆</span>
+              </span>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Lobby() {
+  return (
+    <div aria-hidden className="relative h-24 bg-[#0a0c15] sm:h-32">
+      {/* canopy */}
+      <div className="absolute inset-x-[5%] top-2 z-10 h-2.5 rounded-sm bg-[#1d2130] shadow-[0_6px_14px_rgba(0,0,0,0.6)]" />
+      {/* storefront glass, warm inside */}
+      <div className="absolute inset-x-[4%] top-6 bottom-0 bg-[repeating-linear-gradient(90deg,#0a0c15_0_3px,transparent_3px_64px),radial-gradient(60%_90%_at_50%_100%,rgba(255,206,130,0.55),rgba(255,170,90,0.18)_60%,rgba(40,30,30,0.4))]" />
+      {/* doors */}
+      <div className="absolute bottom-0 left-1/2 h-[62%] w-24 -translate-x-1/2 border-x-[3px] border-t-[3px] border-[#151826] bg-[linear-gradient(90deg,rgba(255,220,160,0.25),rgba(255,230,190,0.5)_50%,rgba(255,220,160,0.25))] sm:w-32">
+        <div className="absolute inset-y-0 left-1/2 w-[3px] -translate-x-1/2 bg-[#151826]" />
+      </div>
+      {/* screen light washing the lobby */}
+      <div className="absolute inset-x-0 top-0 h-6 bg-gradient-to-b from-[color-mix(in_oklch,var(--honey)_14%,transparent)] to-transparent" />
+    </div>
+  );
+}
+
+const TRAFFIC = [
+  { lane: "top-[30%]", dur: "4.2s", delay: "0s", head: true },
+  { lane: "top-[30%]", dur: "5.6s", delay: "-2.1s", head: true },
+  { lane: "top-[62%]", dur: "4.8s", delay: "-1s", head: false },
+  { lane: "top-[62%]", dur: "6.4s", delay: "-3.7s", head: false },
+];
+
+function Street() {
+  return (
+    <div aria-hidden className="relative z-10">
+      {/* sidewalk */}
+      <div className="h-4 border-t border-white/10 bg-[linear-gradient(180deg,#2a2c38,#1a1c25)] sm:h-6" />
+      {/* road with the screen's reflection and passing light trails */}
+      <div className="relative h-16 overflow-hidden bg-[linear-gradient(180deg,#101119,#07070b)] sm:h-24">
+        <div className="absolute top-0 left-1/2 h-full w-[70%] -translate-x-1/2 bg-[radial-gradient(50%_70%_at_50%_0%,color-mix(in_oklch,var(--honey)_22%,transparent),transparent)] blur-md" />
+        <div className="absolute inset-x-0 top-1/2 h-0.5 bg-[repeating-linear-gradient(90deg,rgba(255,255,255,0.22)_0_28px,transparent_28px_64px)]" />
+        {TRAFFIC.map((t, k) => (
+          <div key={k} className={cn("absolute inset-x-0", t.lane)}>
+            <div
+              className="ts-traffic h-[3px] w-[22%] rounded-full blur-[1px]"
+              style={{
+                ["--ts-tr" as string]: t.dur,
+                animationDelay: t.delay,
+                animationDirection: t.head ? "normal" : "reverse",
+                background: t.head
+                  ? "linear-gradient(90deg,transparent,rgba(255,244,220,0.9))"
+                  : "linear-gradient(90deg,rgba(255,70,60,0.9),transparent)",
+              }}
+            />
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }
 

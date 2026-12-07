@@ -459,3 +459,16 @@ without Anthropic.
     centred panel lights on phones.
   - Each panel has a mini demo.
   - The title has an animated green underline.
+- **Billboard v2 (city tower):** replaced the projector concept with a
+  Times Square-style glass tower at blue hour, fully in view from the antenna
+  to the street.
+  - A curved LED screen wraps the cylinder; elliptical corners and edge
+    shading sell the curve.
+  - A branded marquee band under the screen carries the Tailswipe mark and a
+    crawl.
+  - Below that: a lit lobby, the sidewalk, and the road with passing light
+    trails.
+  - Neighbouring glass towers carry their own ad screens.
+  - No people.
+  - All drawn in code (CSS and SVG, no photos or third-party logos).
+  - Panel hover, tilt, spotlight and demos are unchanged.

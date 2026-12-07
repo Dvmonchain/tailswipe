@@ -2,7 +2,7 @@
 import { chromium } from "@playwright/test";
 const [prefix, base = "http://localhost:3100"] = process.argv.slice(2);
 const b = await chromium.launch();
-for (const [name, vw, vh, mobile] of [["d", 1440, 900, false], ["m", 393, 852, true]]) {
+for (const [name, vw, vh, mobile] of [["d", 1440, 900, false], ["m", 375, 812, true]]) {
   const p = await b.newPage({ viewport: { width: vw, height: vh }, hasTouch: mobile, isMobile: mobile, deviceScaleFactor: mobile ? 2 : 1 });
   await p.goto(base + "/");
   await p.waitForTimeout(1500);
@@ -20,6 +20,7 @@ for (const [name, vw, vh, mobile] of [["d", 1440, 900, false], ["m", 393, 852, t
     await p.evaluate(() => window.scrollBy(0, 700));
     await p.waitForTimeout(1500);
     await p.screenshot({ path: `${prefix}-m-mid.png` });
+    await sec.screenshot({ path: `${prefix}-m-full.png` });
   }
   await p.close();
 }

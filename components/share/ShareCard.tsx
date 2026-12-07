@@ -28,26 +28,32 @@ export function ShareCard({ card, className }: { card: Shareable; className?: st
   const blink = card.safety.level !== "red";
   const id = useId();
   return (
-    <section
-      aria-labelledby={id}
-      className={cn("rounded-2xl bg-white/[0.03] p-4 ring-1 ring-white/[0.06]", className)}
-    >
-      <h3 id={id} className="text-sm font-semibold">
-        Share this card
-      </h3>
-      <p className="text-muted-foreground mt-1 text-sm">
-        {blink
-          ? "Sends a Blink link: friends open it, connect their own wallet and buy $1, $5 or $10 with the same safety rules."
-          : "High-risk tokens can't be shared as Blinks. You can still share a link to this page."}
-      </p>
-      <div className="mt-3 flex gap-2">
-        <ShareMenu card={card} />
-        {blink && (
-          <Button variant="outline" className="rounded-full" onClick={() => void copyBlink(card)}>
-            <Link2 aria-hidden /> Copy Blink link
-          </Button>
-        )}
-      </div>
-    </section>
+    <ShareMenu
+      card={card}
+      side="right"
+      anchor={(trigger) => (
+        <section
+          aria-labelledby={id}
+          className={cn("rounded-2xl bg-white/[0.03] p-4 ring-1 ring-white/[0.06]", className)}
+        >
+          <h3 id={id} className="text-sm font-semibold">
+            Share this card
+          </h3>
+          <p className="text-muted-foreground mt-1 text-sm">
+            {blink
+              ? "Sends a Blink link: friends open it, connect their own wallet and buy $1, $5 or $10 with the same safety rules."
+              : "High-risk tokens can't be shared as Blinks. You can still share a link to this page."}
+          </p>
+          <div className="mt-3 flex gap-2">
+            {trigger}
+            {blink && (
+              <Button variant="outline" className="rounded-full" onClick={() => void copyBlink(card)}>
+                <Link2 aria-hidden /> Copy Blink link
+              </Button>
+            )}
+          </div>
+        </section>
+      )}
+    />
   );
 }

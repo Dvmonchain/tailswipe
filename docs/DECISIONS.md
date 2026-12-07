@@ -536,3 +536,11 @@ without Anthropic.
     copies the link.
   - Brand marks are simple hand-drawn SVGs in each brand's colours (no icon
     package; installing one was blocked), used only to label the buttons.
+- **Share pop-out position:** on wide screens the menu anchors to the whole
+  "Share this card" box and opens to its right, so it never covers the token
+  details.
+  - It's compact (248 px, three columns), with a honey outline and glow and
+    an arrow back to the box.
+  - It fits beside the side panel at 1440 px. On narrower windows Radix moves
+    it to where there's room.
+  - Phones keep the bottom sheet.

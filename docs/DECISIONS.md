@@ -504,3 +504,13 @@ without Anthropic.
 - **Tower lobby ticker:** live trending pools crawl round the ground floor.
   - Same query as the ticker strip; the red-token rule and safety dots apply.
   - It's decorative, so pointer-events are off and every strip stays in sync.
+- **New anchor, Devemah:** the How it works broadcast is now presented by
+  Devemah, an original cartoon gecko in a TSN blazer with a honey tie and a
+  mic.
+  - Gecko features: golden slit-pupil eyes, sticky toe pads, a curly striped
+    tail.
+  - Drawn in code and deliberately unlike CoinGecko's logo.
+  - Each segment's line is shown like a social post with a round profile
+    picture, "Devemah", a badge and "TSN anchor". No @handle, so it can't
+    collide with a real account.
+  - Replaces Cosmo the comet.

@@ -193,6 +193,27 @@ test.describe("token & wallet pages", () => {
     expect(decodeURIComponent(copied)).toContain(`/api/actions/buy/${TOKEN.card.mint}`);
   });
 
+  test("share menu lists the apps and opens X with the Blink link", async ({ page, context }) => {
+    await mockApi(page);
+    await context.route("https://x.com/**", (r) => r.fulfill({ body: "ok" }));
+    await page.goto(`/token/${TOKEN.card.mint}?pool=${TOKEN.card.poolAddress}`);
+    await page.getByRole("button", { name: "Share", exact: true }).click();
+    const menu = page.getByRole("list", { name: "Share to" });
+    for (const app of ["X", "WhatsApp", "Telegram", "Facebook", "Reddit"]) {
+      await expect(menu.getByRole("button", { name: `Share to ${app}` })).toBeVisible();
+    }
+    for (const app of ["Discord", "Instagram", "TikTok", "YouTube"]) {
+      await expect(menu.getByRole("button", { name: `Copy link and open ${app}` })).toBeVisible();
+    }
+    const [popup] = await Promise.all([
+      page.waitForEvent("popup"),
+      menu.getByRole("button", { name: "Share to X" }).click(),
+    ]);
+    const url = decodeURIComponent(popup.url());
+    expect(url).toContain("x.com/intent/post");
+    expect(url).toContain(`dial.to/?action=solana-action:`);
+  });
+
   test("invalid token address is handled", async ({ page }) => {
     await mockApi(page);
     await page.goto("/token/not-a-mint");

@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, ArrowLeft, Check, ExternalLink, Info, Link2, Share2, X, Zap } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Check, ExternalLink, Info, Link2, X, Zap } from "lucide-react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -11,7 +11,8 @@ import { BuySheet } from "@/components/buy/BuySheet";
 import { PriceChart } from "@/components/chart/PriceChart";
 import { CoinGeckoAttribution } from "@/components/CoinGeckoAttribution";
 import { SafetyBadge } from "@/components/safety/SafetyBadge";
-import { copyBlink, shareToken } from "@/components/share/ShareCard";
+import { copyBlink } from "@/components/share/ShareCard";
+import { ShareMenu } from "@/components/share/ShareMenu";
 import { Button } from "@/components/ui/button";
 import { useAiSummaries } from "@/lib/client/aiSummaries";
 import { fetchJson } from "@/lib/client/api";
@@ -167,9 +168,7 @@ function TokenBody({ detail }: { detail: TokenDetail }) {
           </p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" size="icon" onClick={() => void shareToken(c)} aria-label="Share">
-            <Share2 aria-hidden />
-          </Button>
+          <ShareMenu card={c} variant="icon" />
           {c.safety.level !== "red" && (
             <Button
               variant="outline"

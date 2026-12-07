@@ -526,3 +526,13 @@ without Anthropic.
   - The wording now says what is true today: friends open the link, connect
     their own wallet and buy. Buttons inside an X post need deploy + Dialect
     registration (README says so).
+- **Share menu with apps:** Share opens our own menu instead of only the
+  system sheet: a pop-out on wide screens and a bottom sheet on phones.
+  - X, WhatsApp, Telegram, Facebook and Reddit use their official web share
+    links, pre-filled with the Blink link and a short line.
+  - Discord, Instagram, TikTok and YouTube have no web share link. We copy
+    the link and open the app, and the menu says so.
+  - "More" opens the system share sheet where the browser has one; "Copy"
+    copies the link.
+  - Brand marks are simple hand-drawn SVGs in each brand's colours (no icon
+    package; installing one was blocked), used only to label the buttons.

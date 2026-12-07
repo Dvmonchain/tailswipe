@@ -60,6 +60,12 @@ export function getSaferPools(page = 1) {
   return cgGet(`/onchain/pools/megafilter?${q}`, PoolListSchema, ENDPOINTS.megafilter.ttlSeconds);
 }
 
+/** Free-text pool search on Solana (name, symbol or address). Sample: docs/samples/search_pools.json */
+export function searchPools(query: string) {
+  const q = new URLSearchParams({ query, network: "solana", include: "base_token,quote_token,dex", page: "1" });
+  return cgGet(`/onchain/search/pools?${q}`, PoolListSchema, ENDPOINTS.search_pools.ttlSeconds);
+}
+
 export function getTokenInfo(mint: string) {
   return cgGet(`${NET}/tokens/${enc(mint)}/info`, TokenInfoSchema, ENDPOINTS.token_info.ttlSeconds);
 }

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { WalletScreen } from "@/components/snipes/WalletScreen";
 
 export const metadata: Metadata = {
@@ -6,5 +7,10 @@ export const metadata: Metadata = {
 };
 
 export default function WalletPage() {
-  return <WalletScreen />;
+  // The tab comes from ?tab=, which is only known at request time.
+  return (
+    <Suspense>
+      <WalletScreen />
+    </Suspense>
+  );
 }

@@ -15,7 +15,8 @@ export type EndpointId =
   | "top_holders"
   | "wallet_pnl"
   | "sol_price"
-  | "exchange_rates";
+  | "exchange_rates"
+  | "search_pools";
 
 export interface EndpointMeta {
   id: EndpointId;
@@ -99,6 +100,13 @@ export const ENDPOINTS: Record<EndpointId, EndpointMeta> = {
     purpose: "SOL price for USD → lamports",
     docs: `${DOCS}/onchain-simple-price`,
   },
+  search_pools: {
+    id: "search_pools",
+    path: "/onchain/search/pools?network=solana",
+    ttlSeconds: 60,
+    purpose: "Search by name, symbol or address",
+    docs: `${DOCS}/search-pools`,
+  },
   exchange_rates: {
     id: "exchange_rates",
     path: "/exchange_rates",
@@ -124,6 +132,8 @@ export const UI_SECTIONS = {
   "wallet.pnl": ["wallet_pnl"],
   "wallet.risk": ["wallet_pnl", "token_info"],
   "swap.amount": ["sol_price", "exchange_rates"],
+  search: ["search_pools"],
+  watchlist: ["tokens_multi", "exchange_rates"],
 } as const satisfies Record<string, readonly EndpointId[]>;
 
 export type UiSection = keyof typeof UI_SECTIONS;

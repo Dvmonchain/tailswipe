@@ -28,9 +28,8 @@ export function LivePreview() {
   const card = cards[i % Math.max(cards.length, 1)];
 
   return (
-    <div className="relative mx-auto h-[600px] w-full max-w-[380px]" aria-label="Live preview of a Tailswipe card">
-      <div className="absolute inset-0 translate-x-3 translate-y-4 rotate-3 rounded-3xl bg-gradient-to-br from-sol-purple/40 to-sol-teal/40 blur-[1px]" aria-hidden />
-      <div className="absolute inset-0 overflow-hidden rounded-3xl border border-border bg-card shadow-2xl shadow-black/40">
+    <div className="relative h-[580px] w-full" role="group" aria-label="Live preview of a Tailswipe card">
+      <div className="absolute inset-0 overflow-hidden rounded-[36px] bg-card ring-1 ring-white/[0.06]">
         {isError ? (
           <div className="grid h-full place-items-center p-6 text-center text-sm text-muted-foreground">
             Live preview unavailable right now.
@@ -52,9 +51,6 @@ export function LivePreview() {
           </AnimatePresence>
         )}
       </div>
-      <span className="absolute -top-3 left-4 rounded-full bg-safe px-2.5 py-0.5 text-[11px] font-semibold text-safe-foreground shadow">
-        ● LIVE
-      </span>
     </div>
   );
 }

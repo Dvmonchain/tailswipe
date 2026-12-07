@@ -353,3 +353,35 @@ without Anthropic.
   for the owner.
 - Blink buys aren't in My Snipes: that list lives in the buyer's own browser
   storage. Counted as `blink_view` / `blink_tx` in analytics.
+
+## Phase 8: "Honey Comet" redesign
+
+- **Brand:** an original comet mark: a starburst head with a striped,
+  honey-coloured tail. It takes the owner's two references (a shooting star and
+  a bee's tail) as ideas only; no clipart is copied (one reference was
+  watermarked stock art). Drawn by hand in SVG (`components/brand/CometMark.tsx`),
+  also used as the favicon (`app/icon.svg`).
+- **Palette:** near-black background with "honey" as the action colour.
+  Green/amber/red stay reserved for safety, so colour always means risk.
+- **UI patterns:** taken as ideas from popular consumer crypto apps, not
+  copied: an icon side rail, a search box with Paste and a `/` shortcut, a live
+  ticker, a "what's moving" side panel and subscript prices.
+- **Search:** uses `/onchain/search/pools?network=solana` (verified; sample in
+  `docs/samples/search_pools.json`). A pasted mint address skips search and
+  opens the token. Results go through the same candidate filter as the feeds.
+- **Watchlist and streaks:** kept in localStorage only (no accounts, nothing
+  sent). "Dodged" = skipped a red token or one with a hard flag. Successful
+  buys count as snipes.
+- **"Snipe" wording:** the buy button now says "Snipe ₦1,355". Its accessible
+  name starts with the visible text ("Snipe … : buy"), to meet WCAG 2.5.3.
+- **Card backdrop:** the first version used the token's own logo, blurred. That
+  image became the page's largest element and dropped /swipe Lighthouse to 86
+  (LCP 4.0 s). It was replaced by a CSS glow in the safety colour: no download,
+  LCP 0.9 s, score 100.
+- **Short phones:** below 700 px of viewport height, the card hides its
+  sparkline and in-card attribution, so the 15-second read is never cut off.
+  The page footer still shows "Data by CoinGecko API", and the chart is one
+  swipe up.
+- **In-app buy vs Blinks:** the in-app buy uses Jupiter `/order` + `/execute`,
+  which gives better routing and gasless support. Blinks use `/build` so any
+  wallet can sign from a post. Both are real $1 micro-buys on Solana.

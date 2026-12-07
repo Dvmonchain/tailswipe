@@ -54,7 +54,7 @@ export function CardStack({
               key={card.mint}
               aria-hidden
               inert
-              className="absolute inset-0 overflow-hidden rounded-3xl border border-border bg-card"
+              className="absolute inset-0 overflow-hidden rounded-[28px] bg-card ring-1 ring-white/[0.06]"
               style={{ zIndex: 30 - i * 10 }}
               initial={false}
               animate={{ scale: 1 - i * 0.04, y: i * 14 }}

@@ -10,6 +10,7 @@ import type { BuyPlan } from "@/lib/swap/plan";
 import type { SwapOrder, SwapResult } from "@/lib/swap/types";
 import { ApiError, fetchJson } from "./api";
 import { addSnipe } from "./snipes";
+import { recordSwipe } from "./swipeStats";
 import { useWalletShell } from "./wallet";
 
 /** Live price preview (no wallet, no transaction). Refreshes every 20s to respect Jupiter's keyless limit. */
@@ -115,6 +116,7 @@ export function useBuy() {
           safetyLevel: card.safety.level,
           boughtAt: new Date().toISOString(),
         });
+        recordSwipe("snipe", { level: card.safety.level, flagged: card.safety.flags.length > 0 });
         return finish({ step: "success", signature: result.signature, outAmount });
       } catch (e) {
         return finish({

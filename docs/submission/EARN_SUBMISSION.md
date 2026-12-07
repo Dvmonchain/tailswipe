@@ -29,18 +29,20 @@ Tailswipe turns the Solana long tail into a TikTok/Tinder-style feed.
   $100 cap) through Jupiter Swap API V2. The user approves every buy in their
   own wallet.
 - **Other features:** My Snipes, a wallet checker (CoinGecko PnL + risk), and
-  Blinks so tokens can be bought from a post on X.
+  Blinks so tokens can be bought from a post on X, search, a live ticker, and a
+  watchlist with daily streaks.
 
 **How the CoinGecko API is used**
 
 CoinGecko is the whole data layer, called server-side with per-endpoint
-caching. There are 11 onchain endpoints:
+caching. There are 12 onchain endpoints:
 - **Feeds:** trending_pools, new_pools and pools/megafilter.
 - **Safety inputs:** token info (GT score, mint/freeze authority, holders and
   distribution) and pool detail.
 - **Charts:** OHLCV.
 - **Token page and wallet:** top holders, tokens/multi (live prices), and
   wallet PnL.
+- **Search:** search/pools (find any token by name or symbol).
 - **Prices:** onchain simple price (SOL→lamports) and exchange_rates (local
   currency).
 

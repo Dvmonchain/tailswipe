@@ -1,17 +1,15 @@
 "use client";
 
-import { Pause, Play, Shield, ShieldOff } from "lucide-react";
+import { Flame, Pause, Play, Shield, ShieldOff } from "lucide-react";
+import { toast } from "sonner";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ApiTag, ApiToggle } from "@/components/api/ApiTag";
+import { ApiTag } from "@/components/api/ApiTag";
 import { CoinGeckoAttribution } from "@/components/CoinGeckoAttribution";
-import { CurrencySelect } from "@/components/CurrencySelect";
-import { Logo } from "@/components/Logo";
 import { Onboarding } from "@/components/onboarding/Onboarding";
-import { SettingsSheet } from "@/components/settings/SettingsSheet";
+import { AppShell } from "@/components/shell/AppShell";
 import { TokenDetails } from "@/components/token/TokenDetails";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { WalletButton } from "@/components/wallet/WalletButton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useMoney } from "@/lib/client/rates";
 import { updateSettings, useSettings } from "@/lib/client/settings";
@@ -19,9 +17,13 @@ import { useAiSummaries } from "@/lib/client/aiSummaries";
 import { useDeck } from "@/lib/client/useDeck";
 import { useQuickBuy } from "@/lib/client/useQuickBuy";
 import { track } from "@/lib/client/track";
+import { recordSwipe, useSwipeStats } from "@/lib/client/swipeStats";
+import { toggleWatch, useWatchlist } from "@/lib/client/watchlist";
+import { haptic } from "@/lib/client/haptics";
 import { FEED_MODES, type FeedCard, type FeedMode, type FeedResponse } from "@/lib/feed/types";
 import { cn } from "@/lib/utils";
 import { ActionBar } from "./ActionBar";
+import { RightRail } from "./RightRail";
 import { CardSkeleton } from "./CardSkeleton";
 import { CardStack } from "./CardStack";
 import { CoolingDown, FeedEmpty, FeedError } from "./FeedStates";
@@ -42,32 +44,27 @@ export function SwipeScreen({ initialFeed = null }: { initialFeed?: FeedResponse
   const { showRisky } = useSettings();
 
   return (
-    <div className="flex h-dvh flex-col overflow-hidden">
-      <header className="flex items-center justify-between gap-2 px-4 pt-3 pb-2">
-        <Logo compact />
-        <div className="flex items-center gap-2">
-          <ApiToggle className="max-sm:hidden" />
-          <CurrencySelect className="w-[84px]" />
-          <SettingsSheet />
-          <WalletButton />
-        </div>
-      </header>
-
+    <AppShell fill>
       {/* Each feed tab controls a real tab panel (ARIA); only the active one renders the deck. */}
       <Tabs
         value={mode}
         onValueChange={(v) => setMode(v as FeedMode)}
         className="flex min-h-0 flex-1 flex-col gap-0"
       >
-        <div className="flex items-center justify-between gap-2 px-4 pb-2">
-          <TabsList aria-label="Feed">
+        <div className="flex items-center justify-between gap-2 px-3 pt-3 pb-2 sm:px-4">
+          <TabsList aria-label="Feed" className="h-10 rounded-2xl bg-surface p-1 ring-1 ring-white/[0.06]">
             {FEED_MODES.map((m) => (
-              <TabsTrigger key={m} value={m}>
+              <TabsTrigger
+                key={m}
+                value={m}
+                className="rounded-xl px-3 text-[13px] font-semibold data-active:bg-honey data-active:text-honey-foreground dark:data-active:bg-honey dark:data-active:text-honey-foreground dark:data-active:border-transparent"
+              >
                 {TAB_LABEL[m]}
               </TabsTrigger>
             ))}
           </TabsList>
           <div className="flex items-center gap-1">
+            <StreakPill />
             <button
               type="button"
               onClick={() => setPaused((p) => !p)}
@@ -91,7 +88,7 @@ export function SwipeScreen({ initialFeed = null }: { initialFeed?: FeedResponse
               ) : (
                 <Shield className="size-3.5" aria-hidden />
               )}
-              <span className="max-[400px]:sr-only">{showRisky ? "Risky shown" : "Risky hidden"}</span>
+              <span className="max-[440px]:sr-only">{showRisky ? "Risky shown" : "Risky hidden"}</span>
             </button>
           </div>
         </div>
@@ -106,7 +103,7 @@ export function SwipeScreen({ initialFeed = null }: { initialFeed?: FeedResponse
             hidden={m !== mode}
             className="flex min-h-0 flex-1 flex-col data-[state=inactive]:hidden"
           >
-            {/* Remount per feed so the queue starts fresh (see useDeck). */}
+            {/* Fresh queue per feed (see useDeck). */}
             {m === mode && (
               <Deck
                 key={`${mode}:${showRisky}`}
@@ -127,7 +124,26 @@ export function SwipeScreen({ initialFeed = null }: { initialFeed?: FeedResponse
         <span>Not financial advice. Long-tail tokens are high risk.</span>
         <CoinGeckoAttribution />
       </footer>
-    </div>
+    </AppShell>
+  );
+}
+
+/** Your streak and risky tokens dodged (this browser only). */
+function StreakPill() {
+  const stats = useSwipeStats();
+  if (stats.swiped === 0) return null;
+  return (
+    <span
+      className="mr-1 flex h-8 items-center gap-1 rounded-full bg-honey/10 px-2.5 text-xs font-semibold text-honey ring-1 ring-honey/25 ring-inset"
+      title={`${stats.swiped} tokens judged · ${stats.dodged} risky tokens dodged`}
+    >
+      <Flame className="size-3.5" aria-hidden />
+      {stats.streakDays}
+      <span className="sr-only">-day streak, {stats.dodged} risky tokens dodged</span>
+      <span className="max-[520px]:hidden" aria-hidden>
+        · {stats.dodged} dodged
+      </span>
+    </span>
   );
 }
 
@@ -163,6 +179,7 @@ function Deck({
   const onSkip = useCallback(
     (card: FeedCard) => {
       track("swipe_skip");
+      recordSwipe("skip", { level: card.safety.level, flagged: card.safety.flags.length > 0 });
       deck.act(card);
     },
     [deck.act], // eslint-disable-line react-hooks/exhaustive-deps -- act is stable
@@ -176,7 +193,16 @@ function Deck({
     [quickBuy],
   );
 
-  // Keyboard: ← skip, → buy, ↑ details, Space pause auto-refresh.
+  const watch = useWatchlist();
+  const saved = top ? watch.some((w) => w.mint === top.mint) : false;
+  const onSave = useCallback(() => {
+    if (!top) return;
+    haptic(6);
+    const now = toggleWatch(top);
+    toast(now ? `Saved $${top.symbol} to your watchlist` : `Removed $${top.symbol} from your watchlist`);
+  }, [top]);
+
+  // Keyboard: ← skip, → buy, ↑ details, S save, Space pause auto-refresh.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (isTypingTarget(e.target) || buyOpen || detailsOpen || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -195,11 +221,14 @@ function Deck({
       } else if (e.key === "ArrowUp") {
         e.preventDefault();
         topRef.current?.details();
+      } else if (e.key === "s" || e.key === "S") {
+        e.preventDefault();
+        onSave();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [top, buyOpen, detailsOpen, setPaused]);
+  }, [top, buyOpen, detailsOpen, setPaused, onSave]);
 
   let stage: React.ReactNode;
   if (deck.coolingDown) stage = <CoolingDown />;
@@ -234,10 +263,10 @@ function Deck({
   return (
     <main className="flex min-h-0 flex-1 justify-center gap-6 px-3 pb-2 md:px-6">
       <section
-        className="flex min-h-0 w-full max-w-[420px] flex-col justify-center gap-3"
+        className="flex min-h-0 w-full max-w-[430px] flex-col justify-center gap-3"
         aria-label={`${TAB_LABEL[mode]} tokens`}
       >
-        <div className="relative min-h-0 w-full flex-1 md:max-h-[720px]">{stage}</div>
+        <div className="relative min-h-0 w-full flex-1 md:max-h-[740px]">{stage}</div>
         {paused && (
           <p className="text-muted-foreground text-center text-xs" role="status">
             Auto-refresh paused · press Space or ▶ to resume
@@ -246,27 +275,18 @@ function Deck({
         <ActionBar
           disabled={!top}
           buyLabel={money(defaultBuyUsd, { whole: true })}
+          saved={saved}
           onSkip={() => void topRef.current?.skip()}
+          onSave={onSave}
           onDetails={() => topRef.current?.details()}
           onBuy={() => topRef.current?.buy()}
         />
       </section>
 
-      {/* Desktop/tablet: details side panel for the top card */}
-      <aside
-        className="border-border bg-card hidden w-[360px] shrink-0 self-center overflow-y-auto rounded-3xl border p-5 md:block md:max-h-[calc(100%-1rem)]"
-        aria-label="Token details"
-      >
-        {top ? (
-          <TokenDetails card={top} />
-        ) : (
-          <p className="text-muted-foreground text-sm">Details appear here.</p>
-        )}
-        <ApiTag section="card.safety" className="mt-4" />
-        <p className="text-muted-foreground mt-6 text-xs">
-          Keyboard: <kbd>←</kbd> skip · <kbd>→</kbd> buy · <kbd>↑</kbd> details · <kbd>Space</kbd> pause
-        </p>
-      </aside>
+      {/* Desktop/tablet: the top card's breakdown, or what's moving in this feed */}
+      <div className="hidden min-h-0 md:flex md:max-h-[820px]">
+        <RightRail top={top} cards={queue} />
+      </div>
 
       <Sheet open={detailsOpen} onOpenChange={setDetailsOpen}>
         <SheetContent side="bottom" className="mx-auto max-h-[85dvh] max-w-lg overflow-y-auto rounded-t-3xl">

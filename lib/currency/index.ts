@@ -89,9 +89,10 @@ export function detectCurrency(timeZone?: string, locale?: string): Currency {
 export function formatMoney(
   amount: number,
   currency: Currency,
-  opts: { compact?: boolean; whole?: boolean } = {},
+  opts: { compact?: boolean; whole?: boolean; subscript?: boolean } = {},
 ): string {
   const abs = Math.abs(amount);
+  if (opts.subscript && abs > 0 && abs < 0.001) return formatSubscriptMoney(amount, currency);
   const base: Intl.NumberFormatOptions = { style: "currency", currency, currencyDisplay: "narrowSymbol" };
   let o: Intl.NumberFormatOptions;
   // minimumFractionDigits is explicit wherever max < the currency default (2): engines
@@ -104,6 +105,30 @@ export function formatMoney(
   else if (abs >= 1000) o = { ...base, minimumFractionDigits: 0, maximumFractionDigits: 0 };
   else o = { ...base, maximumFractionDigits: 2 };
   return new Intl.NumberFormat("en-US", o).format(amount);
+}
+
+const SUBSCRIPT_DIGITS = "₀₁₂₃₄₅₆₇₈₉";
+const toSubscript = (n: number) => [...String(n)].map((d) => SUBSCRIPT_DIGITS[Number(d)]).join("");
+
+/**
+ * Tiny prices the way traders read them: 0.00001230 → "0.0₄1230" (the
+ * subscript counts the zeros after the decimal point). 4 significant digits.
+ * Built by hand (not Intl) so server and browser render identical text.
+ */
+export function formatSubscriptMoney(amount: number, currency: Currency): string {
+  const abs = Math.abs(amount);
+  const zeros = Math.floor(-Math.log10(abs)) - (Number.isInteger(Math.log10(abs)) ? 1 : 0);
+  const digits = Math.round(abs * 10 ** (zeros + 4))
+    .toString()
+    .slice(0, 4)
+    .replace(/0+$/, "")
+    .padEnd(2, "0");
+  const parts = new Intl.NumberFormat("en-US", { style: "currency", currency, currencyDisplay: "narrowSymbol" }).formatToParts(0);
+  const symbol = parts.find((p) => p.type === "currency")?.value ?? "";
+  const symbolFirst = parts.findIndex((p) => p.type === "currency") < parts.findIndex((p) => p.type === "integer");
+  const number = `0.0${toSubscript(zeros)}${digits}`;
+  const signed = amount < 0 ? "-" : "";
+  return symbolFirst ? `${signed}${symbol}${number}` : `${signed}${number} ${symbol}`;
 }
 
 // ---------------- Lamports math ----------------

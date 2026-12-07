@@ -93,7 +93,7 @@ export function SwipeCard({
   return (
     <m.article
       aria-label={`${card.name}, ${card.symbol}. Swipe left to skip, right to buy, up for details.`}
-      className="absolute inset-0 cursor-grab touch-none overflow-hidden rounded-3xl border border-border bg-card shadow-2xl shadow-black/30 select-none active:cursor-grabbing"
+      className="absolute inset-0 cursor-grab touch-none overflow-hidden rounded-[28px] bg-card shadow-[0_30px_80px_-20px_rgba(0,0,0,0.7)] ring-1 ring-white/[0.08] select-none active:cursor-grabbing"
       style={{ x, y, rotate }}
       drag
       dragMomentum={false}
@@ -106,21 +106,21 @@ export function SwipeCard({
       <m.div
         aria-hidden
         style={{ opacity: skipOpacity }}
-        className="pointer-events-none absolute top-6 left-6 -rotate-12 rounded-lg border-4 border-danger px-3 py-1 text-3xl font-black tracking-widest text-danger"
+        className="pointer-events-none absolute top-24 right-5 rotate-12 rounded-xl border-[5px] border-danger bg-danger/10 px-4 py-1 text-4xl font-black tracking-widest text-danger backdrop-blur-sm"
       >
-        SKIP
+        NOPE
       </m.div>
       <m.div
         aria-hidden
         style={{ opacity: buyOpacity }}
-        className="pointer-events-none absolute top-6 right-6 rotate-12 rounded-lg border-4 border-safe px-3 py-1 text-3xl font-black tracking-widest text-safe"
+        className="pointer-events-none absolute top-24 left-5 -rotate-12 rounded-xl border-[5px] border-honey bg-honey/10 px-4 py-1 text-4xl font-black tracking-widest text-honey backdrop-blur-sm"
       >
-        BUY
+        SNIPE
       </m.div>
       <m.div
         aria-hidden
         style={{ opacity: upOpacity }}
-        className="pointer-events-none absolute inset-x-0 bottom-10 mx-auto w-fit rounded-lg border-4 border-sol-purple px-3 py-1 text-2xl font-black tracking-widest text-sol-purple"
+        className="pointer-events-none absolute inset-x-0 bottom-16 mx-auto w-fit rounded-xl border-[5px] border-sol-teal bg-sol-teal/10 px-4 py-1 text-3xl font-black tracking-widest text-sol-teal backdrop-blur-sm"
       >
         DETAILS
       </m.div>

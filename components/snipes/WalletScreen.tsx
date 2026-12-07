@@ -1,19 +1,17 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, ExternalLink } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
-import { ApiTag, ApiToggle } from "@/components/api/ApiTag";
+import { useRouter, useSearchParams } from "next/navigation";
+import { ApiTag } from "@/components/api/ApiTag";
+import { AppShell } from "@/components/shell/AppShell";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { WalletCheck } from "./WalletCheck";
 import { CoinGeckoAttribution } from "@/components/CoinGeckoAttribution";
-import { CurrencySelect } from "@/components/CurrencySelect";
-import { Logo } from "@/components/Logo";
 import { SafetyBadge } from "@/components/safety/SafetyBadge";
 import { TokenAvatar } from "@/components/token/TokenAvatar";
 import { Button } from "@/components/ui/button";
-import { WalletButton } from "@/components/wallet/WalletButton";
 import { useConnectDialog } from "@/components/wallet/WalletProviders";
 import { fetchJson } from "@/lib/client/api";
 import { useMoney } from "@/lib/client/rates";
@@ -40,7 +38,11 @@ export function WalletScreen() {
   const { open } = useConnectDialog();
   const prices = usePrices(snipes.map((s) => s.mint));
   const money = useMoney();
-  const [tab, setTab] = useState<"snipes" | "check">("snipes");
+  // The URL picks the tab, so /wallet?tab=check (sidebar link) opens straight to it.
+  const router = useRouter();
+  const tab = useSearchParams().get("tab") === "check" ? "check" : "snipes";
+  const setTab = (v: string) =>
+    router.replace(v === "check" ? "/wallet?tab=check" : "/wallet", { scroll: false });
 
   const rows = snipes.map((s) => {
     const p = prices.data?.prices[s.mint];
@@ -52,87 +54,73 @@ export function WalletScreen() {
   const totalPnl = totalValue - totalCost;
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-2xl flex-col px-4">
-      <header className="flex items-center justify-between gap-2 pt-3 pb-4">
-        <Logo />
-        <div className="flex items-center gap-2">
-          <ApiToggle />
-          <CurrencySelect className="w-[84px]" />
-          <WalletButton />
-        </div>
-      </header>
+    <AppShell>
+      <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-4 pt-4">
+        <main className="flex-1 space-y-4">
+          <h1 className="text-2xl font-black tracking-tight">Wallet</h1>
+          <Tabs value={tab} onValueChange={setTab}>
+            <TabsList aria-label="Wallet views">
+              <TabsTrigger value="snipes">My Snipes</TabsTrigger>
+              <TabsTrigger value="check">Check a wallet</TabsTrigger>
+            </TabsList>
+            <TabsContent value="check" className="pt-2">
+              <WalletCheck key={address ?? "none"} defaultAddress={address} />
+            </TabsContent>
+            <TabsContent value="snipes" className="space-y-4 pt-2">
+              {!address ? (
+                <div className="border-border space-y-3 rounded-2xl border p-6 text-center">
+                  <p className="text-muted-foreground">
+                    Connect your wallet to see what you&apos;ve bought with Tailswipe.
+                  </p>
+                  <Button onClick={open}>Connect wallet</Button>
+                </div>
+              ) : snipes.length === 0 ? (
+                <div className="border-border space-y-3 rounded-2xl border p-6 text-center">
+                  <p className="text-muted-foreground">
+                    No snipes yet. Swipe right on a token you like to buy a small amount.
+                  </p>
+                  <Button asChild>
+                    <Link href="/swipe">Start swiping</Link>
+                  </Button>
+                </div>
+              ) : (
+                <>
+                  <section
+                    aria-label="Totals"
+                    className="border-border grid grid-cols-3 gap-2 rounded-2xl border p-4 text-center"
+                  >
+                    <Stat label="Spent" value={money(totalCost)} />
+                    <Stat label="Worth now" value={prices.isPending ? "…" : money(totalValue)} />
+                    <Stat
+                      label="P&L"
+                      value={
+                        prices.isPending ? "…" : `${totalPnl >= 0 ? "+" : "−"}${money(Math.abs(totalPnl))}`
+                      }
+                      tone={totalPnl >= 0 ? "up" : "down"}
+                    />
+                  </section>
+                  <ul className="divide-border border-border divide-y rounded-2xl border">
+                    {rows.map(({ s, v }) => (
+                      <SnipeRow key={s.signature} s={s} v={v} money={money} />
+                    ))}
+                  </ul>
+                  <p className="text-muted-foreground text-xs">
+                    Saved in this browser. Values use the amount you bought; tokens sold or moved elsewhere
+                    aren&apos;t tracked yet.
+                  </p>
+                  <ApiTag section="wallet.snipes" />
+                </>
+              )}
+            </TabsContent>
+          </Tabs>
+        </main>
 
-      <Link
-        href="/swipe"
-        className="text-muted-foreground hover:text-foreground mb-4 inline-flex items-center gap-1 text-sm"
-      >
-        <ArrowLeft className="size-4" aria-hidden /> Back to swiping
-      </Link>
-
-      <main className="flex-1 space-y-4">
-        <h1 className="text-2xl font-semibold">Wallet</h1>
-        <Tabs value={tab} onValueChange={(v) => setTab(v as "snipes" | "check")}>
-          <TabsList aria-label="Wallet views">
-            <TabsTrigger value="snipes">My Snipes</TabsTrigger>
-            <TabsTrigger value="check">Check a wallet</TabsTrigger>
-          </TabsList>
-          <TabsContent value="check" className="pt-2">
-            <WalletCheck key={address ?? "none"} defaultAddress={address} />
-          </TabsContent>
-          <TabsContent value="snipes" className="space-y-4 pt-2">
-            {!address ? (
-              <div className="border-border space-y-3 rounded-2xl border p-6 text-center">
-                <p className="text-muted-foreground">
-                  Connect your wallet to see what you&apos;ve bought with Tailswipe.
-                </p>
-                <Button onClick={open}>Connect wallet</Button>
-              </div>
-            ) : snipes.length === 0 ? (
-              <div className="border-border space-y-3 rounded-2xl border p-6 text-center">
-                <p className="text-muted-foreground">
-                  No snipes yet. Swipe right on a token you like to buy a small amount.
-                </p>
-                <Button asChild>
-                  <Link href="/swipe">Start swiping</Link>
-                </Button>
-              </div>
-            ) : (
-              <>
-                <section
-                  aria-label="Totals"
-                  className="border-border grid grid-cols-3 gap-2 rounded-2xl border p-4 text-center"
-                >
-                  <Stat label="Spent" value={money(totalCost)} />
-                  <Stat label="Worth now" value={prices.isPending ? "…" : money(totalValue)} />
-                  <Stat
-                    label="P&L"
-                    value={
-                      prices.isPending ? "…" : `${totalPnl >= 0 ? "+" : "−"}${money(Math.abs(totalPnl))}`
-                    }
-                    tone={totalPnl >= 0 ? "up" : "down"}
-                  />
-                </section>
-                <ul className="divide-border border-border divide-y rounded-2xl border">
-                  {rows.map(({ s, v }) => (
-                    <SnipeRow key={s.signature} s={s} v={v} money={money} />
-                  ))}
-                </ul>
-                <p className="text-muted-foreground text-xs">
-                  Saved in this browser. Values use the amount you bought; tokens sold or moved elsewhere
-                  aren&apos;t tracked yet.
-                </p>
-                <ApiTag section="wallet.snipes" />
-              </>
-            )}
-          </TabsContent>
-        </Tabs>
-      </main>
-
-      <footer className="text-muted-foreground flex flex-wrap items-center justify-between gap-2 py-4 text-[11px]">
-        <span>Prices refresh every minute. Not financial advice.</span>
-        <CoinGeckoAttribution />
-      </footer>
-    </div>
+        <footer className="text-muted-foreground flex flex-wrap items-center justify-between gap-2 py-4 text-[11px]">
+          <span>Prices refresh every minute. Not financial advice.</span>
+          <CoinGeckoAttribution />
+        </footer>
+      </div>
+    </AppShell>
   );
 }
 

@@ -54,6 +54,20 @@ test.describe("swipe deck", () => {
     await expect(topCard(page)).toHaveText(second.name);
   });
 
+  test("star saves to the watchlist, which can remove it", async ({ page }) => {
+    await mockApi(page);
+    await page.goto("/swipe");
+    await expect(topCard(page)).toHaveText(first.name);
+    await page.getByRole("button", { name: "Save to watchlist (S)" }).click();
+    await expect(page.getByRole("button", { name: "Remove from watchlist (S)" })).toBeVisible();
+    await page.goto("/saved");
+    const list = page.getByRole("list", { name: "Saved tokens" });
+    await expect(list.getByText(first.name)).toBeVisible();
+    await expectAccessible(page);
+    await page.getByRole("button", { name: `Remove ${first.symbol} from watchlist` }).click();
+    await expect(page.getByText("Nothing saved yet")).toBeVisible();
+  });
+
   test("currency switch re-renders prices", async ({ page }) => {
     await mockApi(page);
     await page.goto("/swipe");
@@ -82,7 +96,7 @@ test.describe("buying (fake wallet, mocked Jupiter)", () => {
     await mockApi(page);
     await page.goto("/swipe");
     await connectTestWallet(page);
-    await page.getByRole("button", { name: /^Buy /, exact: false }).first().click();
+    await page.getByRole("button", { name: /^Snipe /, exact: false }).first().click();
     const sheet = page.getByRole("dialog", { name: `Buy ${first.symbol}` });
     await expect(sheet).toBeVisible();
     await expect(sheet.getByText("Price impact")).toBeVisible();
@@ -90,7 +104,7 @@ test.describe("buying (fake wallet, mocked Jupiter)", () => {
     await expect(sheet.getByText(`You sniped ${first.symbol}!`)).toBeVisible();
     expect(await page.evaluate(() => (window as unknown as { __signed?: number }).__signed)).toBe(1);
     await sheet.getByRole("link", { name: "My Snipes" }).click();
-    await expect(page.getByRole("link", { name: first.symbol })).toBeVisible();
+    await expect(page.getByRole("main").getByRole("link", { name: first.symbol })).toBeVisible();
   });
 
   test("not enough SOL blocks the buy and explains how to add SOL", async ({ page }) => {
@@ -98,7 +112,7 @@ test.describe("buying (fake wallet, mocked Jupiter)", () => {
     await mockApi(page, { lamports: 1_000_000 });
     await page.goto("/swipe");
     await connectTestWallet(page);
-    await page.getByRole("button", { name: /^Buy /, exact: false }).first().click();
+    await page.getByRole("button", { name: /^Snipe /, exact: false }).first().click();
     const sheet = page.getByRole("dialog");
     await expect(sheet.getByText("Add SOL to buy")).toBeVisible();
     await expect(sheet.getByRole("button", { name: new RegExp(`^Buy .* of ${first.symbol}`) })).toBeDisabled();
@@ -110,7 +124,7 @@ test.describe("buying (fake wallet, mocked Jupiter)", () => {
     await mockApi(page, { cards: [red, ...FEED.cards.slice(1)], settings: { showRisky: true } });
     await page.goto("/swipe");
     await connectTestWallet(page);
-    await page.getByRole("button", { name: /^Buy /, exact: false }).first().click();
+    await page.getByRole("button", { name: /^Snipe /, exact: false }).first().click();
     const sheet = page.getByRole("dialog");
     const buy = sheet.getByRole("button", { name: new RegExp(`^Buy .* of ${first.symbol}`) });
     await expect(buy).toBeDisabled();
@@ -123,7 +137,7 @@ test.describe("buying (fake wallet, mocked Jupiter)", () => {
     await mockApi(page, { executeOk: false });
     await page.goto("/swipe");
     await connectTestWallet(page);
-    await page.getByRole("button", { name: /^Buy /, exact: false }).first().click();
+    await page.getByRole("button", { name: /^Snipe /, exact: false }).first().click();
     const sheet = page.getByRole("dialog");
     await sheet.getByRole("button", { name: new RegExp(`^Buy .* of ${first.symbol}`) }).click();
     await expect(sheet.getByText(/Nothing was spent/)).toBeVisible();

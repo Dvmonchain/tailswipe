@@ -15,19 +15,19 @@ function trimNum(x: number): string {
 }
 
 /** "45 minutes", "3 hours", "2 days", "5 months". */
-export function formatAgeHours(hours: number): string {
+export function formatAgeHours(hours: number, short = false): string {
   if (hours < 1) {
     const m = Math.max(1, Math.round(hours * 60));
-    return `${m} minute${m === 1 ? "" : "s"}`;
+    return short ? `${m}m` : `${m} minute${m === 1 ? "" : "s"}`;
   }
   if (hours < 48) {
     const h = Math.round(hours);
-    return `${h} hour${h === 1 ? "" : "s"}`;
+    return short ? `${h}h` : `${h} hour${h === 1 ? "" : "s"}`;
   }
   const d = Math.round(hours / 24);
-  if (d < 60) return `${d} days`;
+  if (d < 60) return short ? `${d}d` : `${d} days`;
   const mo = Math.round(d / 30);
-  return `${mo} months`;
+  return short ? `${mo}mo` : `${mo} months`;
 }
 
 /** Compact integer: 1,353 → "1.4K". */

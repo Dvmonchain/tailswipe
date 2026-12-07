@@ -3,7 +3,7 @@ import type { SafetyLevel } from "@/lib/safety/score";
 import { cn } from "@/lib/utils";
 
 export const LEVEL_META: Record<SafetyLevel, { label: string; className: string; Icon: typeof ShieldCheck }> = {
-  green: { label: "Looks OK", className: "bg-safe/15 text-safe ring-safe/30", Icon: ShieldCheck },
+  green: { label: "Safer", className: "bg-safe/15 text-safe ring-safe/30", Icon: ShieldCheck },
   yellow: { label: "Caution", className: "bg-warn/15 text-warn ring-warn/30", Icon: ShieldAlert },
   red: { label: "High risk", className: "bg-danger/15 text-danger ring-danger/30", Icon: ShieldX },
 };

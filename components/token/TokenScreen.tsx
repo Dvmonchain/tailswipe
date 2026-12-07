@@ -6,15 +6,13 @@ import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { ApiTag, ApiToggle } from "@/components/api/ApiTag";
+import { ApiTag } from "@/components/api/ApiTag";
+import { AppShell } from "@/components/shell/AppShell";
 import { BuySheet } from "@/components/buy/BuySheet";
 import { PriceChart } from "@/components/chart/PriceChart";
 import { CoinGeckoAttribution } from "@/components/CoinGeckoAttribution";
-import { CurrencySelect } from "@/components/CurrencySelect";
-import { Logo } from "@/components/Logo";
 import { SafetyBadge } from "@/components/safety/SafetyBadge";
 import { Button } from "@/components/ui/button";
-import { WalletButton } from "@/components/wallet/WalletButton";
 import { useAiSummaries } from "@/lib/client/aiSummaries";
 import { fetchJson } from "@/lib/client/api";
 import { track } from "@/lib/client/track";
@@ -68,58 +66,68 @@ export function TokenScreen({
   });
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-3xl flex-col px-4">
-      <header className="flex items-center justify-between gap-2 pt-3 pb-4">
-        <Logo />
-        <div className="flex items-center gap-2">
-          <ApiToggle />
-          <CurrencySelect className="w-[84px]" />
-          <WalletButton />
-        </div>
-      </header>
-      <Link href="/swipe" className="mb-4 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-        <ArrowLeft className="size-4" aria-hidden /> Back to swiping
-      </Link>
+    <AppShell>
+      <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 pt-4">
+        <Link
+          href="/swipe"
+          className="text-muted-foreground hover:text-foreground mb-4 inline-flex items-center gap-1 text-sm"
+        >
+          <ArrowLeft className="size-4" aria-hidden /> Back to swiping
+        </Link>
 
-      <main className="flex-1 pb-8">
-        {!valid ? (
-          <p className="rounded-2xl border border-border p-6 text-center text-muted-foreground">That isn&apos;t a valid token address.</p>
-        ) : q.isPending ? (
-          <TokenScreenSkeleton />
-        ) : q.isError ? (
-          <div className="space-y-3 rounded-2xl border border-border p-6 text-center">
-            <p className="text-muted-foreground">{q.error.message}</p>
-            <Button variant="outline" onClick={() => void q.refetch()}>
-              Try again
-            </Button>
-          </div>
-        ) : (
-          <TokenBody detail={q.data} />
-        )}
-      </main>
+        <main className="flex-1 pb-8">
+          {!valid ? (
+            <p className="border-border text-muted-foreground rounded-2xl border p-6 text-center">
+              That isn&apos;t a valid token address.
+            </p>
+          ) : q.isPending ? (
+            <TokenScreenSkeleton />
+          ) : q.isError ? (
+            <div className="border-border space-y-3 rounded-2xl border p-6 text-center">
+              <p className="text-muted-foreground">{q.error.message}</p>
+              <Button variant="outline" onClick={() => void q.refetch()}>
+                Try again
+              </Button>
+            </div>
+          ) : (
+            <TokenBody detail={q.data} />
+          )}
+        </main>
 
-      <footer className="flex flex-wrap items-center justify-between gap-2 py-4 text-[11px] text-muted-foreground">
-        <span>Not financial advice. Long-tail tokens are high risk.</span>
-        <CoinGeckoAttribution />
-      </footer>
-    </div>
+        <footer className="text-muted-foreground flex flex-wrap items-center justify-between gap-2 py-4 text-[11px]">
+          <span>Not financial advice. Long-tail tokens are high risk.</span>
+          <CoinGeckoAttribution />
+        </footer>
+      </div>
+    </AppShell>
   );
 }
 
 export function TokenScreenSkeleton() {
   return (
     <div className="space-y-4" aria-busy>
-      <div className="h-16 animate-pulse rounded-2xl bg-muted/60" />
-      <div className="h-[240px] animate-pulse rounded-2xl bg-muted/60" />
-      <div className="h-48 animate-pulse rounded-2xl bg-muted/60" />
+      <div className="bg-muted/60 h-16 animate-pulse rounded-2xl" />
+      <div className="bg-muted/60 h-[240px] animate-pulse rounded-2xl" />
+      <div className="bg-muted/60 h-48 animate-pulse rounded-2xl" />
     </div>
   );
 }
 
-function Section({ title, children, className }: { title: string; children: React.ReactNode; className?: string }) {
+function Section({
+  title,
+  children,
+  className,
+}: {
+  title: string;
+  children: React.ReactNode;
+  className?: string;
+}) {
   return (
-    <section className={cn("min-w-0 space-y-3 rounded-2xl border border-border p-4", className)} aria-label={title}>
-      <h2 className="font-semibold">{title}</h2>
+    <section
+      className={cn("bg-card min-w-0 space-y-3 rounded-[28px] p-5 ring-1 ring-white/[0.06]", className)}
+      aria-label={title}
+    >
+      <h2 className="text-lg font-bold">{title}</h2>
       {children}
     </section>
   );
@@ -136,7 +144,11 @@ function TokenBody({ detail }: { detail: TokenDetail }) {
 
   const share = async () => {
     const url = `${window.location.origin}/token/${c.mint}?pool=${c.poolAddress}`;
-    const data = { title: `${c.symbol} on Tailswipe`, text: `${c.symbol}: safety ${c.safety.score}/100 (${c.safety.level})`, url };
+    const data = {
+      title: `${c.symbol} on Tailswipe`,
+      text: `${c.symbol}: safety ${c.safety.score}/100 (${c.safety.level})`,
+      url,
+    };
     track("share");
     try {
       if (navigator.share) await navigator.share(data);
@@ -156,7 +168,9 @@ function TokenBody({ detail }: { detail: TokenDetail }) {
     track("share");
     try {
       await navigator.clipboard.writeText(url);
-      toast("Blink link copied", { description: "Post it on X: people can buy from the post, with their own wallet." });
+      toast("Blink link copied", {
+        description: "Post it on X: people can buy from the post, with their own wallet.",
+      });
     } catch {
       toast.error("Couldn't copy the link");
     }
@@ -167,8 +181,8 @@ function TokenBody({ detail }: { detail: TokenDetail }) {
       <div className="flex items-center gap-3">
         <TokenAvatar src={c.imageUrl} symbol={c.symbol} size={52} />
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-2xl font-semibold">{c.name}</h1>
-          <p className="truncate text-sm text-muted-foreground">
+          <h1 className="truncate text-3xl font-black tracking-tight">{c.name}</h1>
+          <p className="text-muted-foreground truncate text-sm">
             ${c.symbol} · {c.dex ?? "Solana"} {c.quoteSymbol ? `· ${c.symbol}/${c.quoteSymbol}` : ""}
           </p>
         </div>
@@ -178,9 +192,11 @@ function TokenBody({ detail }: { detail: TokenDetail }) {
       <div className="flex items-end justify-between gap-3">
         <div>
           <p className="font-mono text-3xl font-semibold tabular-nums">{money(c.priceUsd)}</p>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-muted-foreground text-sm">
             <span className={cn((c.change24hPct ?? 0) >= 0 ? "text-safe" : "text-danger")}>
-              {c.change24hPct === null ? "—" : `${c.change24hPct >= 0 ? "+" : ""}${c.change24hPct.toFixed(1)}%`}
+              {c.change24hPct === null
+                ? "—"
+                : `${c.change24hPct >= 0 ? "+" : ""}${c.change24hPct.toFixed(1)}%`}
             </span>{" "}
             today
           </p>
@@ -190,7 +206,12 @@ function TokenBody({ detail }: { detail: TokenDetail }) {
             <Share2 aria-hidden />
           </Button>
           {c.safety.level !== "red" && (
-            <Button variant="outline" size="icon" onClick={() => void copyBlink()} aria-label="Copy Blink link">
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={() => void copyBlink()}
+              aria-label="Copy Blink link"
+            >
               <Link2 aria-hidden />
             </Button>
           )}
@@ -199,7 +220,7 @@ function TokenBody({ detail }: { detail: TokenDetail }) {
               setBuyKey((k) => k + 1);
               setBuyOpen(true);
             }}
-            className="bg-safe text-safe-foreground hover:bg-safe/90"
+            className="bg-honey text-honey-foreground hover:bg-honey rounded-full font-bold hover:brightness-110"
           >
             <Zap aria-hidden /> Buy {money(defaultBuyUsd, { whole: true })}
           </Button>
@@ -226,7 +247,9 @@ function TokenBody({ detail }: { detail: TokenDetail }) {
             <Stat label="Liquidity" value={money(c.liquidityUsd, { compact: true })} />
             <Stat
               label="Locked liquidity"
-              value={detail.lockedLiquidityPct === null ? "unknown" : `${detail.lockedLiquidityPct.toFixed(0)}%`}
+              value={
+                detail.lockedLiquidityPct === null ? "unknown" : `${detail.lockedLiquidityPct.toFixed(0)}%`
+              }
             />
             <Stat label="24h volume" value={money(c.volume24hUsd, { compact: true })} />
             <Stat label="Market cap" value={money(c.marketCapUsd, { compact: true })} />
@@ -234,7 +257,11 @@ function TokenBody({ detail }: { detail: TokenDetail }) {
             <Stat label="Pool age" value={c.ageHours === null ? "unknown" : formatAgeHours(c.ageHours)} />
             <Stat
               label="24h trades"
-              value={c.buys24h === null ? "unknown" : `${formatCountCompact(c.buys24h)} buys / ${formatCountCompact(c.sells24h ?? 0)} sells`}
+              value={
+                c.buys24h === null
+                  ? "unknown"
+                  : `${formatCountCompact(c.buys24h)} buys / ${formatCountCompact(c.sells24h ?? 0)} sells`
+              }
             />
           </dl>
           <ApiTag section="detail.stats" />
@@ -248,8 +275,10 @@ function TokenBody({ detail }: { detail: TokenDetail }) {
 
       {(detail.description || detail.websites.length > 0 || detail.twitter || detail.telegram) && (
         <Section title="About">
-          {detail.description && <p className="text-sm text-muted-foreground">{detail.description}</p>}
-          <p className="text-xs text-muted-foreground">Written by the token&apos;s creators; not verified by Tailswipe.</p>
+          {detail.description && <p className="text-muted-foreground text-sm">{detail.description}</p>}
+          <p className="text-muted-foreground text-xs">
+            Written by the token&apos;s creators; not verified by Tailswipe.
+          </p>
           <div className="flex flex-wrap gap-2 text-sm">
             {detail.websites.map((w) => (
               <ExtLink key={w} href={w}>
@@ -295,7 +324,9 @@ function ExtLink({ href, children, block }: { href: string; children: React.Reac
       rel="noopener noreferrer nofollow"
       className={cn(
         "text-muted-foreground hover:text-foreground",
-        block ? "flex items-center justify-between gap-2" : "inline-flex items-center gap-1 rounded-full border border-border px-2.5 py-1",
+        block
+          ? "flex items-center justify-between gap-2"
+          : "border-border inline-flex items-center gap-1 rounded-full border px-2.5 py-1",
       )}
     >
       {children}
@@ -316,7 +347,7 @@ function SafetyBreakdown({ detail }: { detail: TokenDetail }) {
   return (
     <div className="space-y-4">
       {safety.flags.length > 0 && (
-        <ul className="space-y-1 rounded-xl bg-danger/10 p-3 text-sm text-danger">
+        <ul className="bg-danger/10 text-danger space-y-1 rounded-xl p-3 text-sm">
           {safety.flags.map((f) => (
             <li key={f} className="flex gap-2">
               <X className="mt-0.5 size-4 shrink-0" aria-hidden /> {FLAG_COPY[f] ?? f}
@@ -330,18 +361,26 @@ function SafetyBreakdown({ detail }: { detail: TokenDetail }) {
           <li key={f.key} className="space-y-1">
             <div className="flex items-baseline justify-between gap-2 text-sm">
               <span>{f.label}</span>
-              <span className="shrink-0 font-mono text-xs tabular-nums">{f.score === null ? "no data" : `${Math.round(f.score)}/100`}</span>
+              <span className="shrink-0 font-mono text-xs tabular-nums">
+                {f.score === null ? "no data" : `${Math.round(f.score)}/100`}
+              </span>
             </div>
-            <div className="h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden>
+            <div className="bg-muted h-1.5 overflow-hidden rounded-full" aria-hidden>
               <div
                 className={cn(
                   "h-full rounded-full",
-                  f.score === null ? "bg-transparent" : f.score >= 70 ? "bg-safe" : f.score >= 45 ? "bg-warn" : "bg-danger",
+                  f.score === null
+                    ? "bg-transparent"
+                    : f.score >= 70
+                      ? "bg-safe"
+                      : f.score >= 45
+                        ? "bg-warn"
+                        : "bg-danger",
                 )}
                 style={{ width: `${f.score ?? 0}%` }}
               />
             </div>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-muted-foreground text-xs">
               {text(f.value)} · weight {Math.round(f.weight * 100)}%
             </p>
           </li>
@@ -358,7 +397,7 @@ function SafetyBreakdown({ detail }: { detail: TokenDetail }) {
           );
         })}
       </ul>
-      <p className="text-xs text-muted-foreground">
+      <p className="text-muted-foreground text-xs">
         {CONFIDENCE_COPY[card.safety.confidence]} Score {card.safety.score}/100 · green ≥ 70, yellow ≥ 45.{" "}
         <Link href="/how-it-works#safety" className="underline underline-offset-2">
           How we score
@@ -370,7 +409,7 @@ function SafetyBreakdown({ detail }: { detail: TokenDetail }) {
 
 function Distribution({ detail }: { detail: TokenDetail }) {
   const d = detail.distribution;
-  if (!d) return <p className="text-sm text-muted-foreground">Holder distribution unavailable.</p>;
+  if (!d) return <p className="text-muted-foreground text-sm">Holder distribution unavailable.</p>;
   const parts = [
     { label: "Top 10", v: d.top10, cls: "bg-danger" },
     { label: "11–20", v: d.top11to20, cls: "bg-warn" },
@@ -382,7 +421,10 @@ function Distribution({ detail }: { detail: TokenDetail }) {
       <p className="text-sm">
         {detail.card.holders === null ? "Unknown" : formatCountCompact(detail.card.holders)} holders
         {detail.developerHoldingPct !== null && (
-          <span className="text-muted-foreground"> · creator holds {detail.developerHoldingPct.toFixed(1)}%</span>
+          <span className="text-muted-foreground">
+            {" "}
+            · creator holds {detail.developerHoldingPct.toFixed(1)}%
+          </span>
         )}
       </p>
       <div className="flex h-2.5 overflow-hidden rounded-full" role="img" aria-label="Holder distribution">
@@ -390,7 +432,7 @@ function Distribution({ detail }: { detail: TokenDetail }) {
           <div key={p.label} className={p.cls} style={{ width: `${p.v}%` }} />
         ))}
       </div>
-      <ul className="grid grid-cols-2 gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
+      <ul className="text-muted-foreground grid grid-cols-2 gap-x-3 gap-y-0.5 text-xs">
         {parts.map((p) => (
           <li key={p.label} className="flex items-center gap-1.5">
             <span className={cn("size-2 rounded-full", p.cls)} aria-hidden /> {p.label} {p.v.toFixed(1)}%
@@ -416,8 +458,8 @@ function TopHolders({ mint }: { mint: string }) {
       </Button>
     );
   }
-  if (q.isPending) return <div className="h-32 animate-pulse rounded-xl bg-muted/60" />;
-  if (q.isError) return <p className="text-sm text-muted-foreground">Top holders unavailable.</p>;
+  if (q.isPending) return <div className="bg-muted/60 h-32 animate-pulse rounded-xl" />;
+  if (q.isError) return <p className="text-muted-foreground text-sm">Top holders unavailable.</p>;
   return (
     <ol className="max-h-72 space-y-1 overflow-y-auto text-sm">
       {q.data.holders.map((h) => (
@@ -426,12 +468,14 @@ function TopHolders({ mint }: { mint: string }) {
             href={solscanAccount(h.address)}
             target="_blank"
             rel="noopener noreferrer"
-            className="truncate font-mono text-xs text-muted-foreground hover:text-foreground"
+            className="text-muted-foreground hover:text-foreground truncate font-mono text-xs"
           >
             #{h.rank} {short(h.address)}
-            {h.label && <span className="ml-1 rounded bg-muted px-1 font-sans">{h.label}</span>}
+            {h.label && <span className="bg-muted ml-1 rounded px-1 font-sans">{h.label}</span>}
           </a>
-          <span className="font-mono text-xs tabular-nums">{h.pct === null ? "—" : `${h.pct.toFixed(2)}%`}</span>
+          <span className="font-mono text-xs tabular-nums">
+            {h.pct === null ? "—" : `${h.pct.toFixed(2)}%`}
+          </span>
         </li>
       ))}
     </ol>

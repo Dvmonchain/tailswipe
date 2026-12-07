@@ -51,7 +51,14 @@ Consumer Apps track.
   on X with their own wallet. The same guardrails apply.
 - **"Show the API"** toggle: labels every section with the CoinGecko endpoint
   that powers it.
-- **Fast and accessible:** Lighthouse mobile scores 99–100 on every page, with
+- **Search and live ticker:** search any token by name or paste a mint address
+  (press `/`), plus a live ticker of the feed's biggest movers.
+- **Watchlist and streaks:** star a card (or press `S`) to track it without
+  buying, with the move since you saved it. A daily streak counts tokens judged
+  and risky tokens dodged (this browser only).
+- **Subscript prices:** tiny prices are shown as `$0.0₄123` (four zeros after
+  the point), not `$0.0000123`.
+- **Fast and accessible:** Lighthouse mobile scores 98–100 on every page, with
   axe accessibility checks in the e2e suite.
 
 ## Quick start
@@ -118,8 +125,9 @@ endpoint powers each section.
 | `/onchain/networks/solana/pools/{pool}` | Token page: pool stats, locked liquidity | 60 s |
 | `/onchain/networks/solana/pools/{pool}/ohlcv/{timeframe}` | Card sparkline and price chart | 2 min |
 | `/onchain/networks/solana/tokens/{mint}/top_holders` | Top holders on the token page | 10 min |
-| `/onchain/networks/solana/tokens/multi/{mints}` | Live prices for My Snipes; a token's top pool | 60 s |
+| `/onchain/networks/solana/tokens/multi/{mints}` | Live prices for My Snipes and the Watchlist; a token's top pool | 60 s |
 | `/onchain/wallets/{address}/pnl?networks=solana` | "Check a wallet" P&L | 60 s |
+| `/onchain/search/pools?network=solana` | Search by token name or symbol | 60 s |
 | `/onchain/simple/networks/solana/token_price/{SOL}` | SOL price, to turn "$1" into lamports | 30 s |
 | `/exchange_rates` | USD → local currency | 10 min |
 

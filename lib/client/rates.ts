@@ -23,7 +23,7 @@ export function useRates() {
 export function useMoney() {
   const { currency } = useSettings();
   const { data } = useRates();
-  return (usd: number | null | undefined, opts?: { compact?: boolean; whole?: boolean }) => {
+  return (usd: number | null | undefined, opts?: { compact?: boolean; whole?: boolean; subscript?: boolean }) => {
     if (usd === null || usd === undefined) return "—";
     const local = data ? convertUsd(usd, currency, data.fx) : null;
     return local === null ? formatMoney(usd, "USD", opts) : formatMoney(local, currency, opts);

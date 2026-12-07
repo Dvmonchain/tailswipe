@@ -9,6 +9,10 @@
   --color-safe-foreground: var(--safe-foreground);
   --color-warn: var(--warn);
   --color-danger: var(--danger);
+  --color-honey: var(--honey);
+  --color-honey-deep: var(--honey-deep);
+  --color-honey-foreground: var(--honey-foreground);
+  --color-surface: var(--surface);
   --color-sol-purple: var(--sol-purple);
   --color-sol-teal: var(--sol-teal);
   --color-background: var(--background);
@@ -83,6 +87,10 @@
   --danger: oklch(0.53 0.21 27);
   --sol-purple: oklch(0.55 0.25 300);
   --sol-teal: oklch(0.55 0.13 165);
+  --honey: oklch(0.72 0.16 70);
+  --honey-deep: oklch(0.62 0.17 55);
+  --honey-foreground: oklch(0.2 0.04 70);
+  --surface: oklch(0.97 0.004 265);
 
   --chart-1: var(--safe);
   --chart-2: var(--sol-teal);
@@ -100,29 +108,34 @@
 }
 
 .dark {
-  --background: oklch(0.155 0.012 268);
-  --foreground: oklch(0.97 0.004 265);
-  --card: oklch(0.2 0.014 268);
-  --card-foreground: oklch(0.97 0.004 265);
-  --popover: oklch(0.21 0.014 268);
-  --popover-foreground: oklch(0.97 0.004 265);
-  --primary: oklch(0.97 0.004 265);
-  --primary-foreground: oklch(0.18 0.02 265);
-  --secondary: oklch(0.27 0.014 268);
-  --secondary-foreground: oklch(0.97 0.004 265);
-  --muted: oklch(0.26 0.014 268);
-  --muted-foreground: oklch(0.74 0.015 265);
-  --accent: oklch(0.27 0.014 268);
-  --accent-foreground: oklch(0.97 0.004 265);
+  /* "Honey Comet": near-black with a hint of warmth, honey brand, lime = buy. */
+  --background: oklch(0.13 0.006 270);
+  --foreground: oklch(0.97 0.004 90);
+  --card: oklch(0.175 0.008 270);
+  --card-foreground: oklch(0.97 0.004 90);
+  --surface: oklch(0.205 0.009 270);
+  --popover: oklch(0.19 0.009 270);
+  --popover-foreground: oklch(0.97 0.004 90);
+  --primary: oklch(0.97 0.004 90);
+  --primary-foreground: oklch(0.16 0.01 270);
+  --secondary: oklch(0.24 0.01 270);
+  --secondary-foreground: oklch(0.97 0.004 90);
+  --muted: oklch(0.235 0.01 270);
+  --muted-foreground: oklch(0.72 0.012 270);
+  --accent: oklch(0.25 0.01 270);
+  --accent-foreground: oklch(0.97 0.004 90);
   --destructive: oklch(0.68 0.2 25);
-  --border: oklch(1 0 0 / 9%);
-  --input: oklch(1 0 0 / 14%);
-  --ring: oklch(0.86 0.2 130);
+  --border: oklch(1 0 0 / 8%);
+  --input: oklch(1 0 0 / 12%);
+  --ring: oklch(0.84 0.165 82);
 
-  --safe: oklch(0.86 0.2 130);
-  --safe-foreground: oklch(0.2 0.04 130);
-  --warn: oklch(0.83 0.15 80);
-  --danger: oklch(0.7 0.19 25);
+  --honey: oklch(0.84 0.165 82);
+  --honey-deep: oklch(0.74 0.17 60);
+  --honey-foreground: oklch(0.18 0.03 70);
+  --safe: oklch(0.87 0.21 130);
+  --safe-foreground: oklch(0.2 0.05 130);
+  --warn: oklch(0.79 0.16 58);
+  --danger: oklch(0.69 0.2 22);
   --sol-purple: oklch(0.68 0.22 300);
   --sol-teal: oklch(0.85 0.17 165);
 }
@@ -151,4 +164,85 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+/* ---------- Motion (all disabled for reduced motion) ---------- */
+@keyframes ts-stripes {
+  to {
+    stroke-dashoffset: -34;
+  }
+}
+.ts-stripes {
+  animation: ts-stripes 1.6s linear infinite;
+}
+@keyframes ts-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+.ts-marquee {
+  animation: ts-marquee var(--ts-marquee-duration, 60s) linear infinite;
+}
+.ts-marquee:hover {
+  animation-play-state: paused;
+}
+@keyframes ts-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+.ts-progress {
+  transform-origin: left;
+  animation: ts-progress var(--ts-progress-duration, 15s) linear forwards;
+}
+@keyframes ts-glow {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+.ts-glow {
+  animation: ts-glow 3.2s ease-in-out infinite;
+}
+@keyframes ts-word {
+  from {
+    opacity: 0.38;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.ts-word {
+  opacity: 0.38;
+  animation: ts-word 0.35s ease-out forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ts-word {
+    opacity: 1;
+    animation: none;
+  }
+  .ts-stripes,
+  .ts-marquee,
+  .ts-glow {
+    animation: none;
+  }
+  .ts-progress {
+    animation-duration: 0s;
+  }
+}
+
+/* Honey text gradient for display headings. */
+.ts-honey-text {
+  background: linear-gradient(100deg, var(--honey) 0%, #ffe9a8 45%, var(--honey-deep) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }

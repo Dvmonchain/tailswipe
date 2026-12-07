@@ -121,3 +121,15 @@ describe("formatMoney whole option", () => {
     expect(formatMoney(1, "USD", { whole: true })).toBe("$1");
   });
 });
+
+describe("subscript prices", () => {
+  it("counts the zeros after the decimal point", () => {
+    expect(formatMoney(0.00001230, "USD", { subscript: true })).toBe("$0.0₄123");
+    expect(formatMoney(0.0001627, "USD", { subscript: true })).toBe("$0.0₃1627");
+    expect(formatMoney(0.000002128, "NGN", { subscript: true })).toBe("₦0.0₅2128");
+  });
+  it("leaves normal-sized prices alone", () => {
+    expect(formatMoney(0.0702, "NGN", { subscript: true })).toBe("₦0.0702");
+    expect(formatMoney(1.5, "USD", { subscript: true })).toBe("$1.50");
+  });
+});

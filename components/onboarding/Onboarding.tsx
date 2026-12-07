@@ -32,7 +32,7 @@ const SLIDES = [
     body: (
       <ul className="space-y-3 text-sm">
         <li className="flex items-start gap-3">
-          <ShieldCheck className="mt-0.5 size-5 shrink-0 text-safe" /> <span><b>Looks OK</b>: passes our checks. Still risky: these are new tokens.</span>
+          <ShieldCheck className="mt-0.5 size-5 shrink-0 text-safe" /> <span><b>Safer</b>: passes our checks. Still risky: these are new tokens.</span>
         </li>
         <li className="flex items-start gap-3">
           <ShieldAlert className="mt-0.5 size-5 shrink-0 text-warn" /> <span><b>Caution</b>: something to watch, like thin liquidity or a very new pool.</span>

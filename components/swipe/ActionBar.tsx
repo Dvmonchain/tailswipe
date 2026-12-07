@@ -1,41 +1,59 @@
 "use client";
 
-import { ChevronUp, X, Zap } from "lucide-react";
+import { ChevronUp, Star, X, Zap } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-/** Visible button equivalents for every swipe gesture (thumb-reachable). */
+/** Visible, thumb-reachable equivalents for every swipe gesture. */
 export function ActionBar({
   disabled,
   buyLabel,
+  saved,
   onSkip,
+  onSave,
   onDetails,
   onBuy,
 }: {
   disabled: boolean;
   buyLabel: string;
+  saved: boolean;
   onSkip: () => void;
+  onSave: () => void;
   onDetails: () => void;
   onBuy: () => void;
 }) {
   const base =
-    "grid place-items-center rounded-full border transition active:scale-95 disabled:opacity-40 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+    "grid place-items-center rounded-full transition active:scale-90 disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
   return (
-    <div className="flex items-center justify-center gap-5" role="group" aria-label="Card actions">
+    <div className="flex items-center justify-center gap-3 sm:gap-4" role="group" aria-label="Card actions">
       <button
         type="button"
         onClick={onSkip}
         disabled={disabled}
         aria-label="Skip token (left arrow)"
-        className={cn(base, "size-16 border-danger/40 bg-danger/10 text-danger hover:bg-danger/20")}
+        className={cn(base, "size-[60px] bg-surface text-danger ring-1 ring-danger/30 hover:bg-danger/15")}
       >
-        <X className="size-7" aria-hidden />
+        <X className="size-7" strokeWidth={2.6} aria-hidden />
+      </button>
+      <button
+        type="button"
+        onClick={onSave}
+        disabled={disabled}
+        aria-pressed={saved}
+        aria-label={saved ? "Remove from watchlist (S)" : "Save to watchlist (S)"}
+        className={cn(
+          base,
+          "size-12 bg-surface ring-1 ring-white/10 hover:bg-white/10",
+          saved ? "text-honey" : "text-muted-foreground",
+        )}
+      >
+        <Star className={cn("size-5", saved && "fill-current")} aria-hidden />
       </button>
       <button
         type="button"
         onClick={onDetails}
         disabled={disabled}
         aria-label="Token details (up arrow)"
-        className={cn(base, "size-12 border-border bg-muted text-foreground hover:bg-muted/70")}
+        className={cn(base, "size-12 bg-surface text-foreground ring-1 ring-white/10 hover:bg-white/10")}
       >
         <ChevronUp className="size-6" aria-hidden />
       </button>
@@ -43,15 +61,16 @@ export function ActionBar({
         type="button"
         onClick={onBuy}
         disabled={disabled}
-        aria-label={`Buy ${buyLabel} (right arrow)`}
+        aria-label={`Snipe ${buyLabel}: buy (right arrow)`}
         className={cn(
           base,
-          "h-16 min-w-16 gap-1 border-safe/50 bg-safe px-5 font-semibold text-safe-foreground hover:brightness-110",
+          "h-[60px] w-[172px] max-[380px]:w-[148px] bg-gradient-to-b from-honey to-honey-deep px-5 font-extrabold text-honey-foreground shadow-[0_8px_30px_-6px_var(--honey)] hover:brightness-110",
         )}
       >
-        <span className="flex items-center gap-1.5">
-          <Zap className="size-5" aria-hidden />
-          <span className="font-mono text-sm tabular-nums">{buyLabel}</span>
+        <span className="flex min-w-0 items-center gap-1.5">
+          <Zap className="size-5 fill-current" aria-hidden />
+          <span className="text-[15px] tracking-tight">Snipe</span>
+          <span className="truncate font-mono text-sm tabular-nums opacity-80">{buyLabel}</span>
         </span>
       </button>
     </div>

@@ -1,13 +1,15 @@
 "use client";
 
-import { AlertTriangle, Check, Clock, Droplets, Info, Users, Activity, X } from "lucide-react";
+import { AlertTriangle, BadgeCheck, Check, Clock, Droplets, Info, Users, Activity, X } from "lucide-react";
 import { Sparkline } from "@/components/chart/Sparkline";
 import { CoinGeckoAttribution } from "@/components/CoinGeckoAttribution";
 import { SafetyGauge } from "@/components/safety/SafetyGauge";
 import { TokenAvatar } from "@/components/token/TokenAvatar";
-import { useLocalText, useMoney } from "@/lib/client/rates";
+import { useCurrency, useLocalText, useMoney } from "@/lib/client/rates";
+import { formatMoney } from "@/lib/currency";
 import type { FeedCard } from "@/lib/feed/types";
 import { formatAgeHours, formatCountCompact } from "@/lib/format";
+import { cardReasons } from "@/lib/safety/display";
 import type { ReasonTone } from "@/lib/safety/score";
 import { cn } from "@/lib/utils";
 import { SummaryReader } from "./SummaryReader";
@@ -20,8 +22,10 @@ const TONE: Record<ReasonTone, { Icon: typeof Check; className: string; sr: stri
 };
 
 const LEVEL_GLOW = {
-  green: "bg-[radial-gradient(120%_60%_at_15%_0%,color-mix(in_oklch,var(--safe)_22%,transparent),transparent_70%)]",
-  yellow: "bg-[radial-gradient(120%_60%_at_15%_0%,color-mix(in_oklch,var(--warn)_22%,transparent),transparent_70%)]",
+  green:
+    "bg-[radial-gradient(120%_60%_at_15%_0%,color-mix(in_oklch,var(--safe)_22%,transparent),transparent_70%)]",
+  yellow:
+    "bg-[radial-gradient(120%_60%_at_15%_0%,color-mix(in_oklch,var(--warn)_22%,transparent),transparent_70%)]",
   red: "bg-[radial-gradient(120%_60%_at_15%_0%,color-mix(in_oklch,var(--danger)_22%,transparent),transparent_70%)]",
 } as const;
 
@@ -31,52 +35,109 @@ const LEVEL_RING = {
   red: "ring-danger/70 shadow-[0_0_28px_-4px_var(--danger)]",
 } as const;
 
-export function ChangePill({ label, pct, size = "sm" }: { label: string; pct: number | null; size?: "sm" | "md" }) {
+export function ChangePill({
+  label,
+  pct,
+  size = "sm",
+}: {
+  label: string;
+  pct: number | null;
+  size?: "sm" | "md";
+}) {
   const cls = size === "md" ? "px-2 py-1 text-[13px]" : "px-1.5 py-0.5 text-xs";
   if (pct === null) {
-    return <span className={cn("rounded-lg bg-white/5 font-mono text-muted-foreground", cls)}>{label} —</span>;
+    return (
+      <span className={cn("text-muted-foreground rounded-lg bg-white/5 font-mono", cls)}>{label} —</span>
+    );
   }
   const up = pct >= 0;
   const txt = `${up ? "+" : ""}${Math.abs(pct) >= 1000 ? Math.round(pct).toLocaleString("en-US") : pct.toFixed(1)}%`;
   return (
-    <span className={cn("rounded-lg font-mono font-semibold tabular-nums", cls, up ? "bg-safe/12 text-safe" : "bg-danger/12 text-danger")}>
+    <span
+      className={cn(
+        "rounded-lg font-mono font-semibold tabular-nums",
+        cls,
+        up ? "bg-safe/12 text-safe" : "bg-danger/12 text-danger",
+      )}
+    >
       <span className="font-normal opacity-60">{label} </span>
       {txt}
     </span>
   );
 }
 
+/** GeckoTerminal "verified" mark: icon + tooltip instead of a word that gets cut off. */
+function VerifiedBadge() {
+  return (
+    <span
+      tabIndex={0}
+      role="img"
+      aria-label="Verified on GeckoTerminal"
+      className="group/vb focus-visible:ring-ring relative shrink-0 rounded-full text-sky-400 outline-none focus-visible:ring-2"
+    >
+      <BadgeCheck className="size-5 fill-sky-400/20" aria-hidden />
+      <span
+        aria-hidden
+        className="bg-popover text-popover-foreground pointer-events-none absolute top-full left-1/2 z-30 mt-1.5 -translate-x-1/2 rounded-lg px-2 py-1 text-[11px] font-semibold whitespace-nowrap opacity-0 shadow-lg ring-1 ring-white/10 transition-opacity group-hover/vb:opacity-100 group-focus-visible/vb:opacity-100"
+      >
+        Verified on GeckoTerminal
+      </span>
+    </span>
+  );
+}
+
 function Chip({ icon: Icon, label, value }: { icon: typeof Clock; label: string; value: string }) {
   return (
-    <div className="min-w-0 rounded-xl bg-white/[0.04] px-2.5 py-1.5 ring-1 ring-white/[0.06] ring-inset">
-      <dt className="flex items-center gap-1 text-[10px] font-medium tracking-wider text-muted-foreground uppercase">
+    <div className="min-w-0 rounded-xl bg-white/[0.04] px-2 py-1.5 ring-1 ring-white/[0.06] ring-inset">
+      <dt className="text-muted-foreground flex items-center gap-1 text-[10px] font-medium tracking-wider uppercase">
         <Icon className="size-3" aria-hidden />
         {label}
       </dt>
-      <dd className="truncate font-mono text-[13px] font-semibold tabular-nums">{value}</dd>
+      {/* Long values shrink instead of being cut off. */}
+      <dd
+        className={cn(
+          "font-mono font-semibold tracking-tight whitespace-nowrap tabular-nums",
+          [...value].length > 6 ? "text-[11px]" : "text-[13px]",
+        )}
+      >
+        {value}
+      </dd>
     </div>
   );
 }
 
-/** Long prices get a smaller font so they stay on one line (fixed row height: no layout shift). */
+/** Long prices get a smaller font so they are never cut off (the row height is fixed: no layout shift). */
 function priceSize(text: string) {
-  if (text.length <= 9) return "text-[34px]";
-  if (text.length <= 12) return "text-[28px]";
-  return "text-2xl";
+  const n = [...text].length;
+  if (n <= 7) return "text-[34px]";
+  if (n <= 9) return "text-[30px]";
+  if (n <= 11) return "text-[26px]";
+  if (n <= 13) return "text-[22px]";
+  return "text-[19px]";
 }
 
 /** The visual content of a token card. Pure display; gestures live in SwipeCard. */
 export function CardFace({ card, isTop }: { card: FeedCard; isTop: boolean }) {
   const money = useMoney();
   const t = useLocalText();
+  const currency = useCurrency();
   const price = money(card.priceUsd, { subscript: true });
-  const reasons = card.safety.reasons.filter((r) => r.tone !== "info").slice(0, 2);
+  // Local currency first; USD underneath when they differ.
+  const usd = card.priceUsd === null ? null : formatMoney(card.priceUsd, "USD", { subscript: true });
+  const showUsd = currency !== "USD" && usd !== null && usd !== price;
+  const reasons = cardReasons(card.safety.reasons, 3);
 
   return (
     <div className="relative flex h-full flex-col overflow-hidden">
       {/* Atmosphere: a soft glow in the safety colour (pure CSS: nothing to download, so the card paints instantly). */}
-      <div aria-hidden className={cn("pointer-events-none absolute inset-0", LEVEL_GLOW[card.safety.level])} />
-      <div aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-b from-transparent via-card/70 to-card" />
+      <div
+        aria-hidden
+        className={cn("pointer-events-none absolute inset-0", LEVEL_GLOW[card.safety.level])}
+      />
+      <div
+        aria-hidden
+        className="via-card/70 to-card pointer-events-none absolute inset-0 bg-gradient-to-b from-transparent"
+      />
 
       <div className="relative flex h-full flex-col gap-3 p-4 sm:p-5 [@media(max-height:720px)]:gap-2">
         {/* Identity + safety */}
@@ -85,25 +146,40 @@ export function CardFace({ card, isTop }: { card: FeedCard; isTop: boolean }) {
             src={card.imageUrl}
             symbol={card.symbol}
             size={60}
-            className={cn("ring-2 ring-offset-2 ring-offset-card", LEVEL_RING[card.safety.level])}
+            className={cn("ring-offset-card ring-2 ring-offset-2", LEVEL_RING[card.safety.level])}
           />
           <div className="min-w-0 flex-1 pt-0.5">
-            <h2 className="truncate text-[26px] leading-tight font-extrabold tracking-tight">{card.name}</h2>
-            <p className="truncate text-sm text-muted-foreground">
-              <span className="font-semibold text-foreground/90">${card.symbol}</span>
+            <div className="flex min-w-0 items-center gap-1.5">
+              <h2 className="truncate text-[26px] leading-tight font-extrabold tracking-tight">
+                {card.name}
+              </h2>
+              {card.gtVerified && <VerifiedBadge />}
+            </div>
+            <p className="text-muted-foreground truncate text-sm">
+              <span className="text-foreground/90 font-semibold">${card.symbol}</span>
               {card.dex ? <span> · {card.dex}</span> : null}
-              {card.gtVerified ? <span className="text-safe"> · verified</span> : null}
             </p>
           </div>
           <SafetyGauge level={card.safety.level} score={card.safety.score} size={58} />
         </div>
 
-        {/* Price: one fixed-height line (server renders USD, the browser may switch currency). */}
-        <div className="flex h-10 items-end justify-between gap-2">
-          <p className={cn("min-w-0 truncate font-mono leading-10 font-bold tracking-tight tabular-nums", priceSize(price))} aria-label="Price">
-            {price}
-          </p>
-          <div className="flex shrink-0 gap-1.5 pb-1">
+        {/* Price: fixed-height block (server renders USD, the browser may switch currency). Never truncated. */}
+        <div className="flex h-[52px] items-center justify-between gap-2">
+          <div className="min-w-0">
+            <p
+              className={cn(
+                "font-mono leading-none font-bold tracking-tight whitespace-nowrap tabular-nums",
+                priceSize(price),
+              )}
+              aria-label="Price"
+            >
+              {price}
+            </p>
+            <p className="text-muted-foreground mt-1 h-4 font-mono text-xs leading-4 whitespace-nowrap tabular-nums">
+              {showUsd ? <span aria-label="Price in US dollars">≈ {usd}</span> : null}
+            </p>
+          </div>
+          <div className="flex shrink-0 flex-col items-end gap-1">
             <ChangePill label="1h" pct={card.change1hPct} />
             <ChangePill label="24h" pct={card.change24hPct} />
           </div>
@@ -117,18 +193,34 @@ export function CardFace({ card, isTop }: { card: FeedCard; isTop: boolean }) {
         <dl className="grid grid-cols-4 gap-1.5">
           <Chip icon={Droplets} label="Liq" value={money(card.liquidityUsd, { compact: true })} />
           <Chip icon={Activity} label="Vol" value={money(card.volume24hUsd, { compact: true })} />
-          <Chip icon={Users} label="Holders" value={card.holders === null ? "?" : formatCountCompact(card.holders)} />
-          <Chip icon={Clock} label="Age" value={card.ageHours === null ? "?" : formatAgeHours(card.ageHours, true)} />
+          <Chip
+            icon={Users}
+            label="Holders"
+            value={card.holders === null ? "?" : formatCountCompact(card.holders)}
+          />
+          <Chip
+            icon={Clock}
+            label="Age"
+            value={card.ageHours === null ? "?" : formatAgeHours(card.ageHours, true)}
+          />
         </dl>
 
         <SummaryReader text={t(card.summary)} active={isTop} source={card.summarySource} />
 
         {reasons.length > 0 && (
-          <ul className="space-y-1 [@media(max-height:740px)]:hidden" aria-label="Top safety reasons">
-            {reasons.map((r) => {
+          <ul className="space-y-1 [@media(max-height:600px)]:hidden" aria-label="Top safety reasons">
+            {reasons.map((r, i) => {
               const tone = TONE[r.tone];
               return (
-                <li key={r.text} className="flex items-center gap-2 text-[13px] leading-snug">
+                // Short screens keep the first line: it is the risk the summary names.
+                <li
+                  key={r.text}
+                  className={cn(
+                    "flex items-center gap-2 text-[13px] leading-snug",
+                    i === 1 && "[@media(max-height:740px)]:hidden",
+                    i === 2 && "[@media(max-height:860px)]:hidden",
+                  )}
+                >
                   <tone.Icon aria-hidden className={cn("size-4 shrink-0", tone.className)} />
                   <span className="truncate">
                     <span className="sr-only">{tone.sr} </span>

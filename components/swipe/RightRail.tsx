@@ -1,5 +1,6 @@
 "use client";
 
+import { CoinGeckoAttribution } from "@/components/CoinGeckoAttribution";
 import { useState } from "react";
 import { ApiTag } from "@/components/api/ApiTag";
 import { TokenDetails } from "@/components/token/TokenDetails";
@@ -27,10 +28,14 @@ export function RightRail({ top, cards }: { top: FeedCard | null; cards: FeedCar
   const [view, setView] = useState<View>("token");
   return (
     <aside
-      className="hidden w-[360px] shrink-0 flex-col self-stretch overflow-hidden rounded-[28px] bg-card ring-1 ring-white/[0.06] md:flex"
+      className="bg-card hidden w-[360px] shrink-0 flex-col self-stretch overflow-hidden rounded-[28px] ring-1 ring-white/[0.06] md:flex"
       aria-label="What's happening"
     >
-      <div className="flex items-center gap-1 border-b border-white/[0.06] px-3 pt-3" role="tablist" aria-label="Side panel">
+      <div
+        className="flex items-center gap-1 border-b border-white/[0.06] px-3 pt-3"
+        role="tablist"
+        aria-label="Side panel"
+      >
         {VIEWS.map((v) => (
           <button
             key={v.id}
@@ -39,8 +44,9 @@ export function RightRail({ top, cards }: { top: FeedCard | null; cards: FeedCar
             aria-selected={view === v.id}
             onClick={() => setView(v.id)}
             className={cn(
-              "relative px-2.5 pb-2.5 text-sm font-semibold text-muted-foreground transition hover:text-foreground",
-              view === v.id && "text-foreground after:absolute after:inset-x-2 after:-bottom-px after:h-0.5 after:rounded-full after:bg-honey",
+              "text-muted-foreground hover:text-foreground relative px-2.5 pb-2.5 text-sm font-semibold transition",
+              view === v.id &&
+                "text-foreground after:bg-honey after:absolute after:inset-x-2 after:-bottom-px after:h-0.5 after:rounded-full",
             )}
           >
             {v.label}
@@ -55,11 +61,13 @@ export function RightRail({ top, cards }: { top: FeedCard | null; cards: FeedCar
               <ApiTag section="card.safety" className="mt-4" />
             </>
           ) : (
-            <p className="text-sm text-muted-foreground">Details appear here.</p>
+            <p className="text-muted-foreground text-sm">Details appear here.</p>
           )
         ) : (
           <>
-            <p className="mb-2 px-2 text-xs text-muted-foreground">From the tokens in this feed · tap to open</p>
+            <p className="text-muted-foreground mb-2 px-2 text-xs">
+              From the tokens in this feed · tap to open
+            </p>
             {sortFor(view, cards)
               .slice(0, 12)
               .map((c) => (
@@ -74,8 +82,12 @@ export function RightRail({ top, cards }: { top: FeedCard | null; cards: FeedCar
           </>
         )}
       </div>
-      <p className="border-t border-white/[0.06] px-4 py-3 text-xs text-muted-foreground">
-        Keys: <kbd>←</kbd> skip · <kbd>→</kbd> snipe · <kbd>↑</kbd> details · <kbd>S</kbd> save · <kbd>/</kbd> search
+      <div className="flex justify-end px-4 pb-2">
+        <CoinGeckoAttribution />
+      </div>
+      <p className="text-muted-foreground border-t border-white/[0.06] px-4 py-3 text-xs">
+        Keys: <kbd>←</kbd> skip · <kbd>→</kbd> snipe · <kbd>↑</kbd> details · <kbd>S</kbd> save · <kbd>/</kbd>{" "}
+        search
       </p>
     </aside>
   );

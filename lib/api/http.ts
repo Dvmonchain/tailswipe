@@ -11,6 +11,8 @@ export type ErrorCode =
   | "RATE_LIMITED"
   | "UPSTREAM_RATE_LIMITED"
   | "UPSTREAM_ERROR"
+  | "UPSTREAM_TIMEOUT"
+  | "UPSTREAM_UNREACHABLE"
   | "NOT_CONFIGURED"
   | "INTERNAL";
 
@@ -40,8 +42,16 @@ export function handleError(e: unknown): Response {
         });
       case "BAD_REQUEST":
         return errorResponse(400, "BAD_REQUEST", "Jupiter couldn't route this swap. The token may not be tradable right now.");
+      case "TIMEOUT":
+        return errorResponse(504, "UPSTREAM_TIMEOUT", "Jupiter didn't answer in time (we retried once). Check your connection and try again.");
+      case "NETWORK":
+        return errorResponse(502, "UPSTREAM_UNREACHABLE", "Couldn't reach Jupiter. Check your internet connection and try again.");
       default:
-        return errorResponse(502, "UPSTREAM_ERROR", "Jupiter is temporarily unavailable. Try again.");
+        return errorResponse(
+          502,
+          "UPSTREAM_ERROR",
+          `Jupiter returned an error${e.status ? ` (HTTP ${e.status})` : ""}. Try again in a moment.`,
+        );
     }
   }
   if (e instanceof RpcError) {

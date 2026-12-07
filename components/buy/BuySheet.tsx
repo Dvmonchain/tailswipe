@@ -1,5 +1,6 @@
 "use client";
 
+import { CoinGeckoAttribution } from "@/components/CoinGeckoAttribution";
 import { CheckCircle2, Copy, ExternalLink, Loader2, ShieldAlert, Wallet, XCircle, Zap } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
@@ -7,7 +8,14 @@ import { toast } from "sonner";
 import { SafetyBadge } from "@/components/safety/SafetyBadge";
 import { TokenAvatar } from "@/components/token/TokenAvatar";
 import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { useConnectDialog } from "@/components/wallet/WalletProviders";
 import { useBalances } from "@/lib/client/balances";
 import { useLocalText, useMoney, useRates } from "@/lib/client/rates";
@@ -101,12 +109,19 @@ export function BuySheet({
         {state.step === "success" ? (
           <SuccessView
             symbol={card.symbol}
-            tokens={state.outAmount && card.decimals != null ? Number(state.outAmount) / 10 ** card.decimals : null}
+            tokens={
+              state.outAmount && card.decimals != null ? Number(state.outAmount) / 10 ** card.decimals : null
+            }
             signature={state.signature}
             onDone={() => onOpenChange(false)}
           />
         ) : state.step === "error" ? (
-          <ErrorView message={state.message} signature={state.signature ?? null} onRetry={reset} onClose={() => onOpenChange(false)} />
+          <ErrorView
+            message={state.message}
+            signature={state.signature ?? null}
+            onRetry={reset}
+            onClose={() => onOpenChange(false)}
+          />
         ) : (
           <>
             <div className="space-y-4 px-4">
@@ -119,7 +134,10 @@ export function BuySheet({
                 >
                   <ShieldAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
                   <span>
-                    {text(card.safety.reasons.find((r) => r.tone === "bad" || r.tone === "warn")?.text ?? "Higher risk token")}
+                    {text(
+                      card.safety.reasons.find((r) => r.tone === "bad" || r.tone === "warn")?.text ??
+                        "Higher risk token",
+                    )}
                   </span>
                 </p>
               )}
@@ -138,7 +156,9 @@ export function BuySheet({
                       aria-pressed={amountUsd === usd && custom === ""}
                       className={cn(
                         "rounded-xl border px-2 py-2.5 text-center font-mono text-sm tabular-nums transition",
-                        amountUsd === usd && custom === "" ? "border-safe bg-safe/15 text-safe" : "border-border hover:bg-muted",
+                        amountUsd === usd && custom === ""
+                          ? "border-safe bg-safe/15 text-safe"
+                          : "border-border hover:bg-muted",
                       )}
                     >
                       ${usd}
@@ -146,7 +166,7 @@ export function BuySheet({
                   ))}
                   <label className="relative">
                     <span className="sr-only">Custom amount in US dollars (max {MAX_BUY_USD})</span>
-                    <span className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-sm text-muted-foreground">
+                    <span className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-sm">
                       $
                     </span>
                     <input
@@ -160,14 +180,16 @@ export function BuySheet({
                         if (n > 0 && n <= MAX_BUY_USD) setAmountUsd(n);
                       }}
                       className={cn(
-                        "w-full rounded-xl border bg-transparent py-2.5 pr-2 pl-5 font-mono text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                        "focus-visible:ring-ring w-full rounded-xl border bg-transparent py-2.5 pr-2 pl-5 font-mono text-sm outline-none focus-visible:ring-2",
                         customValid ? "border-border" : "border-danger",
                       )}
                       aria-invalid={!customValid}
                     />
                   </label>
                 </div>
-                {!customValid && <p className="mt-1 text-xs text-danger">Enter between $0.01 and ${MAX_BUY_USD}.</p>}
+                {!customValid && (
+                  <p className="text-danger mt-1 text-xs">Enter between $0.01 and ${MAX_BUY_USD}.</p>
+                )}
               </fieldset>
 
               {connected && usdcAvailable && (
@@ -183,7 +205,9 @@ export function BuySheet({
                       onClick={() => setPay(t)}
                       className={cn(
                         "rounded-full px-3 py-1 font-mono text-xs ring-1 ring-inset",
-                        pay === t ? "bg-foreground text-background ring-foreground" : "ring-border hover:bg-muted",
+                        pay === t
+                          ? "bg-foreground text-background ring-foreground"
+                          : "ring-border hover:bg-muted",
                       )}
                     >
                       {t}
@@ -192,12 +216,16 @@ export function BuySheet({
                 </div>
               )}
 
-              <dl className="space-y-1.5 rounded-xl bg-muted/50 p-3 text-sm">
+              <dl className="bg-muted/50 space-y-1.5 rounded-xl p-3 text-sm">
                 <Row label="You pay">
                   {money(amountUsd)}
-                  {currency !== "USD" && <span className="text-muted-foreground"> · {formatMoney(amountUsd, "USD")}</span>}
+                  {currency !== "USD" && (
+                    <span className="text-muted-foreground"> · {formatMoney(amountUsd, "USD")}</span>
+                  )}
                 </Row>
-                {pay === "SOL" && <Row label="In SOL">{solCost === null ? "…" : `≈ ${solCost.toFixed(5)} SOL`}</Row>}
+                {pay === "SOL" && (
+                  <Row label="In SOL">{solCost === null ? "…" : `≈ ${solCost.toFixed(5)} SOL`}</Row>
+                )}
                 <Row label="You get (est.)">
                   {quote.isFetching && !q ? (
                     <span className="text-muted-foreground">Getting price…</span>
@@ -209,7 +237,11 @@ export function BuySheet({
                 </Row>
                 {impact !== null && Math.abs(impact) >= 0.01 && (
                   <Row label="Price impact">
-                    <span className={cn(Math.abs(impact) >= 5 ? "text-danger" : Math.abs(impact) >= 1 ? "text-warn" : "")}>
+                    <span
+                      className={cn(
+                        Math.abs(impact) >= 5 ? "text-danger" : Math.abs(impact) >= 1 ? "text-warn" : "",
+                      )}
+                    >
                       {impact.toFixed(2)}%
                     </span>
                   </Row>
@@ -218,19 +250,19 @@ export function BuySheet({
                   Jupiter{q?.feeBps != null ? ` · fee ${(q.feeBps / 100).toFixed(2)}%` : " · best price"}
                 </Row>
               </dl>
-              {quote.data?.problem && <p className="text-xs text-warn">{quote.data.problem.message}</p>}
+              {quote.data?.problem && <p className="text-warn text-xs">{quote.data.problem.message}</p>}
               {quote.isError && (
-                <p className="text-xs text-warn">
-                  {quote.error instanceof Error ? quote.error.message : "Couldn't get a live price."} You can still try.
+                <p className="text-warn text-xs">
+                  {quote.error instanceof Error ? quote.error.message : "Couldn't get a live price."} You can
+                  still try.
                 </p>
               )}
 
-              {(plan.problem?.kind === "INSUFFICIENT_SOL" || plan.problem?.kind === "INSUFFICIENT_USDC") && address && (
-                <FundingHelp problem={plan.problem} address={address} />
-              )}
+              {(plan.problem?.kind === "INSUFFICIENT_SOL" || plan.problem?.kind === "INSUFFICIENT_USDC") &&
+                address && <FundingHelp problem={plan.problem} address={address} />}
 
               {isRed && (
-                <label className="flex items-start gap-3 rounded-xl border border-danger/40 p-3 text-sm">
+                <label className="border-danger/40 flex items-start gap-3 rounded-xl border p-3 text-sm">
                   <input
                     type="checkbox"
                     checked={riskAck}
@@ -239,8 +271,8 @@ export function BuySheet({
                     className="mt-0.5 size-4 accent-[var(--color-danger)]"
                   />
                   <span>
-                    I understand this token is <strong className="text-danger">high risk</strong> and I could lose everything I put
-                    in.
+                    I understand this token is <strong className="text-danger">high risk</strong> and I could
+                    lose everything I put in.
                   </span>
                 </label>
               )}
@@ -251,7 +283,7 @@ export function BuySheet({
                 size="lg"
                 onClick={onConfirm}
                 disabled={connected ? !canConfirm : busy}
-                className="w-full bg-safe text-safe-foreground hover:bg-safe/90"
+                className="bg-safe text-safe-foreground hover:bg-safe/90 w-full"
               >
                 {!connected ? (
                   <>
@@ -260,7 +292,11 @@ export function BuySheet({
                 ) : busy ? (
                   <>
                     <Loader2 className="animate-spin" aria-hidden />
-                    {state.step === "preparing" ? "Getting best price…" : state.step === "signing" ? "Approve in your wallet…" : "Sending to Solana…"}
+                    {state.step === "preparing"
+                      ? "Getting best price…"
+                      : state.step === "signing"
+                        ? "Approve in your wallet…"
+                        : "Sending to Solana…"}
                   </>
                 ) : plan.problem?.kind === "NO_PRICE" ? (
                   <>
@@ -272,9 +308,10 @@ export function BuySheet({
                   </>
                 )}
               </Button>
-              <p className="text-center text-[11px] text-muted-foreground">
+              <p className="text-muted-foreground text-center text-[11px]">
                 You&apos;ll approve this in your wallet. Not financial advice. Long-tail tokens are high risk.
               </p>
+              <CoinGeckoAttribution className="justify-center" />
             </SheetFooter>
           </>
         )}
@@ -302,8 +339,10 @@ function FundingHelp({ problem, address }: { problem: BuyProblem; address: strin
     return null;
   }
   return (
-    <div className="space-y-2 rounded-xl border border-warn/40 bg-warn/5 p-3 text-sm">
-      <p className="font-medium text-warn">{problem.kind === "INSUFFICIENT_SOL" ? "Add SOL to buy" : "Not enough USDC"}</p>
+    <div className="border-warn/40 bg-warn/5 space-y-2 rounded-xl border p-3 text-sm">
+      <p className="text-warn font-medium">
+        {problem.kind === "INSUFFICIENT_SOL" ? "Add SOL to buy" : "Not enough USDC"}
+      </p>
       <p className="text-muted-foreground">{msg}</p>
       {problem.kind === "INSUFFICIENT_SOL" && (
         <>
@@ -313,7 +352,9 @@ function FundingHelp({ problem, address }: { problem: BuyProblem; address: strin
           <Button
             size="sm"
             variant="outline"
-            onClick={() => void navigator.clipboard.writeText(address).then(() => toast("Wallet address copied"))}
+            onClick={() =>
+              void navigator.clipboard.writeText(address).then(() => toast("Wallet address copied"))
+            }
           >
             <Copy aria-hidden /> Copy my address
           </Button>
@@ -336,16 +377,20 @@ function SuccessView({
 }) {
   return (
     <div className="space-y-4 px-4 pb-6 text-center" role="status">
-      <CheckCircle2 className="mx-auto size-12 text-safe" aria-hidden />
+      <CheckCircle2 className="text-safe mx-auto size-12" aria-hidden />
       <div>
         <p className="text-lg font-semibold">You sniped {symbol}!</p>
-        {tokens !== null && <p className="text-muted-foreground">≈ {fmtTokens(tokens)} {symbol} is in your wallet.</p>}
+        {tokens !== null && (
+          <p className="text-muted-foreground">
+            ≈ {fmtTokens(tokens)} {symbol} is in your wallet.
+          </p>
+        )}
       </div>
       <a
         href={solscanTx(signature)}
         target="_blank"
         rel="noreferrer"
-        className="inline-flex items-center gap-1 text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
+        className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-sm underline underline-offset-4"
       >
         View on Solscan <ExternalLink className="size-3.5" aria-hidden />
       </a>
@@ -374,14 +419,14 @@ function ErrorView({
 }) {
   return (
     <div className="space-y-4 px-4 pb-6 text-center" role="alert">
-      <XCircle className="mx-auto size-12 text-danger" aria-hidden />
+      <XCircle className="text-danger mx-auto size-12" aria-hidden />
       <p className="font-medium">{message}</p>
       {signature && (
         <a
           href={solscanTx(signature)}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex items-center gap-1 text-sm text-muted-foreground underline underline-offset-4"
+          className="text-muted-foreground inline-flex items-center gap-1 text-sm underline underline-offset-4"
         >
           Check on Solscan <ExternalLink className="size-3.5" aria-hidden />
         </a>

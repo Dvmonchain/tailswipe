@@ -25,7 +25,8 @@ export function useQuote(outputMint: string | null, plan: BuyPlan, enabled: bool
     enabled: ready,
     staleTime: 15_000,
     refetchInterval: 20_000,
-    retry: (n, e) => n < 2 && e instanceof ApiError && e.isRateLimited,
+    // Rate limits and brief Jupiter or network hiccups (502/504) get one more try.
+    retry: (n, e) => n < 2 && e instanceof ApiError && (e.isRateLimited || e.status === 502 || e.status === 504),
     retryDelay: 3_000,
   });
 }

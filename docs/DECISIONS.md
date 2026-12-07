@@ -411,3 +411,51 @@ without Anthropic.
   - Reduced motion shows one still frame. Without WebGL, a CSS gradient stays.
 - **Cost:** landing Lighthouse 97 / 100 / 100 / 100 (performance /
   accessibility / best practices / SEO).
+
+## Phase 8c: billboard, landing fixes, Jupiter reliability
+
+- **Jupiter "temporarily unavailable" (PENGU):**
+  - Our log showed `/api/swap/order` returning 502 after 10–15 s.
+  - At the same moment the wallet RPC also timed out, so this was a network
+    blip.
+  - Direct Jupiter `/swap/v2/order` calls answered 200 in about 0.3 s.
+  - The base URL is unchanged and no key is required. Keyless use is limited to
+    0.5 requests a second, so expect HTTP 429 above that.
+  - Fix:
+    - shorter timeouts (7 s);
+    - one automatic retry for timeouts, network errors and 5xx (never for 429
+      or 400);
+    - a sanitized log line (path, code, status, time; no query, no key);
+    - error messages that say what happened (timeout 504, unreachable 502,
+      upstream 502 with HTTP status).
+  - The client also retries 502/504 quotes once.
+  - `JUPITER_API_KEY` stays optional (free key at developers.jup.ag/portal).
+- **Card reasons:** `cardReasons()` always shows the first risk, which is the
+  same one the summary's "Main risk" names, next to positives. Cards never
+  show only good news.
+- **Sparkline colour** follows first vs last close of the drawn range. A
+  "chart 24h ±x%" label explains why it can differ from the 24h pill (pool
+  window vs candles).
+- **Ticker:**
+  - Uses the same safety engine as the feed.
+  - Red tokens are hidden unless "Show risky" is on.
+  - A green or yellow dot is shown before each symbol.
+  - CoinGecko attribution is pinned at the end.
+- **Prices:**
+  - Never truncated; the font steps down by length.
+  - Subscript-zero for tiny values.
+  - Local currency first, ≈ USD under it.
+  - Currency switcher in the landing nav; Africa/Lagos auto-detects NGN.
+- **Stickers:** NOPE and SNIPE alternate on a 6 s loop in sync with a card
+  sway, never both at once. They stay still under reduced motion.
+- **Blink claim kept:** verified end to end.
+  - actions.json, GET and POST all work; POST returns an unsigned v0 tx with
+    the user as fee payer.
+  - Mainnet simulation succeeded (211k compute units).
+  - Inline unfurl on X still needs a public deploy and Dialect registration.
+- **Billboard:** features are projected onto a skyscraper billboard.
+  - Deterministic skyline, so it's SSR-safe.
+  - Panels light up on hover or touch; they auto-rotate on desktop, and the
+    centred panel lights on phones.
+  - Each panel has a mini demo.
+  - The title has an animated green underline.

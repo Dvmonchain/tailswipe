@@ -10,12 +10,15 @@ import { JupBuildSchema, JupExecuteSchema, JupOrderSchema } from "@/lib/swap/typ
  */
 const BASE = "https://api.jup.ag/swap/v2";
 
-export type JupiterErrorCode = "RATE_LIMITED" | "BAD_REQUEST" | "UPSTREAM" | "INVALID_RESPONSE";
+export type JupiterErrorCode =
+  "RATE_LIMITED" | "BAD_REQUEST" | "UPSTREAM" | "TIMEOUT" | "NETWORK" | "INVALID_RESPONSE";
 
 export class JupiterError extends Error {
   constructor(
     public readonly code: JupiterErrorCode,
     message: string,
+    /** Jupiter's HTTP status, when it answered. */
+    public readonly status: number | null = null,
   ) {
     super(message);
     this.name = "JupiterError";
@@ -28,28 +31,73 @@ function headers(extra?: Record<string, string>): Record<string, string> {
   return h;
 }
 
-async function call<S extends z.ZodTypeAny>(url: string, init: RequestInit, schema: S, timeoutMs: number) {
+/** Server log line for every Jupiter failure: path, kind, status, time. Never the key or the query. */
+function logFailure(url: string, e: JupiterError, ms: number, attempt: number) {
+  const path = new URL(url).pathname;
+  console.warn(
+    `[jupiter] ${path} failed: ${e.code}${e.status ? ` status=${e.status}` : ""} after ${ms}ms (attempt ${attempt}): ${e.message}`,
+  );
+}
+
+async function once<S extends z.ZodTypeAny>(url: string, init: RequestInit, schema: S, timeoutMs: number) {
   let res: Response;
   try {
     res = await fetch(url, { ...init, signal: AbortSignal.timeout(timeoutMs), cache: "no-store" });
-  } catch {
-    throw new JupiterError("UPSTREAM", "Jupiter did not respond");
+  } catch (e) {
+    const timedOut = e instanceof Error && (e.name === "TimeoutError" || e.name === "AbortError");
+    if (timedOut) throw new JupiterError("TIMEOUT", `no answer within ${timeoutMs}ms`);
+    const cause =
+      e instanceof Error ? ((e.cause as { code?: string } | undefined)?.code ?? e.message) : "unknown";
+    throw new JupiterError("NETWORK", `could not connect (${String(cause).slice(0, 80)})`);
   }
-  if (res.status === 429) throw new JupiterError("RATE_LIMITED", "Jupiter rate limit");
+  if (res.status === 429) throw new JupiterError("RATE_LIMITED", "rate limit", 429);
   let body: unknown;
   try {
     body = await res.json();
   } catch {
-    throw new JupiterError("UPSTREAM", `Jupiter returned non-JSON (${res.status})`);
+    throw new JupiterError("UPSTREAM", "non-JSON response", res.status);
   }
+  const detail = (body as { error?: unknown; errorMessage?: unknown } | null) ?? {};
+  const text =
+    typeof detail.error === "string"
+      ? detail.error
+      : typeof detail.errorMessage === "string"
+        ? detail.errorMessage
+        : "";
   if (res.status === 400) {
-    const msg = (body as { error?: unknown })?.error;
-    throw new JupiterError("BAD_REQUEST", typeof msg === "string" ? msg.slice(0, 200) : "Jupiter rejected the request");
+    throw new JupiterError("BAD_REQUEST", text.slice(0, 200) || "Jupiter rejected the request", 400);
   }
-  if (!res.ok) throw new JupiterError("UPSTREAM", `Jupiter error ${res.status}`);
+  if (!res.ok) throw new JupiterError("UPSTREAM", text.slice(0, 200) || `HTTP ${res.status}`, res.status);
   const parsed = schema.safeParse(body);
-  if (!parsed.success) throw new JupiterError("INVALID_RESPONSE", "Unexpected Jupiter response");
+  if (!parsed.success) throw new JupiterError("INVALID_RESPONSE", "unexpected response shape", res.status);
   return parsed.data as z.infer<S>;
+}
+
+const RETRYABLE: ReadonlySet<JupiterErrorCode> = new Set(["TIMEOUT", "NETWORK", "UPSTREAM"]);
+
+/**
+ * Calls Jupiter with per-attempt timeouts. Read-only calls (/order, /build:
+ * nothing is signed or sent) retry once on timeouts, network errors and 5xx.
+ * /execute never retries here: it submits a transaction.
+ */
+async function call<S extends z.ZodTypeAny>(
+  url: string,
+  init: RequestInit,
+  schema: S,
+  timeoutMs: number,
+  attempts = 1,
+) {
+  for (let attempt = 1; ; attempt++) {
+    const t0 = Date.now();
+    try {
+      return await once(url, init, schema, timeoutMs);
+    } catch (e) {
+      if (!(e instanceof JupiterError)) throw e;
+      logFailure(url, e, Date.now() - t0, attempt);
+      if (attempt >= attempts || !RETRYABLE.has(e.code)) throw e;
+      await new Promise((r) => setTimeout(r, 350));
+    }
+  }
 }
 
 export function jupOrder(params: {
@@ -68,10 +116,15 @@ export function jupOrder(params: {
   });
   if (params.taker) q.set("taker", params.taker);
   if (params.slippageBps !== undefined) q.set("slippageBps", String(params.slippageBps));
-  return call(`${BASE}/order?${q}`, { headers: headers() }, JupOrderSchema, 12_000);
+  // Jupiter normally answers in ~0.3s: 7s per attempt, one retry.
+  return call(`${BASE}/order?${q}`, { headers: headers() }, JupOrderSchema, 7_000, 2);
 }
 
-export function jupExecute(body: { signedTransaction: string; requestId: string; lastValidBlockHeight?: string }) {
+export function jupExecute(body: {
+  signedTransaction: string;
+  requestId: string;
+  lastValidBlockHeight?: string;
+}) {
   return call(
     `${BASE}/execute`,
     { method: "POST", headers: headers({ "content-type": "application/json" }), body: JSON.stringify(body) },
@@ -101,5 +154,5 @@ export function jupBuild(params: {
     taker: params.taker,
     slippageBps: String(params.slippageBps),
   });
-  return call(`${BASE}/build?${q}`, { headers: headers() }, JupBuildSchema, 12_000);
+  return call(`${BASE}/build?${q}`, { headers: headers() }, JupBuildSchema, 7_000, 2);
 }

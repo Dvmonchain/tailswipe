@@ -1,7 +1,7 @@
 "use client";
 
 import { Code2, Coins, Flame, Link2, ShieldCheck, Sparkles, Star } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { CometMark } from "@/components/brand/CometMark";
 import { cn } from "@/lib/utils";
 
@@ -51,8 +51,64 @@ const FEATURES: { Icon: typeof ShieldCheck; title: string; body: string; demo: D
 ];
 
 /* ------------------------------------------------------------------ */
-/* City at blue hour (deterministic, so server and browser draw the same) */
+/* Geometry: a real cylinder seen from the street, looking up           */
 /* ------------------------------------------------------------------ */
+
+interface Geo {
+  stageW: number;
+  stageH: number;
+  R: number; // tower radius (px)
+  step: number; // degrees per LED strip / glass facet
+  span: number; // degrees the screen wraps
+  persp: number; // camera distance
+  tilt: number; // how far the camera looks up (deg)
+  Hs: number; // screen height
+  Hb: number; // brand band height
+  gap: number; // glass between screen and band
+  Hg: number; // ground floor
+  street: number;
+  wide: boolean;
+}
+const WIDE: Geo = {
+  stageW: 1400,
+  stageH: 1420,
+  R: 600,
+  step: 5,
+  span: 110,
+  persp: 1900,
+  tilt: 8,
+  Hs: 830,
+  Hb: 118,
+  gap: 22,
+  Hg: 170,
+  street: 34,
+  wide: true,
+};
+const NARROW: Geo = {
+  stageW: 460,
+  stageH: 2060,
+  R: 270,
+  step: 6,
+  span: 96,
+  persp: 1500,
+  tilt: 5,
+  Hs: 1560,
+  Hb: 92,
+  gap: 14,
+  Hg: 128,
+  street: 22,
+  wide: false,
+};
+
+const rad = (d: number) => (d * Math.PI) / 180;
+const stripW = (g: Geo) => 2 * g.R * Math.tan(rad(g.step / 2));
+
+// Sunlight from the upper left: how much light a facet facing `deg` receives.
+const SUN = -48;
+function shadeFor(deg: number, base = 0.5) {
+  const lambert = Math.max(0, Math.cos(rad(deg - SUN)));
+  return +(base - lambert * base * 0.85 + (1 - Math.cos(rad(deg))) * 0.25).toFixed(3);
+}
 
 function rng(seed: number) {
   return () => {
@@ -63,299 +119,99 @@ function rng(seed: number) {
   };
 }
 
-interface Tower {
-  x: number;
-  w: number;
-  h: number;
-  setback: boolean;
-  mast: boolean;
-}
-function towers(seed: number, minH: number, maxH: number, gap: number): Tower[] {
-  const r = rng(seed);
-  const out: Tower[] = [];
-  for (let x = -30; x < 1470;) {
-    const w = Math.round(70 + r() * 110);
-    out.push({ x, w, h: Math.round(minH + r() * (maxH - minH)), setback: r() > 0.55, mast: r() > 0.7 });
-    x += w + Math.round(r() * gap);
+// The city reflected in the curved glass: a skyline silhouette, wrapped round.
+const REFLECTION = (() => {
+  const r = rng(11);
+  let d = "M0 600";
+  for (let x = 0; x < 2400;) {
+    const w = 60 + Math.round(r() * 140);
+    const h = 140 + Math.round(r() * 380);
+    d += ` L${x} ${600 - h} L${x + w} ${600 - h}`;
+    x += w;
   }
-  return out;
-}
-const H = 1700; // viewBox height; the ground line is the bottom edge
-const FAR = towers(7, 950, 1520, 6);
-const NEAR = towers(21, 620, 1220, 18);
-// Two named towers carry the neighbouring ad screens.
-const AD_TOWERS: (Tower & { ad: { x: number; y: number; w: number; h: number; a: string; b: string } })[] = [
-  {
-    x: 30,
-    w: 210,
-    h: 1300,
-    setback: true,
-    mast: true,
-    ad: { x: 52, y: 880, w: 166, h: 200, a: "SWIPE", b: "$1" },
-  },
-  {
-    x: 1210,
-    w: 220,
-    h: 1380,
-    setback: true,
-    mast: false,
-    ad: { x: 1232, y: 820, w: 176, h: 220, a: "LONG TAIL", b: "SKIP RUGS" },
-  },
-];
-const TWINKLES = (() => {
-  const r = rng(99);
-  return Array.from({ length: 60 }, () => {
-    const t = NEAR[Math.floor(r() * NEAR.length)]!;
-    const col = Math.floor(r() * Math.max(1, Math.floor((t.w - 8) / 16)));
-    const row = Math.floor(r() * Math.max(1, Math.floor((t.h - 30) / 22)));
-    return {
-      x: t.x + 4 + col * 16,
-      y: H - t.h + 12 + row * 22,
-      d: (3 + r() * 6).toFixed(1),
-      delay: (r() * 6).toFixed(1),
-      warm: r() > 0.3,
-    };
-  });
-})();
-const STARS = (() => {
-  const r = rng(5);
-  return Array.from({ length: 26 }, () => ({
-    x: (r() * 100).toFixed(1),
-    y: (r() * 22).toFixed(1),
-    o: (0.15 + r() * 0.4).toFixed(2),
-  }));
-})();
-// Lit offices on the main tower, aligned to the 44 × 30 px curtain-wall grid.
-const OFFICES = (() => {
-  const r = rng(314);
-  return Array.from({ length: 34 }, () => ({
-    c: Math.floor(r() * 24),
-    r: Math.floor(r() * 5),
-    warm: r() > 0.25,
-  }));
+  d += " L2400 600 Z";
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='2400' height='600' preserveAspectRatio='none'><path d='${d}' fill='%23314560' fill-opacity='0.3'/></svg>`;
+  return `url("data:image/svg+xml,${svg.replace(/</g, "%3C").replace(/>/g, "%3E").replace(/"/g, "'")}")`;
 })();
 
-function TowerShape({ t, fill }: { t: Tower; fill: string }) {
-  const top = H - t.h;
-  return (
-    <g>
-      <rect x={t.x} y={top} width={t.w} height={t.h} fill={fill} />
-      <rect x={t.x} y={top} width={t.w} height={t.h} fill="url(#bb-mullion)" />
-      {t.setback && (
-        <>
-          <rect x={t.x + t.w * 0.15} y={top - 46} width={t.w * 0.7} height={46} fill={fill} />
-          <rect x={t.x + t.w * 0.15} y={top - 46} width={t.w * 0.7} height={46} fill="url(#bb-mullion)" />
-        </>
-      )}
-      {t.mast && (
-        <rect
-          x={t.x + t.w / 2 - 1.5}
-          y={top - (t.setback ? 46 : 0) - 70}
-          width="3"
-          height="70"
-          fill="#1b2238"
-        />
-      )}
-      {/* roof edge catching the last light */}
-      <rect x={t.x} y={top} width={t.w} height="2" fill="#8fb0e8" opacity="0.25" />
-    </g>
-  );
-}
-
-function City() {
-  return (
-    <div aria-hidden className="pointer-events-none absolute inset-0">
-      {STARS.map((s, i) => (
-        <span
-          key={i}
-          className="absolute size-px rounded-full bg-white"
-          style={{ left: `${s.x}%`, top: `${s.y}%`, opacity: Number(s.o) }}
-        />
-      ))}
-      <svg
-        viewBox={`0 0 1440 ${H}`}
-        preserveAspectRatio="xMidYMax slice"
-        className="absolute inset-x-0 bottom-0 h-full w-full"
-      >
-        <defs>
-          <linearGradient id="bb-far" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#2c3c68" />
-            <stop offset="1" stopColor="#1a2240" />
-          </linearGradient>
-          <linearGradient id="bb-near" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#30497c" />
-            <stop offset="0.5" stopColor="#1a2a4f" />
-            <stop offset="1" stopColor="#0e162c" />
-          </linearGradient>
-          <linearGradient id="bb-near2" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0" stopColor="#16223f" />
-            <stop offset="0.6" stopColor="#253a66" />
-            <stop offset="1" stopColor="#141d36" />
-          </linearGradient>
-          <pattern id="bb-mullion" width="16" height="22" patternUnits="userSpaceOnUse">
-            <rect width="16" height="22" fill="none" />
-            <rect width="16" height="2" fill="#0a1022" opacity="0.85" />
-            <rect width="1.5" height="22" fill="#0a1022" opacity="0.7" />
-          </pattern>
-          <linearGradient id="bb-haze" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#6b4a7a" stopOpacity="0" />
-            <stop offset="1" stopColor="#8a5a6a" stopOpacity="0.35" />
-          </linearGradient>
-          <linearGradient id="bb-ad-a" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#9945ff" />
-            <stop offset="1" stopColor="#14f195" />
-          </linearGradient>
-          <linearGradient id="bb-ad-b" x1="0" y1="1" x2="1" y2="0">
-            <stop offset="0" stopColor="#e8871e" />
-            <stop offset="1" stopColor="#ffd23f" />
-          </linearGradient>
-          <filter id="bb-glow" x="-50%" y="-50%" width="200%" height="200%">
-            <feGaussianBlur stdDeviation="22" />
-          </filter>
-        </defs>
-
-        {FAR.map((t, i) => (
-          <g key={`f${i}`} opacity="0.75">
-            <TowerShape t={{ ...t, mast: t.mast && i % 2 === 0 }} fill="url(#bb-far)" />
-          </g>
-        ))}
-        <rect x="0" y={H - 420} width="1440" height="420" fill="url(#bb-haze)" />
-        {NEAR.map((t, i) => (
-          <TowerShape key={`n${i}`} t={t} fill={i % 2 ? "url(#bb-near)" : "url(#bb-near2)"} />
-        ))}
-        {TWINKLES.map((w, i) => (
-          <rect
-            key={`w${i}`}
-            x={w.x}
-            y={w.y}
-            width="12"
-            height="17"
-            fill={w.warm ? "#ffd690" : "#bfe3ff"}
-            className="ts-twinkle"
-            style={{ ["--ts-tw" as string]: `${w.d}s`, animationDelay: `${w.delay}s` }}
-          />
-        ))}
-
-        {/* Neighbouring towers with their own ad screens, like a real square */}
-        {AD_TOWERS.map((t, i) => (
-          <g key={`ad${i}`}>
-            <TowerShape t={t} fill="url(#bb-near)" />
-            <rect
-              x={t.ad.x - 10}
-              y={t.ad.y - 10}
-              width={t.ad.w + 20}
-              height={t.ad.h + 20}
-              fill={i ? "#ffb347" : "#7a5cff"}
-              opacity="0.45"
-              filter="url(#bb-glow)"
-            />
-            <rect
-              x={t.ad.x - 4}
-              y={t.ad.y - 4}
-              width={t.ad.w + 8}
-              height={t.ad.h + 8}
-              rx="4"
-              fill="#06070c"
-            />
-            <g>
-              <rect
-                x={t.ad.x}
-                y={t.ad.y}
-                width={t.ad.w}
-                height={t.ad.h}
-                fill={i ? "url(#bb-ad-b)" : "url(#bb-ad-a)"}
-              />
-              <text
-                x={t.ad.x + t.ad.w / 2}
-                y={t.ad.y + t.ad.h / 2 + 12}
-                textAnchor="middle"
-                fontSize={t.ad.a.length > 6 ? 26 : 38}
-                fontWeight="900"
-                fill="#0b0b10"
-                fontFamily="system-ui, sans-serif"
-              >
-                {t.ad.a}
-              </text>
-            </g>
-            <g className="ts-ad" style={{ animationDelay: i ? "-4.5s" : "0s" }}>
-              <rect x={t.ad.x} y={t.ad.y} width={t.ad.w} height={t.ad.h} fill="#0b0c14" />
-              <text
-                x={t.ad.x + t.ad.w / 2}
-                y={t.ad.y + t.ad.h / 2 + 14}
-                textAnchor="middle"
-                fontSize={t.ad.b.length > 6 ? 26 : 56}
-                fontWeight="900"
-                fill={i ? "#ffd23f" : "#14f195"}
-                fontFamily="system-ui, sans-serif"
-              >
-                {t.ad.b}
-              </text>
-            </g>
-            <rect
-              x={t.ad.x}
-              y={t.ad.y}
-              width={t.ad.w}
-              height={t.ad.h}
-              fill="url(#bb-mullion)"
-              opacity="0.25"
-            />
-          </g>
-        ))}
-      </svg>
-    </div>
-  );
+function glassBg(deg: number, k: number, w: number) {
+  const a = shadeFor(deg, 0.42);
+  const glint = Math.max(0, 1 - Math.abs(deg - SUN * 0.55) / 9);
+  return [
+    `linear-gradient(rgba(8,16,30,${a}),rgba(8,16,30,${a}))`,
+    glint > 0
+      ? `linear-gradient(180deg,rgba(255,255,255,${(glint * 0.55).toFixed(2)}) 0%,rgba(255,255,255,${(glint * 0.12).toFixed(2)}) 55%,transparent 80%)`
+      : "linear-gradient(transparent,transparent)",
+    "repeating-linear-gradient(180deg,rgba(16,26,42,0.62) 0 3px,rgba(255,255,255,0.06) 3px 4px,transparent 4px 36px)",
+    `${REFLECTION} ${-(600 + k * w)}px 640px / 2400px 620px repeat-x`,
+    "linear-gradient(180deg,#d4e6f6 0%,#a3c2e2 30%,#6f93bd 62%,#435f86 100%)",
+  ].join(",");
 }
 
 /* ------------------------------------------------------------------ */
 /* Section                                                              */
 /* ------------------------------------------------------------------ */
 
-const CRAWL = [
-  "Live trending Solana pools",
-  "Data by CoinGecko API",
-  "$1 buys via Jupiter",
-  "Risky tokens hidden by default",
-  "Every card is a Solana Blink",
-];
+const mq = "(min-width: 768px)";
+function subscribe(cb: () => void) {
+  const m = window.matchMedia(mq);
+  m.addEventListener("change", cb);
+  return () => m.removeEventListener("change", cb);
+}
+const useWide = () =>
+  useSyncExternalStore(
+    subscribe,
+    () => window.matchMedia(mq).matches,
+    () => true,
+  );
 
 export function Billboard() {
   const sectionRef = useRef<HTMLElement>(null);
-  const listRef = useRef<HTMLUListElement>(null);
+  const frameRef = useRef<HTMLDivElement>(null);
   const [inView, setInView] = useState(false);
   const [lit, setLit] = useState(0);
-  const [held, setHeld] = useState(false); // a pointer is on a panel: stop the rotation
+  const [held, setHeld] = useState(false);
+  const [scale, setScale] = useState(0);
+  const g = useWide() ? WIDE : NARROW;
 
-  // Title underline draws once the section is on screen.
   useEffect(() => {
     const el = sectionRef.current;
     if (!el) return;
-    const io = new IntersectionObserver(([e]) => setInView(Boolean(e?.isIntersecting)), { threshold: 0.15 });
+    const io = new IntersectionObserver(([e]) => setInView(Boolean(e?.isIntersecting)), { threshold: 0.1 });
     io.observe(el);
     return () => io.disconnect();
   }, []);
 
+  // Fit the fixed-size stage to the frame.
+  useEffect(() => {
+    const el = frameRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => e && setScale(e.contentRect.width / g.stageW));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [g.stageW]);
+
   // Like a real ad screen: rotate panels when nobody is pointing at one (wide screens).
   useEffect(() => {
-    if (!inView || held) return;
-    if (!window.matchMedia("(min-width: 640px)").matches) return;
+    if (!inView || held || !g.wide) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const id = setInterval(() => setLit((n) => (n + 1) % FEATURES.length), 2600);
     return () => clearInterval(id);
-  }, [inView, held]);
+  }, [inView, held, g.wide]);
 
-  // Phones (one column): the panel crossing the middle of the screen lights up.
+  // Phones: the panel crossing the middle of the viewport lights up.
   useEffect(() => {
-    const list = listRef.current;
-    if (!list || window.matchMedia("(min-width: 640px)").matches) return;
+    const frame = frameRef.current;
+    if (!frame || g.wide || !scale) return;
     const io = new IntersectionObserver(
       (entries) => {
         for (const e of entries) if (e.isIntersecting) setLit(Number((e.target as HTMLElement).dataset.i));
       },
       { rootMargin: "-45% 0px -45% 0px" },
     );
-    list.querySelectorAll("[data-i]").forEach((el) => io.observe(el));
+    frame.querySelectorAll("[data-i]").forEach((el) => io.observe(el));
     return () => io.disconnect();
-  }, []);
+  }, [g.wide, scale]);
 
   const enter = useCallback((i: number) => {
     setHeld(true);
@@ -367,7 +223,7 @@ export function Billboard() {
     <section
       ref={sectionRef}
       aria-labelledby="features-title"
-      className="relative isolate mt-6 overflow-hidden bg-[linear-gradient(180deg,#060a1a_0%,#0c1532_26%,#1b2552_52%,#3b3060_72%,#6a4058_88%,#8a5050_100%)] pt-16"
+      className="relative isolate mt-6 overflow-hidden pt-16 pb-20"
     >
       <div className="relative z-10 mx-auto w-full max-w-6xl px-5">
         <p className="text-safe flex items-center gap-2 text-xs font-bold tracking-widest uppercase">
@@ -385,282 +241,424 @@ export function Billboard() {
             Built for people new to the long tail.
           </span>
         </h2>
-        <p className="mt-4 max-w-xl text-white/75">
-          Live on the big screen, in the middle of the city.{" "}
+        <p className="text-muted-foreground mt-4 max-w-xl">
+          On the big screen, wrapped round a tower in the middle of the city.{" "}
           <span className="max-sm:hidden">Point at a panel to light it up.</span>
           <span className="sm:hidden">Scroll and each panel lights up.</span>
         </p>
+
+        {/* Screen readers get the features as a plain list; the tower is a picture of it. */}
+        <ul className="sr-only">
+          {FEATURES.map((f) => (
+            <li key={f.title}>
+              <h3>{f.title}</h3>
+              <p>{f.body}</p>
+            </li>
+          ))}
+        </ul>
       </div>
 
-      {/* The square: city behind, our tower in front, standing on the street */}
-      <div className="relative mt-6 pt-8 sm:pt-10">
-        <City />
-
-        <div className="relative z-10 mx-auto w-[94%] max-w-[980px]">
-          {/* light from the screen spilling onto the neighbours */}
+      <div className="relative z-10 mx-auto mt-10 w-full max-w-[1240px] px-3 sm:px-6">
+        <div
+          ref={frameRef}
+          aria-hidden
+          className="relative w-full overflow-hidden rounded-[28px] bg-[#7fa6d4] shadow-[0_40px_120px_-30px_rgba(0,0,0,0.9)] ring-1 ring-white/10"
+          style={{ aspectRatio: `${g.stageW} / ${g.stageH}` }}
+        >
+          <Sky />
           <div
-            aria-hidden
-            className="pointer-events-none absolute -inset-x-[18%] top-[12%] bottom-[8%] -z-10 bg-[radial-gradient(closest-side,color-mix(in_oklch,var(--honey)_26%,transparent),transparent)] blur-2xl"
-          />
-          <Crown />
-
-          {/* Tower body: one glass cylinder, screen wrapped around it */}
-          <div className="ts-glass relative overflow-hidden rounded-t-[40px] shadow-[0_40px_120px_-30px_rgba(0,0,0,0.9)] sm:rounded-t-[80px]">
-            {/* upper floors with a few offices still lit */}
-            <div aria-hidden className="relative h-[120px] overflow-hidden sm:h-[210px]">
-              {OFFICES.map((o, k) => (
-                <span
-                  key={k}
-                  className="absolute"
-                  style={{
-                    left: o.c * 44 + 2,
-                    top: o.r * 30 + 3,
-                    width: 42,
-                    height: 27,
-                    background: o.warm
-                      ? "linear-gradient(180deg,rgba(255,214,150,0.38),rgba(255,190,110,0.22))"
-                      : "linear-gradient(180deg,rgba(200,230,255,0.2),rgba(160,200,255,0.1))",
-                  }}
-                />
-              ))}
-            </div>
-
-            {/* The screen */}
-            <div className="relative rounded-[50%/14px] bg-[#04050a] px-2 pt-3 pb-3 shadow-[0_0_0_3px_#0a0c14,0_0_80px_-4px_color-mix(in_oklch,var(--honey)_50%,transparent)] sm:rounded-[50%/26px] sm:px-5 sm:pt-6 sm:pb-6">
-              <div
-                aria-hidden
-                className="pointer-events-none absolute inset-0 z-20 overflow-hidden rounded-[inherit]"
-              >
-                <div className="ts-led absolute inset-0" />
-                <div className="ts-sweep absolute inset-x-0 top-0 h-1/4 bg-gradient-to-b from-transparent via-white/[0.035] to-transparent" />
-              </div>
-              <div className="mb-2 flex items-center justify-between px-2 font-mono text-[10px] tracking-widest text-white/60 uppercase sm:mb-3 sm:px-4 sm:text-[11px]">
-                <span className="flex items-center gap-1.5">
-                  <span className="bg-safe size-1.5 animate-pulse rounded-full" aria-hidden /> Tailswipe · Now
-                  showing
-                </span>
-                <span aria-hidden>
-                  {String(lit + 1).padStart(2, "0")} / {String(FEATURES.length).padStart(2, "0")}
-                </span>
-              </div>
-              <ul
-                ref={listRef}
-                className="grid gap-2 [perspective:1400px] sm:grid-cols-2 sm:gap-3 lg:grid-cols-3"
-              >
-                {FEATURES.map((f, i) => (
-                  <Panel key={f.title} f={f} i={i} lit={lit === i} onEnter={enter} onLeave={leave} />
-                ))}
-              </ul>
-            </div>
-
-            {/* a floor of glass between the screen and the marquee */}
-            <div aria-hidden className="h-6 sm:h-10" />
-
-            <Marquee />
-            <Lobby />
-
-            {/* the cylinder turning away from the light */}
-            <div aria-hidden className="ts-cylinder pointer-events-none absolute inset-0 z-30" />
+            className="absolute top-0 left-0 origin-top-left transition-opacity duration-500"
+            style={{
+              width: g.stageW,
+              height: g.stageH,
+              transform: `scale(${scale || 0.0001})`,
+              opacity: scale ? 1 : 0,
+            }}
+          >
+            <Scene g={g} lit={lit} onEnter={enter} onLeave={leave} />
           </div>
+          {/* lens: haze up top, street shadow below, soft vignette */}
+          <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(230,240,250,0.16),transparent_22%,transparent_70%,rgba(5,8,14,0.45))]" />
+          <div className="pointer-events-none absolute inset-0 shadow-[inset_0_0_140px_rgba(0,0,0,0.35)]" />
         </div>
       </div>
-
-      <Street />
     </section>
   );
 }
 
-function Crown() {
+function Sky() {
   return (
-    <div aria-hidden className="relative mx-auto flex flex-col items-center">
-      <span className="ts-beacon bg-danger relative z-10 size-2.5 rounded-full shadow-[0_0_16px_4px_var(--danger)]" />
-      <div className="h-16 w-1 bg-[linear-gradient(180deg,#3a4466,#1b2238)] sm:h-24" />
-      <div className="ts-glass h-8 w-[18%] rounded-t-[14px] sm:h-10" />
-      <div className="ts-glass relative grid h-12 w-[44%] min-w-[150px] place-items-center rounded-t-[28px] sm:h-16 sm:rounded-t-[44px]">
-        <div className="flex items-center gap-2 rounded-md bg-[#05060b]/90 px-3 py-1 shadow-[0_0_24px_-2px_color-mix(in_oklch,var(--honey)_55%,transparent)] sm:px-4 sm:py-1.5">
-          <CometMark className="h-4 w-auto sm:h-5" />
-          <span className="text-honey text-[11px] font-black tracking-[0.25em] sm:text-sm">TAILSWIPE</span>
-        </div>
-      </div>
-      {/* the shaft rising above the screen */}
-      <div className="ts-glass relative h-[150px] w-[76%] overflow-hidden rounded-t-[22px] sm:h-[240px] sm:rounded-t-[40px]">
-        {OFFICES.slice(0, 12).map((o, k) => (
-          <span
-            key={k}
-            className="absolute"
-            style={{
-              left: ((o.c * 7) % 18) * 44 + 2,
-              top: ((o.r * 3) % 8) * 30 + 3,
-              width: 42,
-              height: 27,
-              background: o.warm ? "rgba(255,205,140,0.3)" : "rgba(190,220,255,0.14)",
-            }}
-          />
-        ))}
-        <div className="ts-cylinder absolute inset-0" />
-      </div>
-    </div>
-  );
-}
-
-function Marquee() {
-  return (
-    <div className="ts-led relative z-10 border-y-[3px] border-[#0a0c14] bg-[#03040a] shadow-[0_0_50px_-8px_color-mix(in_oklch,var(--honey)_35%,transparent)]">
-      <div className="flex flex-col items-center gap-1.5 py-3 sm:flex-row sm:gap-8 sm:px-12 sm:py-4">
-        <div className="flex shrink-0 items-center gap-2.5 sm:gap-3">
-          <CometMark className="h-7 w-auto sm:h-10" />
-          <span className="text-2xl font-black tracking-tight text-white sm:text-4xl">Tailswipe</span>
-        </div>
-        <div
-          aria-hidden
-          className="w-full overflow-hidden [mask-image:linear-gradient(90deg,transparent,#000_8%,#000_92%,transparent)]"
-        >
-          <div className="ts-crawl flex w-max gap-8 font-mono text-[11px] font-bold tracking-widest whitespace-nowrap uppercase sm:text-sm">
-            {[...CRAWL, ...CRAWL].map((t, k) => (
-              <span key={k} className={k % 2 ? "text-honey" : "text-white/80"}>
-                {t} <span className="text-white/30">◆</span>
-              </span>
-            ))}
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function Lobby() {
-  return (
-    <div aria-hidden className="relative h-24 bg-[#0a0c15] sm:h-32">
-      {/* canopy */}
-      <div className="absolute inset-x-[5%] top-2 z-10 h-2.5 rounded-sm bg-[#1d2130] shadow-[0_6px_14px_rgba(0,0,0,0.6)]" />
-      {/* storefront glass, warm inside */}
-      <div className="absolute inset-x-[4%] top-6 bottom-0 bg-[repeating-linear-gradient(90deg,#0a0c15_0_3px,transparent_3px_64px),radial-gradient(60%_90%_at_50%_100%,rgba(255,206,130,0.55),rgba(255,170,90,0.18)_60%,rgba(40,30,30,0.4))]" />
-      {/* doors */}
-      <div className="absolute bottom-0 left-1/2 h-[62%] w-24 -translate-x-1/2 border-x-[3px] border-t-[3px] border-[#151826] bg-[linear-gradient(90deg,rgba(255,220,160,0.25),rgba(255,230,190,0.5)_50%,rgba(255,220,160,0.25))] sm:w-32">
-        <div className="absolute inset-y-0 left-1/2 w-[3px] -translate-x-1/2 bg-[#151826]" />
-      </div>
-      {/* screen light washing the lobby */}
-      <div className="absolute inset-x-0 top-0 h-6 bg-gradient-to-b from-[color-mix(in_oklch,var(--honey)_14%,transparent)] to-transparent" />
-    </div>
-  );
-}
-
-const TRAFFIC = [
-  { lane: "top-[30%]", dur: "4.2s", delay: "0s", head: true },
-  { lane: "top-[30%]", dur: "5.6s", delay: "-2.1s", head: true },
-  { lane: "top-[62%]", dur: "4.8s", delay: "-1s", head: false },
-  { lane: "top-[62%]", dur: "6.4s", delay: "-3.7s", head: false },
-];
-
-function Street() {
-  return (
-    <div aria-hidden className="relative z-10">
-      {/* sidewalk */}
-      <div className="h-4 border-t border-white/10 bg-[linear-gradient(180deg,#2a2c38,#1a1c25)] sm:h-6" />
-      {/* road with the screen's reflection and passing light trails */}
-      <div className="relative h-16 overflow-hidden bg-[linear-gradient(180deg,#101119,#07070b)] sm:h-24">
-        <div className="absolute top-0 left-1/2 h-full w-[70%] -translate-x-1/2 bg-[radial-gradient(50%_70%_at_50%_0%,color-mix(in_oklch,var(--honey)_22%,transparent),transparent)] blur-md" />
-        <div className="absolute inset-x-0 top-1/2 h-0.5 bg-[repeating-linear-gradient(90deg,rgba(255,255,255,0.22)_0_28px,transparent_28px_64px)]" />
-        {TRAFFIC.map((t, k) => (
-          <div key={k} className={cn("absolute inset-x-0", t.lane)}>
-            <div
-              className="ts-traffic h-[3px] w-[22%] rounded-full blur-[1px]"
-              style={{
-                ["--ts-tr" as string]: t.dur,
-                animationDelay: t.delay,
-                animationDirection: t.head ? "normal" : "reverse",
-                background: t.head
-                  ? "linear-gradient(90deg,transparent,rgba(255,244,220,0.9))"
-                  : "linear-gradient(90deg,rgba(255,70,60,0.9),transparent)",
-              }}
-            />
-          </div>
-        ))}
-      </div>
+    <div className="absolute inset-0 bg-[linear-gradient(180deg,#2f6db5_0%,#5c93d0_30%,#8fb6e0_62%,#b4cfea_100%)]">
+      <div className="absolute top-[4%] left-[58%] h-[9%] w-[34%] rounded-full bg-white/50 blur-2xl" />
+      <div className="absolute top-[10%] left-[70%] h-[6%] w-[22%] rounded-full bg-white/60 blur-xl" />
+      <div className="absolute top-[2%] left-[8%] h-[7%] w-[26%] rounded-full bg-white/30 blur-2xl" />
     </div>
   );
 }
 
 /* ------------------------------------------------------------------ */
-/* A billboard panel: 3D tilt + cursor spotlight + a live mini demo     */
+/* The 3D scene                                                         */
+/* ------------------------------------------------------------------ */
+
+function Scene({
+  g,
+  lit,
+  onEnter,
+  onLeave,
+}: {
+  g: Geo;
+  lit: number;
+  onEnter: (i: number) => void;
+  onLeave: () => void;
+}) {
+  const w = stripW(g);
+  const bottom = g.stageH - g.street; // ground line
+  const groundTop = bottom - g.Hg;
+  const bandTop = groundTop - g.Hb;
+  const screenTop = bandTop - g.gap - g.Hs;
+  const glassTop = -900;
+
+  const facets = (from: number, to: number) => {
+    const out: number[] = [];
+    for (let d = from + g.step / 2; d < to; d += g.step) out.push(+d.toFixed(3));
+    return out;
+  };
+  const ring = facets(-90, 90);
+  const screen = facets(-g.span / 2, g.span / 2);
+  const contentW = screen.length * w;
+  const middle = Math.floor(screen.length / 2);
+
+  const place = (deg: number, top: number, height: number, out = 0): React.CSSProperties => ({
+    position: "absolute",
+    left: -w / 2 - 0.5,
+    top,
+    width: w + 1,
+    height,
+    transform: `rotateY(${deg}deg) translateZ(${g.R + out}px)`,
+    backfaceVisibility: "hidden",
+  });
+
+  return (
+    <div className="absolute inset-0" style={{ perspective: g.persp, perspectiveOrigin: `50% ${bottom}px` }}>
+      <div
+        className="absolute inset-0 [transform-style:preserve-3d]"
+        style={{ transform: `rotateX(${g.tilt}deg)`, transformOrigin: `50% ${bottom}px` }}
+      >
+        {g.wide && <Neighbours g={g} bottom={bottom} />}
+
+        {/* The tower */}
+        <div
+          className="absolute top-0 [transform-style:preserve-3d]"
+          style={{ left: g.stageW / 2, transform: `translateZ(${-g.R}px)` }}
+        >
+          {/* glass curtain wall */}
+          {ring.map((deg, k) => (
+            <div
+              key={`g${deg}`}
+              style={{
+                ...place(deg, glassTop, groundTop - glassTop),
+                background: glassBg(deg, k, w),
+                borderLeft: "1px solid rgba(14,24,40,0.5)",
+              }}
+            />
+          ))}
+
+          {/* ground floor: lit lobby behind glass */}
+          {ring.map((deg) => (
+            <div
+              key={`l${deg}`}
+              style={{
+                ...place(deg, groundTop, g.Hg, 1),
+                background: [
+                  `linear-gradient(rgba(0,0,0,${shadeFor(deg, 0.55)}),rgba(0,0,0,${shadeFor(deg, 0.55)}))`,
+                  "linear-gradient(180deg,#151a25 0 16px,#0d1018 16px 22px,transparent 22px)",
+                  "radial-gradient(120% 70% at 50% 100%,rgba(255,214,150,0.85),rgba(255,170,90,0.35) 55%,rgba(40,30,30,0.6))",
+                ].join(","),
+                borderLeft: "2px solid #0c0f17",
+              }}
+            />
+          ))}
+
+          {/* The wrap-around screen: each strip shows its slice of one shared layout */}
+          {screen.map((deg, k) => (
+            <div
+              key={`s${deg}`}
+              className="overflow-hidden"
+              style={{ ...place(deg, screenTop, g.Hs, 3), background: "#050c22" }}
+            >
+              <div className="absolute top-0" style={{ left: -k * w, width: contentW, height: g.Hs }}>
+                <ScreenContent
+                  g={g}
+                  lit={lit}
+                  onEnter={onEnter}
+                  onLeave={onLeave}
+                  observe={!g.wide && k === middle}
+                />
+              </div>
+              {/* LEDs dim as the surface turns away from the street */}
+              <div
+                className="ts-led pointer-events-none absolute inset-0"
+                style={{
+                  backgroundColor: `rgba(0,0,0,${(Math.pow(1 - Math.cos(rad(deg)), 0.9) * 0.75).toFixed(3)})`,
+                }}
+              />
+            </div>
+          ))}
+
+          {/* screen bezels */}
+          {screen.map((deg) => (
+            <div key={`bt${deg}`} style={{ ...place(deg, screenTop - 10, 10, 3), background: "#0b0f19" }} />
+          ))}
+          {screen.map((deg) => (
+            <div key={`bb${deg}`} style={{ ...place(deg, screenTop + g.Hs, 10, 3), background: "#0b0f19" }} />
+          ))}
+
+          {/* Brand band, where the exchange's name sits on the real thing */}
+          {screen.map((deg, k) => (
+            <div
+              key={`b${deg}`}
+              className="overflow-hidden"
+              style={{ ...place(deg, bandTop, g.Hb, 3), background: "#03050c" }}
+            >
+              <div className="absolute top-0" style={{ left: -k * w, width: contentW, height: g.Hb }}>
+                <BrandBand g={g} />
+              </div>
+              <div
+                className="ts-led pointer-events-none absolute inset-0"
+                style={{
+                  backgroundColor: `rgba(0,0,0,${(Math.pow(1 - Math.cos(rad(deg)), 0.9) * 0.75).toFixed(3)})`,
+                }}
+              />
+            </div>
+          ))}
+        </div>
+
+        {/* sidewalk */}
+        <div
+          className="absolute inset-x-[-20%] bg-[linear-gradient(180deg,#5b5f68,#33363e)]"
+          style={{ top: bottom, height: g.street + 40 }}
+        />
+      </div>
+    </div>
+  );
+}
+
+/* Limestone on the left, a dark glass tower with its own screen on the right. */
+function Neighbours({ g, bottom }: { g: Geo; bottom: number }) {
+  const h = 3200;
+  const reach = g.R * 1.18;
+  return (
+    <>
+      <div
+        className="absolute"
+        style={{
+          width: 1600,
+          height: h * 0.62,
+          top: bottom - h * 0.62,
+          left: g.stageW / 2 - reach - 1600,
+          transformOrigin: "right center",
+          transform: `translateZ(${-g.R * 0.9}px) rotateY(68deg)`,
+          background: [
+            "linear-gradient(90deg,rgba(0,0,0,0.5),rgba(0,0,0,0.15))",
+            "linear-gradient(90deg,#b5a891 0 26px,transparent 26px) 0 0 / 72px 58px",
+            "linear-gradient(180deg,#b5a891 0 20px,transparent 20px) 0 0 / 72px 58px",
+            "linear-gradient(180deg,#3b4658,#1e2633)",
+          ].join(","),
+        }}
+      />
+      <div
+        className="absolute"
+        style={{
+          width: 1600,
+          height: h,
+          top: bottom - h,
+          left: g.stageW / 2 + reach,
+          transformOrigin: "left center",
+          transform: `translateZ(${-g.R * 0.9}px) rotateY(-66deg)`,
+          background: [
+            "linear-gradient(90deg,rgba(0,0,0,0.05),rgba(0,0,0,0.45))",
+            "repeating-linear-gradient(180deg,#1b2635 0 12px,transparent 12px 44px)",
+            "repeating-linear-gradient(90deg,rgba(12,18,28,0.7) 0 3px,transparent 3px 64px)",
+            "linear-gradient(104deg,transparent 30%,rgba(255,255,255,0.35) 38%,transparent 46%)",
+            "linear-gradient(180deg,#9ab9d8,#5d7da0 45%,#2c3f58)",
+          ].join(","),
+        }}
+      >
+        {/* portrait ad screen lower down, like the one beside the real tower */}
+        <div
+          className="absolute overflow-hidden rounded-sm bg-[#06091a] ring-8 ring-[#0b0e16]"
+          style={{ left: 140, top: h - 900, width: 460, height: 720 }}
+        >
+          <div className="absolute inset-0 bg-[radial-gradient(80%_60%_at_50%_30%,rgba(255,196,60,0.35),transparent_70%)]" />
+          <div className="absolute inset-x-10 top-12 rounded-[34px] bg-[#0f1530] p-8 ring-2 ring-white/10">
+            <div className="flex items-center justify-between">
+              <div className="size-20 rounded-full bg-[linear-gradient(135deg,#9945ff,#14f195)]" />
+              <div className="grid size-24 place-items-center rounded-full ring-[10px] ring-[#7bdc5a]">
+                <span className="text-4xl font-black text-white">84</span>
+              </div>
+            </div>
+            <p className="mt-8 text-5xl font-black text-white">$QI</p>
+            <p className="mt-3 text-3xl font-bold text-[#7bdc5a]">+21.2% · Safer</p>
+            <div className="mt-8 h-24 rounded-xl bg-[linear-gradient(180deg,rgba(123,220,90,0.35),transparent)]" />
+          </div>
+          <p className="absolute inset-x-0 bottom-14 text-center text-5xl font-black text-[#ffd23f]">
+            Swipe right
+          </p>
+          <div className="ts-led absolute inset-0" />
+        </div>
+      </div>
+    </>
+  );
+}
+
+function BrandBand({ g }: { g: Geo }) {
+  return (
+    <div className="ts-led flex h-full items-center justify-center gap-14 bg-[linear-gradient(180deg,#05070f,#0a0d1a)] whitespace-nowrap">
+      <span
+        className={cn(
+          "font-mono font-bold tracking-[0.2em] text-white/70 uppercase",
+          g.wide ? "text-[15px]" : "hidden",
+        )}
+      >
+        Live Solana pools
+      </span>
+      <span className={cn("flex items-center", g.wide ? "gap-5" : "mx-auto gap-3")}>
+        <CometMark className={g.wide ? "h-16 w-auto" : "h-11 w-auto"} />
+        <span className={cn("font-black tracking-tight text-white", g.wide ? "text-[64px]" : "text-[40px]")}>
+          Tailswipe
+        </span>
+      </span>
+      <span
+        className={cn(
+          "text-honey font-mono font-bold tracking-[0.2em] uppercase",
+          g.wide ? "text-[15px]" : "hidden",
+        )}
+      >
+        Data by CoinGecko API
+      </span>
+    </div>
+  );
+}
+
+function ScreenContent({
+  g,
+  lit,
+  onEnter,
+  onLeave,
+  observe,
+}: {
+  g: Geo;
+  lit: number;
+  onEnter: (i: number) => void;
+  onLeave: () => void;
+  observe: boolean;
+}) {
+  return (
+    <div
+      className={cn(
+        "relative flex h-full flex-col bg-[radial-gradient(90%_60%_at_50%_0%,#13286b,transparent_70%),linear-gradient(180deg,#0a1a4f,#050c22)]",
+        g.wide ? "px-[7%] pt-7 pb-8" : "px-[9%] pt-6 pb-6",
+      )}
+    >
+      <div
+        className={cn(
+          "flex items-center justify-between font-mono font-bold tracking-[0.25em] text-white/70 uppercase",
+          g.wide ? "mb-6 text-base" : "mb-4 text-xs",
+        )}
+      >
+        <span className="flex items-center gap-2">
+          <span className="bg-safe size-2.5 animate-pulse rounded-full" /> Now showing
+        </span>
+        <span className="text-white/90">
+          {String(lit + 1).padStart(2, "0")} / {String(FEATURES.length).padStart(2, "0")}
+        </span>
+      </div>
+      <ul
+        className={cn(
+          "grid flex-1",
+          g.wide ? "min-h-0 grid-cols-3 grid-rows-2 gap-5" : "min-h-0 grid-rows-6 gap-3.5",
+        )}
+      >
+        {FEATURES.map((f, i) => (
+          <Panel
+            key={f.title}
+            f={f}
+            i={i}
+            lit={lit === i}
+            big={g.wide}
+            observe={observe}
+            onEnter={onEnter}
+            onLeave={onLeave}
+          />
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* A screen panel: lights up, glows and plays its mini demo on hover     */
 /* ------------------------------------------------------------------ */
 
 function Panel({
   f,
   i,
   lit,
+  big,
+  observe,
   onEnter,
   onLeave,
 }: {
   f: (typeof FEATURES)[number];
   i: number;
   lit: boolean;
+  big: boolean;
+  observe: boolean;
   onEnter: (i: number) => void;
   onLeave: () => void;
 }) {
-  const ref = useRef<HTMLLIElement>(null);
-
-  const move = (e: React.PointerEvent) => {
-    const el = ref.current;
-    if (!el) return;
-    const r = el.getBoundingClientRect();
-    const x = (e.clientX - r.left) / r.width;
-    const y = (e.clientY - r.top) / r.height;
-    el.style.setProperty("--mx", `${(x * 100).toFixed(1)}%`);
-    el.style.setProperty("--my", `${(y * 100).toFixed(1)}%`);
-    if (e.pointerType === "mouse" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      el.style.setProperty("--rx", `${((0.5 - y) * 10).toFixed(2)}deg`);
-      el.style.setProperty("--ry", `${((x - 0.5) * 12).toFixed(2)}deg`);
-    }
-  };
-  const reset = () => {
-    const el = ref.current;
-    el?.style.setProperty("--rx", "0deg");
-    el?.style.setProperty("--ry", "0deg");
-    onLeave();
-  };
-
   return (
     <li
-      ref={ref}
-      data-i={i}
-      data-lit={lit}
+      data-i={observe ? i : undefined}
       onPointerEnter={() => onEnter(i)}
       onPointerDown={() => onEnter(i)}
-      onPointerMove={move}
-      onPointerLeave={reset}
+      onPointerLeave={onLeave}
       className={cn(
-        "group/panel relative isolate overflow-hidden rounded-2xl p-5 ring-1 transition-[transform,background-color,box-shadow] duration-300 ease-out sm:p-6",
-        "[transform:rotateX(var(--rx,0deg))_rotateY(var(--ry,0deg))_translateZ(0)]",
+        "relative isolate overflow-hidden rounded-[22px] ring-2 transition-[transform,background-color,box-shadow] duration-300 ease-out",
+        big ? "p-8" : "p-6",
         lit
-          ? "ring-honey/60 z-10 [transform:rotateX(var(--rx,0deg))_rotateY(var(--ry,0deg))_translateZ(28px)_scale(1.02)] bg-[#141522] shadow-[0_18px_50px_-12px_color-mix(in_oklch,var(--honey)_45%,transparent)]"
-          : "bg-[#0c0d15] ring-white/[0.07]",
+          ? "ring-honey/80 z-10 scale-[1.03] bg-[#16245a] shadow-[0_0_60px_-6px_var(--honey)]"
+          : "bg-[#0a1640]/90 ring-white/10",
       )}
     >
-      {/* cursor spotlight */}
       <div
-        aria-hidden
         className={cn(
-          "pointer-events-none absolute inset-0 -z-10 transition-opacity duration-300",
-          "bg-[radial-gradient(420px_circle_at_var(--mx,50%)_var(--my,0%),color-mix(in_oklch,var(--honey)_20%,transparent),transparent_60%)]",
+          "pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(90%_80%_at_20%_0%,color-mix(in_oklch,var(--honey)_28%,transparent),transparent_65%)] transition-opacity duration-300",
           lit ? "opacity-100" : "opacity-0",
         )}
       />
       <div className="flex items-start justify-between gap-3">
         <span
           className={cn(
-            "grid size-12 place-items-center rounded-2xl transition-all duration-300",
+            "grid place-items-center rounded-2xl transition-all duration-300",
+            big ? "size-16" : "size-12",
             lit
               ? "bg-honey text-honey-foreground scale-110 shadow-[0_0_28px_-2px_var(--honey)]"
-              : "bg-honey/10 text-honey",
+              : "bg-honey/15 text-honey",
           )}
         >
-          <f.Icon className="size-6" aria-hidden />
+          <f.Icon className={big ? "size-8" : "size-6"} />
         </span>
         <Demo id={f.demo} lit={lit} />
       </div>
-      <h3 className="mt-4 text-lg font-bold text-white sm:text-xl">{f.title}</h3>
-      <p className="mt-1.5 text-[15px] leading-relaxed text-white/75">{f.body}</p>
+      <h3
+        className={cn("font-black text-white", big ? "mt-5 text-[28px] leading-tight" : "mt-4 text-[22px]")}
+      >
+        {f.title}
+      </h3>
+      <p className={cn("leading-relaxed text-white/80", big ? "mt-2 text-[19px]" : "mt-1.5 text-[16px]")}>
+        {f.body}
+      </p>
     </li>
   );
 }

@@ -368,103 +368,6 @@
     100% 0.42em,
     100% 0.12em;
 }
-@keyframes ts-twinkle {
-  0%,
-  100% {
-    opacity: 0.15;
-  }
-  45% {
-    opacity: 0.9;
-  }
-  55% {
-    opacity: 0.85;
-  }
-}
-.ts-twinkle {
-  animation: ts-twinkle var(--ts-tw, 5s) ease-in-out infinite;
-}
-@keyframes ts-beacon {
-  0%,
-  70%,
-  100% {
-    opacity: 0.15;
-    transform: scale(0.8);
-  }
-  80% {
-    opacity: 1;
-    transform: scale(1.25);
-  }
-}
-.ts-beacon {
-  animation: ts-beacon 2.2s ease-out infinite;
-}
-@keyframes ts-flicker {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  41% {
-    opacity: 1;
-  }
-  42% {
-    opacity: 0.86;
-  }
-  43% {
-    opacity: 1;
-  }
-  77% {
-    opacity: 0.94;
-  }
-  78% {
-    opacity: 1;
-  }
-}
-.ts-flicker {
-  animation: ts-flicker 6s linear infinite;
-}
-@keyframes ts-sweep {
-  from {
-    transform: translateY(-120%);
-  }
-  to {
-    transform: translateY(420%);
-  }
-}
-.ts-sweep {
-  animation: ts-sweep 5.5s ease-in-out infinite;
-}
-@keyframes ts-cycle6 {
-  0%,
-  13% {
-    transform: translateY(0);
-  }
-  16.6%,
-  30% {
-    transform: translateY(-1.2em);
-  }
-  33.3%,
-  46% {
-    transform: translateY(-2.4em);
-  }
-  50%,
-  63% {
-    transform: translateY(-3.6em);
-  }
-  66.6%,
-  80% {
-    transform: translateY(-4.8em);
-  }
-  83.3%,
-  96% {
-    transform: translateY(-6em);
-  }
-  100% {
-    transform: translateY(-7.2em);
-  }
-}
-.ts-cycle6 {
-  animation: ts-cycle6 7s cubic-bezier(0.7, 0, 0.3, 1) infinite;
-}
 /* Six items share one 7s loop: each fades in, holds, fades out in turn. */
 @keyframes ts-slot6 {
   0% {
@@ -486,83 +389,15 @@
   opacity: 0;
   animation: ts-slot6 7s ease-in-out infinite both;
 }
-/* Glass curtain wall at blue hour: mullions, floor slabs, sky reflection, a sheen. */
-.ts-glass {
-  background:
-    linear-gradient(104deg, transparent 22%, rgba(190, 215, 255, 0.1) 30%, transparent 38%, transparent 62%, rgba(190, 215, 255, 0.06) 68%, transparent 74%),
-    repeating-linear-gradient(90deg, rgba(6, 9, 18, 0.75) 0 1.5px, transparent 1.5px 44px),
-    repeating-linear-gradient(180deg, rgba(6, 9, 18, 0.9) 0 5px, rgba(255, 255, 255, 0.025) 5px 6px, transparent 6px 30px),
-    linear-gradient(180deg, #2b4677 0%, #1c3058 30%, #132242 62%, #0c152b 100%);
-}
 /* LED pixel pitch over a screen. */
 .ts-led {
   background-image: radial-gradient(rgba(255, 255, 255, 0.06) 0.9px, transparent 1.3px);
   background-size: 4px 4px;
 }
-/* A cylinder catching light: dark at the turn, a soft highlight off-centre. */
-.ts-cylinder {
-  background: linear-gradient(
-    90deg,
-    rgba(0, 0, 0, 0.55) 0%,
-    rgba(0, 0, 0, 0.18) 7%,
-    transparent 16%,
-    rgba(255, 255, 255, 0.035) 34%,
-    transparent 48%,
-    transparent 84%,
-    rgba(0, 0, 0, 0.18) 93%,
-    rgba(0, 0, 0, 0.55) 100%
-  );
-}
-@keyframes ts-crawl {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(-50%);
-  }
-}
-.ts-crawl {
-  animation: ts-crawl 26s linear infinite;
-}
-@keyframes ts-traffic {
-  from {
-    transform: translateX(-30%);
-  }
-  to {
-    transform: translateX(130%);
-  }
-}
-.ts-traffic {
-  animation: ts-traffic var(--ts-tr, 5s) linear infinite;
-}
-@keyframes ts-ad {
-  0%,
-  30% {
-    opacity: 1;
-  }
-  36%,
-  94% {
-    opacity: 0;
-  }
-  100% {
-    opacity: 1;
-  }
-}
-.ts-ad {
-  animation: ts-ad 9s ease-in-out infinite;
-}
 @media (prefers-reduced-motion: reduce) {
   .ts-underline {
     transition: none;
   }
-  .ts-crawl,
-  .ts-traffic,
-  .ts-ad,
-  .ts-twinkle,
-  .ts-beacon,
-  .ts-flicker,
-  .ts-sweep,
-  .ts-cycle6,
   .ts-slot6 {
     animation: none;
   }

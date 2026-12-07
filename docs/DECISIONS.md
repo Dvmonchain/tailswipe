@@ -472,3 +472,18 @@ without Anthropic.
   - No people.
   - All drawn in code (CSS and SVG, no photos or third-party logos).
   - Panel hover, tilt, spotlight and demos are unchanged.
+- **Billboard v3 (real 3D tower):** the drawn tower read as flat.
+  - Downloading a stock photo was blocked here.
+  - Instead the tower is a real CSS 3D scene: a street-level camera looking
+    up, a cylinder made of facets, and a wrap-around LED screen.
+    - Each 5° strip shows its slice of one shared panel layout, so the screen
+      truly curves.
+    - Hover and touch still work, because every copy of a panel reports the
+      same index.
+    - All copies are `aria-hidden`; screen readers get an `sr-only` list of
+      the six features.
+  - Glass facets reflect the sky and a wrapped skyline and are lit by a sun
+    from the left; the screen dims as it turns away.
+  - Our brand band takes the place of the exchange's band; there is a
+    limestone neighbour and a glass neighbour with a portrait ad screen.
+  - Phones get a taller, narrower tower without the neighbours.

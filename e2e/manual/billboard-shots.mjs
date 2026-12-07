@@ -9,18 +9,14 @@ for (const [name, vw, vh, mobile] of [["d", 1440, 900, false], ["m", 375, 812, t
   const sec = p.locator("section[aria-labelledby='features-title']");
   await sec.evaluate((el) => el.scrollIntoView({ block: "start", behavior: "instant" }));
   await p.waitForTimeout(2200);
-  await p.screenshot({ path: `${prefix}-${name}-top.png` });
+  await sec.screenshot({ path: `${prefix}-${name}-full.png` });
   if (!mobile) {
-    const panel = sec.locator("li[data-i='3']");
-    const box = await panel.boundingBox();
-    await p.mouse.move(box.x + box.width * 0.8, box.y + box.height * 0.3, { steps: 8 });
+    // hover the bottom-left panel (find a visible copy under the pointer)
+    const frame = sec.locator("div[aria-hidden][style*='aspect-ratio']");
+    const box = await frame.boundingBox();
+    await p.mouse.move(box.x + box.width * 0.36, box.y + box.height * 0.6, { steps: 8 });
     await p.waitForTimeout(1600);
-    await sec.screenshot({ path: `${prefix}-${name}-hover.png` });
-  } else {
-    await p.evaluate(() => window.scrollBy(0, 700));
-    await p.waitForTimeout(1500);
-    await p.screenshot({ path: `${prefix}-m-mid.png` });
-    await sec.screenshot({ path: `${prefix}-m-full.png` });
+    await frame.screenshot({ path: `${prefix}-${name}-hover.png` });
   }
   await p.close();
 }

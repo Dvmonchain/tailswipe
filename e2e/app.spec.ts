@@ -67,7 +67,10 @@ test.describe("swipe deck", () => {
     await page.keyboard.press("ArrowLeft");
     await expect(topCard(page)).toHaveText(second.name);
     await page.keyboard.press("ArrowUp");
-    await expect(page.getByRole("dialog", { name: "Token details" })).toBeVisible();
+    const details = page.getByRole("dialog", { name: "Token details" });
+    await expect(details).toBeVisible();
+    await expect(details.getByRole("region", { name: "Share this card" })).toBeVisible();
+    await expect(details.getByRole("button", { name: "Copy Blink link" })).toBeVisible();
   });
 
   test("skip button advances the deck", async ({ page }) => {

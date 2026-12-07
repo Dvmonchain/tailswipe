@@ -32,7 +32,7 @@ const FEATURES: { Icon: typeof ShieldCheck; title: string; body: string; demo: D
   {
     Icon: Link2,
     title: "Every card is a Blink",
-    body: "Share any token as a Solana Action. On Blink-ready feeds, friends buy $1, $5 or $10 right from the post.",
+    body: "Swipe up, tap Share: friends get a Blink link and buy $1, $5 or $10 with their own wallet.",
     demo: "blink",
   },
   {

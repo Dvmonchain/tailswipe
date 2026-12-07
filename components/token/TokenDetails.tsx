@@ -4,6 +4,7 @@ import { AlertTriangle, Check, ExternalLink, Info, X } from "lucide-react";
 import Link from "next/link";
 import { CoinGeckoAttribution } from "@/components/CoinGeckoAttribution";
 import { SafetyBadge } from "@/components/safety/SafetyBadge";
+import { ShareCard } from "@/components/share/ShareCard";
 import { useLocalText, useMoney } from "@/lib/client/rates";
 import type { FeedCard } from "@/lib/feed/types";
 import { formatAgeHours, formatCountCompact } from "@/lib/format";
@@ -26,8 +27,8 @@ const CONFIDENCE_COPY = {
 
 function Row({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-baseline justify-between gap-4 border-b border-border/60 py-2 last:border-0">
-      <dt className="text-sm text-muted-foreground">{label}</dt>
+    <div className="border-border/60 flex items-baseline justify-between gap-4 border-b py-2 last:border-0">
+      <dt className="text-muted-foreground text-sm">{label}</dt>
       <dd className="text-right font-mono text-sm tabular-nums">{value}</dd>
     </div>
   );
@@ -45,10 +46,12 @@ export function TokenDetails({ card }: { card: FeedCard }) {
         <TokenAvatar src={card.imageUrl} symbol={card.symbol} size={40} />
         <div className="min-w-0 flex-1">
           <p className="truncate font-semibold">{card.name}</p>
-          <p className="truncate text-sm text-muted-foreground">${card.symbol}</p>
+          <p className="text-muted-foreground truncate text-sm">${card.symbol}</p>
         </div>
         <SafetyBadge level={card.safety.level} score={card.safety.score} size="sm" />
       </div>
+
+      <ShareCard card={card} />
 
       <section aria-labelledby="why-score">
         <h3 id="why-score" className="mb-2 text-sm font-semibold">
@@ -65,10 +68,11 @@ export function TokenDetails({ card }: { card: FeedCard }) {
             );
           })}
         </ul>
-        <p className="mt-2 text-xs text-muted-foreground">{CONFIDENCE_COPY[card.safety.confidence]}</p>
+        <p className="text-muted-foreground mt-2 text-xs">{CONFIDENCE_COPY[card.safety.confidence]}</p>
         {card.safety.flags.length > 0 && (
-          <p className="mt-2 rounded-lg bg-danger/10 p-2 text-xs text-danger">
-            Hard red flag{card.safety.flags.length > 1 ? "s" : ""}: {card.safety.flags.join(", ").toLowerCase().replaceAll("_", " ")}
+          <p className="bg-danger/10 text-danger mt-2 rounded-lg p-2 text-xs">
+            Hard red flag{card.safety.flags.length > 1 ? "s" : ""}:{" "}
+            {card.safety.flags.join(", ").toLowerCase().replaceAll("_", " ")}
           </p>
         )}
       </section>
@@ -85,7 +89,10 @@ export function TokenDetails({ card }: { card: FeedCard }) {
           <Row label="FDV" value={money(card.fdvUsd, { compact: true })} />
           <Row label="Pool age" value={card.ageHours === null ? "unknown" : formatAgeHours(card.ageHours)} />
           <Row label="Holders" value={card.holders === null ? "unknown" : formatCountCompact(card.holders)} />
-          <Row label="Top 10 hold" value={card.top10Pct === null ? "unknown" : `${card.top10Pct.toFixed(1)}%`} />
+          <Row
+            label="Top 10 hold"
+            value={card.top10Pct === null ? "unknown" : `${card.top10Pct.toFixed(1)}%`}
+          />
           <Row
             label="24h trades"
             value={
@@ -103,7 +110,7 @@ export function TokenDetails({ card }: { card: FeedCard }) {
           Addresses
         </h3>
         <a
-          className="flex items-center justify-between gap-2 text-muted-foreground hover:text-foreground"
+          className="text-muted-foreground hover:text-foreground flex items-center justify-between gap-2"
           href={`https://solscan.io/token/${card.mint}`}
           target="_blank"
           rel="noopener noreferrer"
@@ -114,7 +121,7 @@ export function TokenDetails({ card }: { card: FeedCard }) {
           </span>
         </a>
         <a
-          className="flex items-center justify-between gap-2 text-muted-foreground hover:text-foreground"
+          className="text-muted-foreground hover:text-foreground flex items-center justify-between gap-2"
           href={`https://www.geckoterminal.com/solana/pools/${card.poolAddress}`}
           target="_blank"
           rel="noopener noreferrer"
@@ -127,7 +134,10 @@ export function TokenDetails({ card }: { card: FeedCard }) {
       </section>
 
       <div className="flex items-center justify-between">
-        <Link href={`/token/${card.mint}?pool=${card.poolAddress}`} className="text-sm font-medium text-sol-teal hover:underline">
+        <Link
+          href={`/token/${card.mint}?pool=${card.poolAddress}`}
+          className="text-sol-teal text-sm font-medium hover:underline"
+        >
           Full breakdown & chart →
         </Link>
         <CoinGeckoAttribution />

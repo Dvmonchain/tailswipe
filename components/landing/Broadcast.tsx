@@ -107,8 +107,9 @@ const SEGMENTS: Segment[] = [
     scene: "blink",
     kicker: "Going viral",
     headline: "Every card is a Solana Blink",
-    body: "Share any token as a link. On a Blink-ready feed, friends can buy $1, $5 or $10 right from the post with their own wallet, with the same safety rules. Red tokens can't be shared as Blinks.",
-    anchor: "And that's the news! Share a card and your friends can buy straight from the post. Good night!",
+    body: "Swipe up on any card and tap Share. You get a Blink link: friends open it, connect their own wallet and buy $1, $5 or $10, with the same safety rules. In Blink-ready apps the buy buttons appear right inside the post. Red tokens can't be shared as Blinks.",
+    anchor:
+      "And that's the news! Swipe up, tap Share, and your friends get a Blink link to buy with their own wallet. Good night!",
     shield: { score: 88, tone: "safe", label: "Safer" },
     ticker: [
       ["Blinks: Solana Actions", "safe"],

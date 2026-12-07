@@ -47,8 +47,11 @@ Consumer Apps track.
   - Quick mode (green tokens only; the wallet still asks).
 - **My Snipes:** your Tailswipe buys with live value and P&L. **Check a
   wallet:** CoinGecko PnL plus a risk check of any wallet's holdings.
-- **Blinks:** share any token as a Solana Action, so people can buy from a post
-  on X with their own wallet. The same guardrails apply.
+- **Blinks:** swipe up on a card (or open a token page) and tap Share to get a
+  Blink link (a Solana Action). Friends open it, connect their own wallet and
+  buy $1, $5 or $10, with the same guardrails. Red tokens can't be shared as
+  Blinks. Buy buttons inside an X post need the app deployed and registered
+  with Dialect (see below).
 - **Landing page "news broadcast":** How it works is explained on the home
   page as a scroll-driven live show, with a Shield Score box and a green/yellow
   safety ticker. An animated WebGL ocean-sunset footer closes the page.

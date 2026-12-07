@@ -514,3 +514,15 @@ without Anthropic.
     picture, "Devemah", a badge and "TSN anchor". No @handle, so it can't
     collide with a real account.
   - Replaces Cosmo the comet.
+- **Share from a card (fixes an overclaim):** Devemah said "share a card and
+  friends can buy straight from the post", but sharing only existed on the
+  token page.
+  - Now "Share this card" sits in the details sheet (swipe up) and the
+    desktop side panel.
+  - Share opens the phone's share sheet or copies a Blink link (`dial.to` +
+    our Action URL). "Copy Blink link" copies it directly.
+  - Red tokens share a plain page link only, never a Blink.
+  - The token page uses the same helpers.
+  - The wording now says what is true today: friends open the link, connect
+    their own wallet and buy. Buttons inside an X post need deploy + Dialect
+    registration (README says so).

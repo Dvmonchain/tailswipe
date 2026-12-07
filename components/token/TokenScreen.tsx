@@ -5,13 +5,13 @@ import { AlertTriangle, ArrowLeft, Check, ExternalLink, Info, Link2, Share2, X, 
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { toast } from "sonner";
 import { ApiTag } from "@/components/api/ApiTag";
 import { AppShell } from "@/components/shell/AppShell";
 import { BuySheet } from "@/components/buy/BuySheet";
 import { PriceChart } from "@/components/chart/PriceChart";
 import { CoinGeckoAttribution } from "@/components/CoinGeckoAttribution";
 import { SafetyBadge } from "@/components/safety/SafetyBadge";
+import { copyBlink, shareToken } from "@/components/share/ShareCard";
 import { Button } from "@/components/ui/button";
 import { useAiSummaries } from "@/lib/client/aiSummaries";
 import { fetchJson } from "@/lib/client/api";
@@ -24,7 +24,6 @@ import { isSolanaAddress } from "@/lib/solana/address";
 import { solscanAccount } from "@/lib/swap/constants";
 import type { TokenDetail, TopHolder } from "@/lib/token/types";
 import { cn } from "@/lib/utils";
-import { blinkPath } from "@/lib/blinks/action";
 import { TokenAvatar } from "./TokenAvatar";
 
 const TONE: Record<ReasonTone, { Icon: typeof Check; className: string }> = {
@@ -142,40 +141,6 @@ function TokenBody({ detail }: { detail: TokenDetail }) {
   const [buyOpen, setBuyOpen] = useState(false);
   const [buyKey, setBuyKey] = useState(0);
 
-  const share = async () => {
-    const url = `${window.location.origin}/token/${c.mint}?pool=${c.poolAddress}`;
-    const data = {
-      title: `${c.symbol} on Tailswipe`,
-      text: `${c.symbol}: safety ${c.safety.score}/100 (${c.safety.level})`,
-      url,
-    };
-    track("share");
-    try {
-      if (navigator.share) await navigator.share(data);
-      else {
-        await navigator.clipboard.writeText(url);
-        toast("Link copied");
-      }
-    } catch {
-      // user dismissed the share sheet
-    }
-  };
-
-  /** A Blink: a link that shows this card with Buy buttons inside X and other blink clients (D31). */
-  const copyBlink = async () => {
-    const action = `${window.location.origin}${blinkPath(c.mint)}`;
-    const url = `https://dial.to/?action=solana-action:${encodeURIComponent(action)}`;
-    track("share");
-    try {
-      await navigator.clipboard.writeText(url);
-      toast("Blink link copied", {
-        description: "Post it on X: people can buy from the post, with their own wallet.",
-      });
-    } catch {
-      toast.error("Couldn't copy the link");
-    }
-  };
-
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-3">
@@ -202,14 +167,14 @@ function TokenBody({ detail }: { detail: TokenDetail }) {
           </p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" size="icon" onClick={() => void share()} aria-label="Share">
+          <Button variant="outline" size="icon" onClick={() => void shareToken(c)} aria-label="Share">
             <Share2 aria-hidden />
           </Button>
           {c.safety.level !== "red" && (
             <Button
               variant="outline"
               size="icon"
-              onClick={() => void copyBlink()}
+              onClick={() => void copyBlink(c)}
               aria-label="Copy Blink link"
             >
               <Link2 aria-hidden />

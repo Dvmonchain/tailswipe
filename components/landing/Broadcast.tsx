@@ -156,7 +156,7 @@ export function Broadcast() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <section id="how-it-works" aria-labelledby="how-it-works-title" className="mx-auto w-full max-w-6xl scroll-mt-4 px-5 py-14">
+      <section id="how-it-works" aria-labelledby="how-it-works-title" className="mx-auto w-full max-w-6xl scroll-mt-4 px-5 py-14 outline-none">
         <p className="mb-2 inline-flex items-center gap-2 rounded-full bg-danger/15 px-3 py-1 text-xs font-black tracking-widest text-danger uppercase ring-1 ring-danger/30">
           <span className="size-1.5 animate-pulse rounded-full bg-danger" aria-hidden /> On air
         </p>

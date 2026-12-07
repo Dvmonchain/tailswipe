@@ -2,7 +2,12 @@
 
 import { Code2, Coins, Flame, Link2, ShieldCheck, Sparkles, Star } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { CometMark } from "@/components/brand/CometMark";
+import { fetchJson } from "@/lib/client/api";
+import { useMoney } from "@/lib/client/rates";
+import { useSettings } from "@/lib/client/settings";
+import type { FeedResponse } from "@/lib/feed/types";
 import { cn } from "@/lib/utils";
 
 /* ------------------------------------------------------------------ */
@@ -173,6 +178,25 @@ export function Billboard() {
   const [held, setHeld] = useState(false);
   const [scale, setScale] = useState(0);
   const g = useWide() ? WIDE : NARROW;
+  const money = useMoney();
+  const { showRisky } = useSettings();
+  // Same query (and cache) as the site's ticker strip: no extra CoinGecko calls.
+  const { data } = useQuery({
+    queryKey: ["ticker", showRisky],
+    queryFn: () => fetchJson<FeedResponse>(`/api/feed?mode=trending&cursor=1&showRisky=${showRisky}`),
+    staleTime: 60_000,
+    refetchInterval: 60_000,
+  });
+  const ticker: TickerItem[] = (data?.cards ?? [])
+    .filter((c) => showRisky || c.safety.level !== "red")
+    .slice(0, 12)
+    .map((c) => ({
+      key: c.mint,
+      symbol: c.symbol,
+      price: money(c.priceUsd, { subscript: true }),
+      change: c.change24hPct,
+      level: c.safety.level,
+    }));
 
   useEffect(() => {
     const el = sectionRef.current;
@@ -275,7 +299,7 @@ export function Billboard() {
               opacity: scale ? 1 : 0,
             }}
           >
-            <Scene g={g} lit={lit} onEnter={enter} onLeave={leave} />
+            <Scene g={g} lit={lit} ticker={ticker} onEnter={enter} onLeave={leave} />
           </div>
           {/* lens: haze up top, street shadow below, soft vignette */}
           <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(230,240,250,0.16),transparent_22%,transparent_70%,rgba(5,8,14,0.45))]" />
@@ -303,11 +327,13 @@ function Sky() {
 function Scene({
   g,
   lit,
+  ticker,
   onEnter,
   onLeave,
 }: {
   g: Geo;
   lit: number;
+  ticker: TickerItem[];
   onEnter: (i: number) => void;
   onLeave: () => void;
 }) {
@@ -431,6 +457,25 @@ function Scene({
               />
             </div>
           ))}
+
+          {/* Live ticker wrapped round the lobby, under the canopy */}
+          {screen.map((deg, k) => (
+            <div
+              key={`t${deg}`}
+              className="pointer-events-none overflow-hidden"
+              style={{ ...place(deg, groundTop + 22, g.wide ? 62 : 46, 4), background: "#020309" }}
+            >
+              <div className="absolute top-0" style={{ left: -k * w, width: contentW, height: "100%" }}>
+                <TickerBand g={g} items={ticker} />
+              </div>
+              <div
+                className="ts-led absolute inset-0"
+                style={{
+                  backgroundColor: `rgba(0,0,0,${(Math.pow(1 - Math.cos(rad(deg)), 0.9) * 0.75).toFixed(3)})`,
+                }}
+              />
+            </div>
+          ))}
         </div>
 
         {/* sidewalk */}
@@ -508,6 +553,55 @@ function Neighbours({ g, bottom }: { g: Geo; bottom: number }) {
         </div>
       </div>
     </>
+  );
+}
+
+interface TickerItem {
+  key: string;
+  symbol: string;
+  price: string;
+  change: number | null;
+  level: "green" | "yellow" | "red";
+}
+const TICK_DOT = { green: "bg-safe", yellow: "bg-warn", red: "bg-danger" } as const;
+
+/** The lobby ticker: live trending pools crawling round the tower, like the real square. */
+function TickerBand({ g, items }: { g: Geo; items: TickerItem[] }) {
+  return (
+    <div
+      className={cn(
+        "flex h-full items-center overflow-hidden border-y-2 border-[#0b0f19] font-mono font-bold whitespace-nowrap",
+        g.wide ? "text-[26px]" : "text-[19px]",
+      )}
+    >
+      {items.length === 0 ? (
+        <span className="text-honey w-full text-center tracking-[0.3em]">LIVE · SOLANA · LOADING</span>
+      ) : (
+        <div
+          className="ts-marquee flex w-max gap-12"
+          style={{ ["--ts-marquee-duration" as string]: `${items.length * 4}s` }}
+        >
+          {[...items, ...items].map((t, i) => {
+            const up = (t.change ?? 0) >= 0;
+            return (
+              <span key={`${t.key}-${i}`} className="flex items-center gap-3">
+                {i % items.length === 0 && (
+                  <span className="text-honey flex items-center gap-2 pr-4 tracking-[0.2em]">
+                    <span className="bg-honey size-3 rounded-full" /> LIVE
+                  </span>
+                )}
+                <span className={cn("size-3 rounded-full", TICK_DOT[t.level])} />
+                <span className="text-white">${t.symbol}</span>
+                <span className="text-white/55">{t.price}</span>
+                <span className={up ? "text-safe" : "text-danger"}>
+                  {t.change === null ? "" : `${up ? "+" : ""}${t.change.toFixed(1)}%`}
+                </span>
+              </span>
+            );
+          })}
+        </div>
+      )}
+    </div>
   );
 }
 

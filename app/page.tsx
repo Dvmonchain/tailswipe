@@ -7,6 +7,8 @@ import { Billboard } from "@/components/landing/Billboard";
 import { Broadcast } from "@/components/landing/Broadcast";
 import { LivePreview } from "@/components/landing/LivePreview";
 import { OceanFooter } from "@/components/landing/OceanFooter";
+import { SectionLink } from "@/components/landing/SectionLink";
+import { WatchlistExplainer } from "@/components/landing/WatchlistExplainer";
 import { Logo } from "@/components/Logo";
 import { LiveTicker } from "@/components/shell/LiveTicker";
 
@@ -16,15 +18,18 @@ export default function Landing() {
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-5 py-4">
         <Logo animated />
         <nav className="flex items-center gap-1 text-sm sm:gap-4">
-          <Link
-            href="#how-it-works"
-            className="text-muted-foreground hover:text-foreground px-2 max-[400px]:hidden"
+          <SectionLink
+            to="how-it-works"
+            className="text-muted-foreground hover:text-foreground px-2 max-sm:hidden"
           >
             How it works
-          </Link>
-          <Link href="/saved" className="text-muted-foreground hover:text-foreground px-2 max-sm:hidden">
+          </SectionLink>
+          <SectionLink
+            to="watchlist"
+            className="text-muted-foreground hover:text-foreground px-2 max-sm:hidden"
+          >
             Watchlist
-          </Link>
+          </SectionLink>
           <CurrencySelect className="w-[84px]" />
           <Link
             href="/swipe"
@@ -34,6 +39,21 @@ export default function Landing() {
           </Link>
         </nav>
       </header>
+      {/* Phones: the same section links, one tap away */}
+      <nav aria-label="On this page" className="-mt-2 flex justify-center gap-2 px-5 pb-3 text-sm sm:hidden">
+        <SectionLink
+          to="how-it-works"
+          className="text-muted-foreground active:text-foreground rounded-full px-3.5 py-1.5 font-semibold ring-1 ring-white/10"
+        >
+          How it works
+        </SectionLink>
+        <SectionLink
+          to="watchlist"
+          className="text-muted-foreground active:text-foreground rounded-full px-3.5 py-1.5 font-semibold ring-1 ring-white/10"
+        >
+          Watchlist
+        </SectionLink>
+      </nav>
       <LiveTicker />
 
       <main className="flex-1">
@@ -62,17 +82,26 @@ export default function Landing() {
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <Link
                 href="/swipe"
-                className="bg-honey shadow-honey/60 text-honey-foreground inline-flex items-center gap-2 rounded-full px-7 py-3.5 text-base font-black shadow-[0_8px_40px_-8px] hover:brightness-110"
+                className="group bg-honey text-honey-foreground relative isolate inline-flex items-center gap-2 overflow-hidden rounded-full px-7 py-3.5 text-base font-black shadow-[0_8px_40px_-8px_color-mix(in_oklch,var(--honey)_60%,transparent)] transition-shadow duration-500 hover:shadow-[0_10px_44px_-6px_color-mix(in_oklch,var(--safe)_70%,transparent)] focus-visible:shadow-[0_10px_44px_-6px_color-mix(in_oklch,var(--safe)_70%,transparent)]"
               >
-                <Zap className="size-5 fill-current" aria-hidden /> Start swiping
+                {/* green blends in from the right on hover */}
+                <span
+                  aria-hidden
+                  className="absolute inset-0 -z-10 bg-[linear-gradient(100deg,var(--honey)_0%,color-mix(in_oklch,var(--honey)_45%,var(--safe))_45%,var(--safe)_100%)] opacity-0 transition-opacity duration-500 group-hover:opacity-100 group-focus-visible:opacity-100"
+                />
+                <Zap
+                  className="size-5 fill-current transition-transform duration-500 group-hover:rotate-12"
+                  aria-hidden
+                />{" "}
+                Start swiping
               </Link>
-              <Link
-                href="#how-it-works"
+              <SectionLink
+                to="how-it-works"
                 className="text-muted-foreground hover:text-foreground inline-flex items-center gap-2 rounded-full px-4 py-3 text-sm font-semibold ring-1 ring-white/10"
               >
                 <span className="bg-danger size-2 animate-pulse rounded-full" aria-hidden /> Watch how it
                 works
-              </Link>
+              </SectionLink>
             </div>
             <p className="text-muted-foreground mt-5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-semibold tracking-wide uppercase">
               <span className="text-foreground/60">Powered by</span>
@@ -132,6 +161,7 @@ export default function Landing() {
         <Broadcast />
 
         <Billboard />
+        <WatchlistExplainer />
 
         {/* Closing CTA */}
         <section className="mx-auto w-full max-w-6xl px-5 pt-6 pb-16">

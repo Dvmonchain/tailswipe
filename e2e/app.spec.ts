@@ -26,6 +26,20 @@ test.describe("landing & info pages", () => {
     await expect(page.getByRole("heading", { name: "Swipe right to snipe $1" })).toBeInViewport();
   });
 
+  test("landing nav scrolls to How it works and the Watchlist explainer, every time", async ({ page }) => {
+    await mockApi(page);
+    await page.goto("/");
+    const link = (name: string) => page.getByRole("link", { name, exact: true }).locator("visible=true").first();
+    for (let round = 0; round < 2; round++) {
+      await link("Watchlist").click();
+      await expect(page.getByRole("heading", { name: /Star it now/ })).toBeInViewport();
+      await expect(page).toHaveURL(/\/#watchlist$/);
+      await link("How it works").click();
+      await expect(page.getByRole("heading", { name: /How it works, live from the newsroom/ })).toBeInViewport();
+    }
+    await expect(page.getByRole("link", { name: "Open your Watchlist" })).toHaveAttribute("href", "/saved");
+  });
+
   test("how it works explains the score", async ({ page }) => {
     await mockApi(page);
     await page.route("**/api/stats", (r) => r.fulfill({ json: { totals: {}, last7d: {}, storage: "memory", generatedAt: "" } }));

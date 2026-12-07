@@ -487,3 +487,20 @@ without Anthropic.
   - Our brand band takes the place of the exchange's band; there is a
     limestone neighbour and a glass neighbour with a portrait ad screen.
   - Phones get a taller, narrower tower without the neighbours.
+- **Landing nav:**
+  - "How it works" and "Watchlist" are now on-page section links that scroll
+    on every click. Next's `<Link>` ignored a hash you were already on, so a
+    second click did nothing.
+  - On phones they sit in a small row under the header (they were hidden).
+  - "Open app" is the way into the app.
+- **Watchlist explainer:** a home-page section on what the Watchlist is and
+  how to use it.
+  - Three steps: star, watch, decide.
+  - Covers privacy: browser-only, up to 100 tokens.
+  - Shows a live example built from the same cached ticker query (no extra
+    CoinGecko calls).
+  - Shows 24h change, not a made-up "since saved" figure.
+- **Start swiping hover:** a honey-to-green blend with a green glow.
+- **Tower lobby ticker:** live trending pools crawl round the ground floor.
+  - Same query as the ticker strip; the red-token rule and safety dots apply.
+  - It's decorative, so pointer-events are off and every strip stays in sync.

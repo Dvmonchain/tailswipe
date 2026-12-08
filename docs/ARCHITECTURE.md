@@ -121,3 +121,126 @@ kept for rent and fees (D20).
 | `JUPITER_API_KEY` | Keyless Jupiter tier (lower rate limit) |
 | `SOLANA_RPC_URL` | Public mainnet RPC |
 | `COINGECKO_API_KEY` | App shows a clear "server not configured" state |
+
+---
+
+# Expansion (Dec 2026): stocks, ETFs and real-world assets, plus Analyst mode
+
+This section covers the expansion plan from step E0. The findings come from
+the current CoinGecko docs (llms.txt, read 8 Dec 2026) and from real test
+calls. The samples are in `docs/samples/rwa_*.json`, `global*.json`,
+`fear_greed_chart.json`, `categories_*`, `coins_markets_tokenized_stock.json`,
+`megafilter_coins_solana.json` and `demo_plan_required_401.json`.
+
+## What the docs and test calls showed (and where they differ from the spec)
+
+| Finding | Effect on the plan |
+|---|---|
+| An RWA id is the **underlying asset** (`nvidia`, `gold`). Each RWA has many **tokens**, one per issuer and chain. NVIDIA has 14 tokens, 4 of them on Solana (xStocks NVDAx, Ondo NVDAon, Backpack, Securitize). | A swipe card is one **Solana token** (mint + issuer), grouped under its RWA (the underlying). |
+| `asset_type` is only `stock`, `etf` or `commodity`. There is no pre-IPO type in `/rwas`. | `pre_ipo` comes from the coin category `tokenized-pre-ipo-stocks` (14 Solana tokens, e.g. OpenAI, SpaceX, Kalshi). Its tab shows only while that category returns Solana tokens. |
+| The docs say: "`tokenized_market_data` reflects the aggregated onchain tokenized market, not the underlying asset's spot market." No field in `/rwas/{id}` holds the real stock price. | The price-tracking factor is labelled **"vs. market average"** (the token compared with the average across all tokenized versions), never "vs. underlying". |
+| `/rwas/{id}/tickers` and `/rwas/{id}/market_chart` are paid-only. On the free tier they return HTTP 401 "exclusive to Basic plan or above" (seen in a real call). | A 401 with that message maps to a `PLAN_REQUIRED` error, which shows the "Available with CoinGecko Pro/Analyst plan" placeholder. |
+| `/global` already includes `fear_and_greed_index` and works on Demo. The fear & greed **chart** and the global market-cap chart are Pro-only. | The market strip uses `/global` for the latest value on both plans. The charts are Pro extras. |
+| `/coins/megafilter` (Analyst+) filters by `asset_platform_id=solana` and `category`, but returns only 20 per page. | Pro: it's the Solana coin screener source. Demo: `/coins/markets?category=…` instead. |
+| **Existing features that are Pro-only:** the pools megafilter (today's default *Fresh* feed and *Safer*), tokens multi, top holders, wallet PnL and token OHLCV. | On a Demo key, Fresh and Safer fall back to `trending_pools` and `new_pools`, with the same filters applied on our server. Holders and PnL show the plan placeholder. Without this, the Demo-key requirement would fail on the home feed. |
+| Jupiter keyless `/order` allows **0.5 requests per second**. | The `tradable` check cannot run for hundreds of mints on a cold start. A background queue checks the most liquid mints first, and results are cached for 30 min. The buy sheet's live quote is always the final check. |
+
+## API plan layer
+
+- `COINGECKO_API_PLAN=pro|demo` (default `pro`) selects the base URL and the
+  header:
+  - pro: `pro-api.coingecko.com` with `x-cg-pro-api-key`;
+  - demo: `api.coingecko.com` with `x-cg-demo-api-key`.
+- The endpoint registry gets a `plan: "any" | "paid"` field. On `demo`, a
+  paid endpoint is never called; it returns `PLAN_REQUIRED` straight away. A
+  real 401 "exclusive…" response also maps to `PLAN_REQUIRED`, never to a raw
+  error.
+- The UI component `<PlanRequired feature="…"/>` shows a tidy placeholder.
+  Every other section keeps working.
+
+## RWA resolver (`lib/rwa/resolver.ts`, server-only)
+
+These are the batched steps. The numbers are CoinGecko calls per full refresh.
+
+1. `/rwas/markets?per_page=250` takes 5 pages and returns every tokenized RWA
+   with its RWA-level market data (the reference "market average" price).
+2. `/rwas/{id}?tokens=true` is called for each tokenized RWA, 5 at a time,
+   **highest volume first**. It maps token → RWA → issuer → Solana mint. This
+   step is the costly one, about 1,100 calls. It runs progressively: the top
+   ~150 by volume finish in under 20 s (the cold-start target), and the rest
+   continue in the background.
+3. `/rwas/issuers/list` (1 call) gives the recognised issuers.
+4. `/onchain/networks/solana/tokens/multi/{≤30 mints}` (Pro) gives Solana
+   price, liquidity (`total_reserve_in_usd`) and 24h volume, in about 20
+   calls. On Demo, `/tokens/{mint}/info` and `/pools` are fetched only for the
+   top tokens.
+5. `/coins/markets?category=tokenized-pre-ipo-stocks` and
+   `/coins/{id}` platforms handle pre-IPO tokens.
+6. **Tradable:** a Jupiter `/order` $1 USDC quote at 0.5 RPS, most liquid
+   first, cached 30 min. Each result is `true`, `false` or `pending`.
+   - The swipe feed shows only Solana tokens that are `tradable` (or
+     `pending` with liquidity of $10K or more).
+   - The buy sheet re-quotes live in every case.
+   - Tokens without a Solana mint appear only in Analyst mode, labelled "Not
+     on Solana — view only".
+7. The universe is cached for 6 h (Redis if configured, otherwise memory) as
+   one record: `{ builtAt, partial, assets[] }`.
+   - The first request starts the resolver in the background. The meme feed
+     never waits for it.
+   - The RWA tabs show "Loading tokenized stocks…" while `partial` is true.
+   - `GET /api/admin/rwa/refresh` (requires `ADMIN_SECRET`; turned off when
+     it's unset) forces a rebuild.
+
+## Asset Quality Score (`lib/safety/rwa.ts`, pure)
+
+| Factor | Weight | Source |
+|---|---|---|
+| Issuer recognised | 25% | `/rwas/issuers/list` |
+| Solana liquidity depth | 25% | onchain `total_reserve_in_usd` |
+| Price tracking **vs. market average** | 20% | Solana price vs. `/rwas` `current_price`. Over 2% is a warning; over 5% is red. With no reference, the factor is "unknown" and its weight is shared out among the others. |
+| 24h volume on Solana | 15% | onchain |
+| Venue diversity | 10% | `/rwas/{id}/tickers` `total` (Pro; on Demo it's unknown and its weight is shared out) |
+| Holders | 5% | onchain info `holders.count` |
+
+- Mint and freeze authority are shown as information only ("Issuer-controlled
+  — normal for regulated tokenized stocks").
+- **Hard red:** no Solana liquidity, tracking off by more than 5%, or an
+  unknown issuer.
+- The meme Safety Score v1 is unchanged. The badge reads "Safety" on memes
+  and "Quality" on RWAs.
+
+## Normalised types (`lib/assets/types.ts`, zod)
+
+- `AssetClass = 'meme' | 'stock' | 'etf' | 'commodity' | 'pre_ipo' | 'other'`.
+- `AssetRow` is the screener row. It merges memes and RWAs and carries
+  `issuer`, `underlying`, `solanaMint | null`, `tradable` and `score`.
+- `AssetDetail` and `FeedCard` are extended with the optional `rwa` block.
+
+## US market hours (`lib/rwa/marketHours.ts`, pure)
+
+- NYSE regular session is 09:30–16:00 in America/New_York, Monday to Friday.
+- NYSE full-day holidays for 2026–2027 come from a static calendar. That's a
+  schedule, not market data.
+- 13:00 early closes are included.
+- When the market is closed, the card says: "Token trades 24/7; price may
+  drift from the underlying until the market reopens."
+
+## New routes
+
+`/api/feed?assetClass=`, `/api/assets` (screener),
+`/api/asset/[id]` (+ `/chart?tf=`, `/venues`), `/api/market/overview`,
+`/api/market/heatmap` (P1), `/api/export.csv` (P1),
+`/api/admin/rwa/refresh`. The pages are `/analyst` and `/asset/[id]`;
+`/token/[mint]` redirects to `/asset/[id]` for memes.
+
+## Call budget (Analyst plan: 500 calls/min)
+
+| Job | Calls | How often |
+|---|---|---|
+| Full RWA universe | ~1,150 | every 6 h, spread over minutes at ≤ 300/min |
+| Solana liquidity refresh | ~20 | every 5 min |
+| Markets refresh | 5 | every 5 min |
+| Market strip | 2–4 | every 5 min |
+| Per detail view | 2–3 | cached 5–10 min, shared by all users |
+
+These are shared by every user, so the cost doesn't grow with traffic.

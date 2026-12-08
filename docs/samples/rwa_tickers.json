@@ -1,0 +1,104 @@
+{
+  "name": "Nvidia",
+  "tickers": [
+    {
+      "base": "NVDAB",
+      "target": "USDT",
+      "market": {
+        "name": "Binance",
+        "identifier": "binance",
+        "has_trading_incentive": false,
+        "logo": "https://coin-images.coingecko.com/markets/images/52/small/binance.jpg?1706864274"
+      },
+      "last": 132.94,
+      "volume": 511370.203,
+      "converted_last": {
+        "btc": 0.00279901,
+        "eth": 0.09206485,
+        "usd": 132.88
+      },
+      "converted_volume": {
+        "btc": 1431,
+        "eth": 47079,
+        "usd": 67950274
+      },
+      "bid_ask_spread_percentage": 0.017532,
+      "timestamp": "2026-12-08T10:15:47+00:00",
+      "last_traded_at": "2026-12-08T10:15:47+00:00",
+      "last_fetch_at": "2026-12-08T10:15:50+00:00",
+      "is_anomaly": false,
+      "is_stale": false,
+      "trade_url": "https://www.binance.com/en/trade/NVDAB_USDT",
+      "token_info_url": null,
+      "coin_id": "nvidia-bstocks",
+      "target_coin_id": "tether",
+      "coin_mcap_usd": 169646718.42803732
+    },
+    {
+      "base": "0XB20000000000000000000078EE7CE2FE4908108C",
+      "target": "0X833589FCD6EDB6E08F4C7C32D4F71B54BDA02913",
+      "market": {
+        "name": "Aero Slipstream (Base)",
+        "identifier": "aero-slipstream-base",
+        "has_trading_incentive": false,
+        "logo": "https://coin-images.coingecko.com/markets/images/22389/small/open-uri20261023-5890-hp7ph9.?1792721835"
+      },
+      "last": 132.8137333499,
+      "volume": 238481.03166155,
+      "converted_last": {
+        "btc": 0.00279635,
+        "eth": 0.0919774,
+        "usd": 132.75
+      },
+      "converted_volume": {
+        "btc": 666.877,
+        "eth": 21935,
+        "usd": 31658982
+      },
+      "bid_ask_spread_percentage": 0.602763,
+      "timestamp": "2026-12-08T10:15:13+00:00",
+      "last_traded_at": "2026-12-08T10:15:13+00:00",
+      "last_fetch_at": "2026-12-08T10:15:50+00:00",
+      "is_anomaly": false,
+      "is_stale": false,
+      "trade_url": null,
+      "token_info_url": null,
+      "coin_id": "nvidia-coinbase-tokenized-stock",
+      "target_coin_id": "usd-coin",
+      "coin_mcap_usd": 12149004.355728738
+    },
+    {
+      "base": "RNVDA",
+      "target": "USDT",
+      "market": {
+        "name": "Bitget",
+        "identifier": "bitget",
+        "has_trading_incentive": false,
+        "logo": "https://coin-images.coingecko.com/markets/images/540/small/2023-07-25_21.47.43.jpg?1706864507"
+      },
+      "last": 132.8,
+      "volume": 138673.78438629518,
+      "converted_last": {
+        "btc": 0.00279607,
+        "eth": 0.09196789,
+        "usd": 132.74
+      },
+      "converted_volume": {
+        "btc": 387.741,
+        "eth": 12754,
+        "usd": 18407405
+      },
+      "bid_ask_spread_percentage": 0.868691,
+      "timestamp": "2026-12-08T10:15:46+00:00",
+      "last_traded_at": "2026-12-08T10:15:46+00:00",
+      "last_fetch_at": "2026-12-08T10:15:50+00:00",
+      "is_anomaly": false,
+      "is_stale": false,
+      "trade_url": "https://www.bitget.com/en/spot/RNVDAUSDT_SPBL",
+      "token_info_url": null,
+      "coin_id": "nvidia-rstock-2",
+      "target_coin_id": "tether",
+      "coin_mcap_usd": 18522179.5807479
+    }
+  ]
+}

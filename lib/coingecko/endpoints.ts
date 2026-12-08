@@ -42,7 +42,7 @@ export function getFreshPools(page = 1) {
     tx_count_duration: "24h",
     page: String(page),
   });
-  return cgGet(`/onchain/pools/megafilter?${q}`, PoolListSchema, ENDPOINTS.megafilter.ttlSeconds);
+  return cgGet(`/onchain/pools/megafilter?${q}`, PoolListSchema, ENDPOINTS.megafilter.ttlSeconds, { paid: true });
 }
 
 /** "Safer picks": decent liquidity, volume and age, GT score ≥ 75 (see DECISIONS D7). */
@@ -57,7 +57,7 @@ export function getSaferPools(page = 1) {
     checks: "good_gt_score",
     page: String(page),
   });
-  return cgGet(`/onchain/pools/megafilter?${q}`, PoolListSchema, ENDPOINTS.megafilter.ttlSeconds);
+  return cgGet(`/onchain/pools/megafilter?${q}`, PoolListSchema, ENDPOINTS.megafilter.ttlSeconds, { paid: true });
 }
 
 /** Free-text pool search on Solana (name, symbol or address). Sample: docs/samples/search_pools.json */
@@ -73,7 +73,7 @@ export function getTokenInfo(mint: string) {
 /** Up to 30 mints per call (CoinGecko limit for network multi). */
 export function getTokensMulti(mints: string[]) {
   const list = [...new Set(mints)].slice(0, 30).map(enc).join(",");
-  return cgGet(`${NET}/tokens/multi/${list}`, TokensMultiSchema, ENDPOINTS.tokens_multi.ttlSeconds);
+  return cgGet(`${NET}/tokens/multi/${list}`, TokensMultiSchema, ENDPOINTS.tokens_multi.ttlSeconds, { paid: true });
 }
 
 export function getPool(pool: string) {
@@ -90,7 +90,7 @@ export function getOhlcv(pool: string, timeframe: OhlcvTimeframe, aggregate: num
 }
 
 export function getTopHolders(mint: string, count = 20) {
-  return cgGet(`${NET}/tokens/${enc(mint)}/top_holders?holders=${count}`, TopHoldersSchema, ENDPOINTS.top_holders.ttlSeconds);
+  return cgGet(`${NET}/tokens/${enc(mint)}/top_holders?holders=${count}`, TopHoldersSchema, ENDPOINTS.top_holders.ttlSeconds, { paid: true });
 }
 
 export function getWalletPnl(address: string) {
@@ -98,6 +98,7 @@ export function getWalletPnl(address: string) {
     `/onchain/wallets/${enc(address)}/pnl?networks=solana&per_page=100`,
     WalletPnlSchema,
     ENDPOINTS.wallet_pnl.ttlSeconds,
+    { paid: true },
   );
 }
 

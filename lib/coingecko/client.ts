@@ -12,7 +12,14 @@ import { getCache } from "@/lib/cache";
  * - Every response is validated with zod.
  */
 
-const BASE_URL = "https://pro-api.coingecko.com/api/v3";
+const PLAN = {
+  pro: { base: "https://pro-api.coingecko.com/api/v3", header: "x-cg-pro-api-key" },
+  demo: { base: "https://api.coingecko.com/api/v3", header: "x-cg-demo-api-key" },
+} as const;
+const { base: BASE_URL, header: KEY_HEADER } = PLAN[env.COINGECKO_API_PLAN];
+
+/** True when this deployment can call paid-only endpoints. */
+export const hasPaidPlan = () => env.COINGECKO_API_PLAN === "pro";
 const MAX_RETRIES = 3;
 const TIMEOUT_MS = 10_000;
 
@@ -20,7 +27,14 @@ export class CoinGeckoError extends Error {
   constructor(
     message: string,
     public readonly status: number,
-    public readonly code: "NOT_CONFIGURED" | "RATE_LIMITED" | "UPSTREAM" | "INVALID_RESPONSE" | "NOT_FOUND",
+    public readonly code:
+      | "NOT_CONFIGURED"
+      | "RATE_LIMITED"
+      | "UPSTREAM"
+      | "INVALID_RESPONSE"
+      | "NOT_FOUND"
+      /** Endpoint needs a paid CoinGecko plan (Demo key, or a 401 "exclusive to … plan"). */
+      | "PLAN_REQUIRED",
   ) {
     super(message);
     this.name = "CoinGeckoError";
@@ -28,6 +42,10 @@ export class CoinGeckoError extends Error {
 }
 
 const inflight = new Map<string, Promise<unknown>>();
+
+/** When CoinGecko last said "too many requests": background jobs yield to users for a while. */
+let lastRateLimitedAt = 0;
+export const msSinceRateLimited = () => Date.now() - lastRateLimitedAt;
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -50,7 +68,7 @@ async function rawFetch(path: string): Promise<unknown> {
     let res: Response;
     try {
       res = await fetch(BASE_URL + path, {
-        headers: { "x-cg-pro-api-key": env.COINGECKO_API_KEY, accept: "application/json" },
+        headers: { [KEY_HEADER]: env.COINGECKO_API_KEY, accept: "application/json" },
         signal: ctrl.signal,
         cache: "no-store", // we do our own caching
       });
@@ -68,7 +86,14 @@ async function rawFetch(path: string): Promise<unknown> {
     if (res.ok) return res.json();
 
     if (res.status === 404) throw new CoinGeckoError("Not found", 404, "NOT_FOUND");
+    if (res.status === 401 || res.status === 403) {
+      const body = await res.text().catch(() => "");
+      if (/exclusive|plan|upgrade|subscri/i.test(body)) {
+        throw new CoinGeckoError("This needs a paid CoinGecko plan", 403, "PLAN_REQUIRED");
+      }
+    }
 
+    if (res.status === 429) lastRateLimitedAt = Date.now();
     const retryable = res.status === 429 || res.status >= 500;
     if (retryable && attempt < MAX_RETRIES) {
       const ra = Number(res.headers.get("retry-after"));
@@ -97,7 +122,11 @@ export async function cgGet<S extends z.ZodTypeAny>(
   path: string,
   schema: S,
   ttlSeconds: number,
+  opts: { paid?: boolean } = {},
 ): Promise<z.infer<S>> {
+  if (opts.paid && !hasPaidPlan()) {
+    throw new CoinGeckoError("This needs a paid CoinGecko plan", 403, "PLAN_REQUIRED");
+  }
   const cache = getCache();
   const key = `cg:${path}`;
   const hit = await cache.get<z.infer<S>>(key);

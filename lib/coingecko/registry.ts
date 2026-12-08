@@ -16,7 +16,21 @@ export type EndpointId =
   | "wallet_pnl"
   | "sol_price"
   | "exchange_rates"
-  | "search_pools";
+  | "search_pools"
+  // Expansion: real-world assets and Analyst mode
+  | "rwa_markets"
+  | "rwa_detail"
+  | "rwa_tickers"
+  | "rwa_market_chart"
+  | "rwa_issuers"
+  | "coins_markets"
+  | "coin_detail"
+  | "coins_megafilter"
+  | "token_pools"
+  | "global"
+  | "global_defi"
+  | "global_market_cap_chart"
+  | "fear_greed_chart";
 
 export interface EndpointMeta {
   id: EndpointId;
@@ -25,6 +39,11 @@ export interface EndpointMeta {
   ttlSeconds: number;
   purpose: string;
   docs: string;
+  /**
+   * "paid": not on the free Demo plan (per docs.coingecko.com, checked 8 Dec 2026). On a Demo key
+   * the client never calls it and the UI shows the "Available with CoinGecko Pro/Analyst plan" note.
+   */
+  plan?: "paid";
 }
 
 const DOCS = "https://docs.coingecko.com/reference";
@@ -46,6 +65,7 @@ export const ENDPOINTS: Record<EndpointId, EndpointMeta> = {
   },
   megafilter: {
     id: "megafilter",
+    plan: "paid",
     path: "/onchain/pools/megafilter?networks=solana",
     ttlSeconds: 60,
     purpose: "Fresh feed (default) and Safer picks",
@@ -60,6 +80,7 @@ export const ENDPOINTS: Record<EndpointId, EndpointMeta> = {
   },
   tokens_multi: {
     id: "tokens_multi",
+    plan: "paid",
     path: "/onchain/networks/solana/tokens/multi/{mints}",
     ttlSeconds: 60,
     purpose: "Batch live prices for My Snipes",
@@ -81,6 +102,7 @@ export const ENDPOINTS: Record<EndpointId, EndpointMeta> = {
   },
   top_holders: {
     id: "top_holders",
+    plan: "paid",
     path: "/onchain/networks/solana/tokens/{mint}/top_holders",
     ttlSeconds: 600,
     purpose: "Top holders on the detail page",
@@ -88,6 +110,7 @@ export const ENDPOINTS: Record<EndpointId, EndpointMeta> = {
   },
   wallet_pnl: {
     id: "wallet_pnl",
+    plan: "paid",
     path: "/onchain/wallets/{address}/pnl?networks=solana",
     ttlSeconds: 60,
     purpose: "Wallet PnL",
@@ -113,6 +136,102 @@ export const ENDPOINTS: Record<EndpointId, EndpointMeta> = {
     ttlSeconds: 600,
     purpose: "USD → local currency",
     docs: `${DOCS}/exchange-rates`,
+  },
+  rwa_markets: {
+    id: "rwa_markets",
+    path: "/rwas/markets",
+    ttlSeconds: 300,
+    purpose: "Tokenized stocks, ETFs and commodities: price, market cap, volume",
+    docs: `${DOCS}/rwas-markets`,
+  },
+  rwa_detail: {
+    id: "rwa_detail",
+    path: "/rwas/{id}?tokens=true&tokenized_market_data=true",
+    ttlSeconds: 600,
+    purpose: "Which tokens track an asset, their issuers and Solana mints",
+    docs: `${DOCS}/rwas-id`,
+  },
+  rwa_tickers: {
+    id: "rwa_tickers",
+    plan: "paid",
+    path: "/rwas/{id}/tickers",
+    ttlSeconds: 300,
+    purpose: "Where a tokenized asset trades (venues)",
+    docs: `${DOCS}/rwas-id-tickers`,
+  },
+  rwa_market_chart: {
+    id: "rwa_market_chart",
+    plan: "paid",
+    path: "/rwas/{id}/market_chart",
+    ttlSeconds: 300,
+    purpose: "Long-range price chart for tokenized assets",
+    docs: `${DOCS}/rwas-id-market-chart`,
+  },
+  rwa_issuers: {
+    id: "rwa_issuers",
+    path: "/rwas/issuers/list",
+    ttlSeconds: 21_600,
+    purpose: "Recognised issuers (Quality score, badges, filters)",
+    docs: `${DOCS}/rwas-issuers-list`,
+  },
+  coins_markets: {
+    id: "coins_markets",
+    path: "/coins/markets?category={category}",
+    ttlSeconds: 300,
+    purpose: "Pre-IPO tokens and category screens",
+    docs: `${DOCS}/coins-markets`,
+  },
+  coin_detail: {
+    id: "coin_detail",
+    path: "/coins/{id}",
+    ttlSeconds: 3_600,
+    purpose: "Solana mint and decimals for a token",
+    docs: `${DOCS}/coins-id`,
+  },
+  coins_megafilter: {
+    id: "coins_megafilter",
+    plan: "paid",
+    path: "/coins/megafilter?asset_platform_id=solana",
+    ttlSeconds: 300,
+    purpose: "Analyst screener: Solana coins by category and metrics",
+    docs: `${DOCS}/coins-megafilter`,
+  },
+  token_pools: {
+    id: "token_pools",
+    path: "/onchain/networks/solana/tokens/{mint}/pools",
+    ttlSeconds: 300,
+    purpose: "Solana liquidity for a token",
+    docs: `${DOCS}/top-pools-contract-address`,
+  },
+  global: {
+    id: "global",
+    path: "/global",
+    ttlSeconds: 300,
+    purpose: "Market strip: total crypto market cap and fear & greed",
+    docs: `${DOCS}/crypto-global`,
+  },
+  global_defi: {
+    id: "global_defi",
+    path: "/global/decentralized_finance_defi",
+    ttlSeconds: 300,
+    purpose: "Market strip: DeFi market cap",
+    docs: `${DOCS}/global-defi`,
+  },
+  global_market_cap_chart: {
+    id: "global_market_cap_chart",
+    plan: "paid",
+    path: "/global/market_cap_chart",
+    ttlSeconds: 900,
+    purpose: "Market strip: market cap trend",
+    docs: `${DOCS}/global-market-cap-chart`,
+  },
+  fear_greed_chart: {
+    id: "fear_greed_chart",
+    plan: "paid",
+    path: "/global/fear_and_greed_chart",
+    ttlSeconds: 900,
+    purpose: "Market strip: fear & greed history",
+    docs: `${DOCS}/global-fear-and-greed-chart`,
   },
 };
 

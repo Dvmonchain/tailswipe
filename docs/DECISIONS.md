@@ -660,3 +660,68 @@ without Anthropic.
 - **Layout fix:** "Tap to hear Talia" is longer, and on 360 px phones it
   covered the LIVE label and the Shield box. On phones the button now has its
   own row above the TV; from 640 px up it stays on the TV.
+
+## Expansion E0/E1: stocks, ETFs and real-world assets (8 Dec 2026)
+
+The docs were read on 8 Dec 2026, and a real test call was made to every
+endpoint in spec section 3; the samples are in `docs/samples/`. Where the
+docs or real data disagree with the expansion spec, they win. These are the
+changes.
+
+- **What an RWA id means:** it is the **underlying asset** (`nvidia`,
+  `gold`). Each one has many tokens, one per issuer and chain. A swipe card
+  is a **Solana token** (mint + issuer) grouped under its underlying asset.
+- **Pre-IPO:** `/rwas` has no pre-IPO type; `asset_type` is only stock, etf
+  or commodity. Pre-IPO tokens are classified by issuer: Republic, PreStocks
+  and Tessera. Their Solana tokens exist (OpenAI, SpaceX, Kalshi,
+  Anthropic…), so the Pre-IPO tab will show.
+- **Price tracking is "vs. market average":** the docs state that
+  `tokenized_market_data` is "the aggregated onchain tokenized market, not
+  the underlying asset's spot market", and no other field holds the real
+  stock price. The factor is labelled "vs. market average", and tests check
+  that the reasons never say "underlying".
+- **"No Solana liquidity" means no pool and no Jupiter route:** real data
+  showed many Ondo and xStocks tokens with no public pool on GeckoTerminal
+  that Jupiter still routes through market makers (6 of the first 25 checked
+  routed with zero visible pools). Calling those hard red would be wrong.
+  - A route but no pool makes the liquidity factor unknown, with the reason
+    "No public pool: Jupiter routes it through market makers".
+  - No pool and no route is hard red.
+- **Tradable checks run in a queue:** Jupiter keyless `/order` allows 0.5
+  requests per second. Checks run in one background queue, most liquid
+  first, with results cached for 30 min. "Busy", timeout and network errors
+  are retried later and never recorded as "not tradable". Only Jupiter's 400
+  ("no route") counts as false.
+- **Pro-only list:** it comes from the docs' Demo section compared with the
+  Pro section. A real 401 from `/rwas/{id}/tickers` and `/market_chart`
+  confirmed it ("exclusive to Basic plan or above").
+  - New: RWA tickers and chart, coins megafilter, fear & greed chart, global
+    market-cap chart.
+  - **Already used by today's app:** the pools megafilter (default Fresh feed
+    and Safer), tokens multi (My Snipes, watchlist), top holders, wallet PnL.
+  - On a Demo key, paid endpoints are never called: they return
+    `PLAN_REQUIRED`, which the UI shows as "Available with CoinGecko
+    Pro/Analyst plan".
+  - Fresh and Safer need Demo fallbacks (trending_pools and new_pools with
+    the same filters applied on our server). This is scheduled for E2/E4;
+    without it the default feed would fail for a judge with a Demo key.
+- **Latest fear & greed:** taken from `/global` (`fear_and_greed_index`),
+  which works on both plans.
+- **Resolver cost and pacing:** there is no batch endpoint for "token →
+  asset → issuer → Solana mint", so it needs about 1,100 `/rwas/{id}`
+  calls per build.
+  - The first 60 assets by volume load at about 5 calls/s, which filled the
+    tabs in 20.6 s on a cold dev server.
+  - The long tail loads at about 2.5 calls/s.
+  - The first test ran faster and caused 429s on the user-facing meme feed.
+    Now any 429 makes the resolver pause 15 s, so users always go first.
+- **Background work on Vercel:** builds run inside `after()` with
+  `maxDuration = 300`. Progress is published to the cache in stages, so an
+  interrupted build resumes cheaply because the CoinGecko responses are
+  cached.
+- **Admin refresh:** the secret goes in an `Authorization: Bearer` header,
+  not the URL, so it never appears in access logs. The route is a 404 when
+  `ADMIN_SECRET` is unset.
+- **NYSE hours:** holidays and early closes for 2026–2028 were copied from
+  nyse.com/markets/hours-calendars, read 8 Dec 2026. It's a published
+  schedule, not market data.

@@ -14,6 +14,7 @@ export type ErrorCode =
   | "UPSTREAM_TIMEOUT"
   | "UPSTREAM_UNREACHABLE"
   | "NOT_CONFIGURED"
+  | "PLAN_REQUIRED"
   | "INTERNAL";
 
 export function errorResponse(status: number, code: ErrorCode, message: string, headers?: HeadersInit) {
@@ -30,6 +31,8 @@ export function handleError(e: unknown): Response {
         return errorResponse(503, "UPSTREAM_RATE_LIMITED", "Cooling down — fresh cards in 10s", { "retry-after": "10" });
       case "NOT_FOUND":
         return errorResponse(404, "NOT_FOUND", "Not found on CoinGecko");
+      case "PLAN_REQUIRED":
+        return errorResponse(403, "PLAN_REQUIRED", "Available with CoinGecko Pro/Analyst plan");
       default:
         return errorResponse(502, "UPSTREAM_ERROR", "Market data is temporarily unavailable. Try again.");
     }

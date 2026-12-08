@@ -1,0 +1,8 @@
+{
+  "_note": "Keyless/Demo tier response to GET /rwas/nvidia/tickers and /rwas/nvidia/market_chart (8 Dec 2026). HTTP 401.",
+  "status": {
+    "timestamp": "2026-12-08T10:19:47.438Z",
+    "error_code": 401,
+    "error_message": "This request is exclusive to Basic plan or above subscribers only. Upgrade t…(truncated)"
+  }
+}

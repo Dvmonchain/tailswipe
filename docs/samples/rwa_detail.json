@@ -1,0 +1,90 @@
+{
+  "id": "nvidia",
+  "symbol": "nvda",
+  "name": "Nvidia",
+  "asset_type": "stock",
+  "image": {
+    "thumb": "https://coin-images.coingecko.com/coins/images/102173743/thumb/nvidia-tokenized-bStocks-nvdab.png?1781196662",
+    "small": "https://coin-images.coingecko.com/coins/images/102173743/small/nvidia-tokenized-bStocks-nvdab.png?1781196662",
+    "large": "https://coin-images.coingecko.com/coins/images/102173743/large/nvidia-tokenized-bStocks-nvdab.png?1781196662"
+  },
+  "web_slug": "nvidia",
+  "tokens": [
+    {
+      "id": "nvidia-bstocks",
+      "symbol": "nvdab",
+      "name": "NVIDIA (bStocks Tokenized Stock)",
+      "platforms": {
+        "binance-smart-chain": "0x02fca66c1d1afb4e2a7884261eb00f63598a7436"
+      },
+      "issuer_details": {
+        "id": "bstocks-ecosystem",
+        "name": "BTech Holdings Limited"
+      }
+    },
+    {
+      "id": "nvidia-xstock",
+      "symbol": "nvdax",
+      "name": "NVIDIA xStock",
+      "platforms": {
+        "arbitrum-one": "0xc845b2894dbddd03858fd2d643b4ef725fe0849d",
+        "ethereum": "0xc845b2894dbddd03858fd2d643b4ef725fe0849d",
+        "binance-smart-chain": "0xc845b2894dbddd03858fd2d643b4ef725fe0849d",
+        "tron": "TNMR6r9Z4cL7eWNrNQ4e4sm2XPhhifexZU",
+        "ink": "0xc845b2894dbddd03858fd2d643b4ef725fe0849d",
+        "the-open-network": "EQCva-Of7acQdU_piADdlcbzsFtA-xJwZoctz8ZOXBdBoaB8",
+        "solana": "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh",
+        "mantle": "0xc845b2894dbddd03858fd2d643b4ef725fe0849d",
+        "x-layer": "0xc845b2894dbddd03858fd2d643b4ef725fe0849d",
+        "hyperliquid": "0x8e3a7531199e3f0d6e616a1f9edae9a3"
+      },
+      "issuer_details": {
+        "id": "xstocks-ecosystem",
+        "name": "xStocks"
+      }
+    },
+    {
+      "id": "nvidia-ondo-tokenized-stock",
+      "symbol": "nvdaon",
+      "name": "NVIDIA (Ondo Tokenized Stock)",
+      "platforms": {
+        "ethereum": "0x2d1f7226bd1f780af6b9a49dcc0ae00e8df4bdee",
+        "binance-smart-chain": "0xa9ee28c80f960b889dfbd1902055218cba016f75",
+        "hyperevm": "0xb989ad9b91886b1aaed8daadb26f028b29b40945",
+        "solana": "gEGtLTPNQ7jcg25zTetkbmF7teoDLcrfTnQfmn2ondo",
+        "robinhood": "0xf1b95ae4e7700b962714702ea53784dc8492a856"
+      },
+      "issuer_details": {
+        "id": "ondo-tokenized-assets",
+        "name": "Ondo Finance"
+      }
+    }
+  ],
+  "tokenized_market_data": {
+    "current_price": 132.92573667403732,
+    "market_cap": 385980221.86135274,
+    "total_volume": 186473241.43324557,
+    "high_24h": 134.60581246085067,
+    "low_24h": 127.12754465346605,
+    "price_change_24h": -1.1312417036444629,
+    "price_change_percentage_24h": -0.84385,
+    "market_cap_change_24h": 20888977.195551634,
+    "market_cap_change_percentage_24h": 5.72158,
+    "last_updated": "2026-12-08T10:17:10Z",
+    "sparkline_in_7d": {
+      "price": [
+        154.28715261151265,
+        157.42128338466912,
+        158.72291588033497
+      ]
+    },
+    "price_change_percentage_1h_in_currency": -0.9656,
+    "price_change_percentage_24h_in_currency": -0.84385,
+    "price_change_percentage_7d_in_currency": -13.94474,
+    "price_change_percentage_14d_in_currency": -15.8356,
+    "price_change_percentage_30d_in_currency": -29.33968,
+    "price_change_percentage_200d_in_currency": -39.58711,
+    "price_change_percentage_1y_in_currency": -27.35668
+  },
+  "last_updated": "2026-12-08T10:17:10Z"
+}

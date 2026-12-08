@@ -1,0 +1,89 @@
+[
+  {
+    "id": "gold",
+    "symbol": "xau",
+    "name": "Gold",
+    "asset_type": "commodity",
+    "image": "https://coin-images.coingecko.com/coins/images/10481/large/logo.png?1774627372",
+    "tokenized_market_data": {
+      "current_price": 3757.69,
+      "market_cap": 5335415776,
+      "total_volume": 396559023,
+      "high_24h": 3769.61,
+      "low_24h": 3722.02,
+      "price_change_24h": 5.54,
+      "price_change_percentage_24h": 0.14763,
+      "market_cap_change_24h": 11674565,
+      "market_cap_change_percentage_24h": 0.21929,
+      "last_updated": "2026-12-08T10:17:10Z",
+      "sparkline_in_7d": {
+        "price": [
+          3638.7,
+          3644.6,
+          3651.37
+        ]
+      },
+      "price_change_percentage_1h_in_currency": 0.03548,
+      "price_change_percentage_24h_in_currency": 0.14763,
+      "price_change_percentage_7d_in_currency": 3.34154
+    }
+  },
+  {
+    "id": "nvidia",
+    "symbol": "nvda",
+    "name": "Nvidia",
+    "asset_type": "stock",
+    "image": "https://coin-images.coingecko.com/coins/images/102173743/large/nvidia-tokenized-bStocks-nvdab.png?1781196662",
+    "tokenized_market_data": {
+      "current_price": 132.93,
+      "market_cap": 385980222,
+      "total_volume": 186473241,
+      "high_24h": 134.61,
+      "low_24h": 127.13,
+      "price_change_24h": -1.1312417036444629,
+      "price_change_percentage_24h": -0.84385,
+      "market_cap_change_24h": 20888977,
+      "market_cap_change_percentage_24h": 5.72158,
+      "last_updated": "2026-12-08T10:17:10Z",
+      "sparkline_in_7d": {
+        "price": [
+          154.29,
+          157.42,
+          158.72
+        ]
+      },
+      "price_change_percentage_1h_in_currency": -0.9656,
+      "price_change_percentage_24h_in_currency": -0.84385,
+      "price_change_percentage_7d_in_currency": -13.94474
+    }
+  },
+  {
+    "id": "circle-internet-group",
+    "symbol": "crcl",
+    "name": "Circle Internet Group",
+    "asset_type": "stock",
+    "image": "https://coin-images.coingecko.com/coins/images/102173742/large/circle-internet-group-tokenized-bStocks-crclb.png?1781196448",
+    "tokenized_market_data": {
+      "current_price": 46.02,
+      "market_cap": 291998814,
+      "total_volume": 29615274,
+      "high_24h": 47.68,
+      "low_24h": 43.88,
+      "price_change_24h": 0.988695,
+      "price_change_percentage_24h": 2.19578,
+      "market_cap_change_24h": 7706932,
+      "market_cap_change_percentage_24h": 2.71092,
+      "last_updated": "2026-12-08T10:17:10Z",
+      "sparkline_in_7d": {
+        "price": [
+          51.31,
+          52.05,
+          51.93
+        ]
+      },
+      "price_change_percentage_1h_in_currency": -0.63201,
+      "price_change_percentage_24h_in_currency": 2.19578,
+      "price_change_percentage_7d_in_currency": -10.41165
+    }
+  }
+]

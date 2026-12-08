@@ -199,6 +199,8 @@ export function Billboard() {
       level: c.safety.level,
     }));
 
+  const wall = useWallStreet(inView && g.wide);
+
   useEffect(() => {
     const el = sectionRef.current;
     if (!el) return;
@@ -300,7 +302,7 @@ export function Billboard() {
               opacity: scale ? 1 : 0,
             }}
           >
-            <Scene g={g} lit={lit} ticker={ticker} onEnter={enter} onLeave={leave} />
+            <Scene g={g} lit={lit} ticker={ticker} wall={wall} onEnter={enter} onLeave={leave} />
           </div>
           {/* lens: haze up top, street shadow below, soft vignette */}
           <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(230,240,250,0.16),transparent_22%,transparent_70%,rgba(5,8,14,0.45))]" />
@@ -329,12 +331,14 @@ function Scene({
   g,
   lit,
   ticker,
+  wall,
   onEnter,
   onLeave,
 }: {
   g: Geo;
   lit: number;
   ticker: TickerItem[];
+  wall: WallStreet | null;
   onEnter: (i: number) => void;
   onLeave: () => void;
 }) {
@@ -371,7 +375,7 @@ function Scene({
         className="absolute inset-0 [transform-style:preserve-3d]"
         style={{ transform: `rotateX(${g.tilt}deg)`, transformOrigin: `50% ${bottom}px` }}
       >
-        {g.wide && <Neighbours g={g} bottom={bottom} />}
+        {g.wide && <Neighbours g={g} bottom={bottom} wall={wall} />}
 
         {/* The tower */}
         <div
@@ -490,13 +494,13 @@ function Scene({
 }
 
 /* Limestone on the left, a dark glass tower with its own screen on the right. */
-function Neighbours({ g, bottom }: { g: Geo; bottom: number }) {
+function Neighbours({ g, bottom, wall }: { g: Geo; bottom: number; wall: WallStreet | null }) {
   const h = 3200;
   const reach = g.R * 1.18;
   return (
     <>
       <div
-        className="absolute"
+        className="absolute overflow-hidden"
         style={{
           width: 1600,
           height: h * 0.62,
@@ -511,7 +515,10 @@ function Neighbours({ g, bottom }: { g: Geo; bottom: number }) {
             "linear-gradient(180deg,#3b4658,#1e2633)",
           ].join(","),
         }}
-      />
+      >
+        {/* Vertical LED banner on the side facing the street: the Wall Street half of the story. */}
+        <WallStreetBanner wall={wall} top={h * 0.62 - bottom - 120} />
+      </div>
       <div
         className="absolute"
         style={{
@@ -904,6 +911,97 @@ function StocksDemo({ lit }: { lit: boolean }) {
           </span>
         </span>
       ))}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* "Wall Street on Solana": vertical banner on the limestone building   */
+/* ------------------------------------------------------------------ */
+
+interface WallStreet {
+  rows: { id: string; symbol: string; change: number | null; gold: boolean }[];
+  /** Tokenized assets that passed the $1 test buy on Solana right now; null while loading. */
+  buyable: number | null;
+}
+
+type AssetsPage = { rows: AssetRow[]; total: number };
+const assetsUrl = (q: string) => `/api/assets?${q}&buyStatus=buyable&sort=volume&dir=desc&showRisky=true`;
+
+/**
+ * Live data for the banner: the most traded tokenized stocks and gold that passed the $1 test buy,
+ * and how many tokenized assets are buyable on Solana now. Only fetched while the billboard is on
+ * screen (wide layouts), from the app's own cached screener (no extra CoinGecko calls per visit).
+ */
+function useWallStreet(enabled: boolean): WallStreet | null {
+  const opts = { enabled, staleTime: 5 * 60_000 } as const;
+  const stock = useQuery({ ...opts, queryKey: ["wall", "stock"], queryFn: () => fetchJson<AssetsPage>(assetsUrl("class=stock&limit=3")) });
+  const gold = useQuery({ ...opts, queryKey: ["wall", "commodity"], queryFn: () => fetchJson<AssetsPage>(assetsUrl("class=commodity&limit=1")) });
+  const etf = useQuery({ ...opts, queryKey: ["wall", "etf"], queryFn: () => fetchJson<AssetsPage>(assetsUrl("class=etf&limit=1")) });
+  const pre = useQuery({ ...opts, queryKey: ["wall", "pre_ipo"], queryFn: () => fetchJson<AssetsPage>(assetsUrl("class=pre_ipo&limit=1")) });
+  if (!stock.data) return null;
+  const pick = (r: AssetRow, isGold: boolean) => ({ id: r.id, symbol: r.symbol, change: r.change24hPct, gold: isGold });
+  const rows = [...stock.data.rows.slice(0, 3).map((r) => pick(r, false)), ...(gold.data?.rows ?? []).slice(0, 1).map((r) => pick(r, true))];
+  const parts = [stock.data, gold.data, etf.data, pre.data];
+  const buyable = parts.every(Boolean) ? parts.reduce((n, p) => n + (p?.total ?? 0), 0) : null;
+  return { rows, buyable };
+}
+
+/** Big, few words: the facade is seen side-on, so every line is a headline. */
+function WallStreetBanner({ wall, top }: { wall: WallStreet | null; top: number }) {
+  return (
+    <div
+      className="absolute overflow-hidden rounded-md bg-[#04081a] ring-[10px] ring-[#0b0e16]"
+      style={{ right: 26, top, width: 300, height: 1240 }}
+    >
+      <div className="absolute inset-0 bg-[radial-gradient(90%_40%_at_50%_0%,rgba(56,189,248,0.3),transparent_70%)]" />
+      <div className="relative flex h-full flex-col items-end px-6 py-10 text-right text-white">
+        <p className="text-[58px] leading-[0.92] font-black tracking-tight">
+          WALL
+          <br />
+          STREET
+          <br />
+          <span className="text-[#ffd23f]">
+            ON
+            <br />
+            SOLANA
+          </span>
+        </p>
+        <div className="mt-7 h-1.5 w-full rounded bg-white/15" />
+        <ul className="mt-5 w-full flex-1 space-y-4">
+          {(wall?.rows ?? []).map((r, k) => (
+            <li key={r.id} className="ts-wall-row font-mono" style={{ animationDelay: `${k * 160}ms` }}>
+              <span className="flex items-baseline justify-end gap-3">
+                <span className="text-[44px] leading-none font-black">{r.symbol}</span>
+                <span className="text-safe text-[40px] leading-none font-black">✓</span>
+              </span>
+              <span className="mt-1 flex items-baseline justify-end gap-3">
+                {r.gold && <span className="text-[26px] font-bold text-[#ffd23f]">GOLD</span>}
+                <span className={cn("text-[28px] font-bold", (r.change ?? 0) >= 0 ? "text-safe" : "text-danger")}>
+                  {r.change == null ? "" : `${r.change >= 0 ? "+" : "−"}${Math.abs(r.change).toFixed(1)}%`}
+                </span>
+              </span>
+            </li>
+          ))}
+        </ul>
+        <div className="h-1.5 w-full rounded bg-white/15" />
+        <p className="mt-5 text-[84px] leading-none font-black tabular-nums">
+          {wall?.buyable == null ? "—" : wall.buyable.toLocaleString("en-US")}
+        </p>
+        <p className="mt-2 text-[34px] leading-tight font-bold text-white/85">
+          buyable on
+          <br />
+          Solana now
+        </p>
+        <p className="mt-5 text-[20px] leading-snug font-semibold text-white/60">
+          ✓ passed a real
+          <br />
+          $1 test buy
+          <br />
+          Data by CoinGecko API
+        </p>
+      </div>
+      <div className="ts-led ts-wall-scan pointer-events-none absolute inset-0" />
     </div>
   );
 }

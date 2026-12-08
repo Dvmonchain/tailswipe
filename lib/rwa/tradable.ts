@@ -37,7 +37,15 @@ const CLOSED_TTL_SECONDS = 15 * 60;
 /** A failed test buy may be transient (stale route, slippage): try again soon. */
 const FAILED_TTL_SECONDS = 5 * 60;
 const GAP_MS = env.JUPITER_API_KEY ? 1_100 : 2_200;
-const key = (mint: string) => `rwa:buy:v3:${mint}`;
+const key = (mint: string) => `rwa:buy:v4:${mint}`;
+/**
+ * Results are kept a day but count as fresh only for their TTL (30 min, 15 when market-closed, 5
+ * after a failed test). A stale result is still served while a fresh check runs in the background,
+ * so a token never flickers back to "checking" (and out of the feed) when its 30 minutes are up.
+ */
+const KEEP_SECONDS = 24 * 60 * 60;
+type Stored = { check: BuyCheck; at: number };
+const isStale = (v: Stored) => Date.now() - v.at > ttlFor(v.check) * 1000;
 /** ≈ $1 of SOL in lamports for the SOL route check (amount only needs to be in the right range). */
 const SOL_PROBE_LAMPORTS = "7000000";
 /** Retry amount when Jupiter says $1 is under the minimum (Ondo: "minimum size of $1 USD"). */
@@ -93,22 +101,24 @@ let running = false;
 
 /** Cached result, or "checking" (and the mint is queued). */
 export async function getRoute(mint: string, priority = 0): Promise<RouteInfo> {
-  const hit = await getCache().get<BuyCheck>(key(mint));
-  if (hit !== undefined) return toRouteInfo(hit);
-  enqueueTradable([{ mint, priority }]);
-  return PENDING_ROUTE;
+  const hit = await getCache().get<Stored>(key(mint));
+  if (hit === undefined || isStale(hit)) enqueueTradable([{ mint, priority }]);
+  return hit ? toRouteInfo(hit.check) : PENDING_ROUTE;
 }
 
-/** Batch lookup without queueing; missing entries come back "checking". */
+/** Batch lookup; missing entries come back "checking". Stale ones are served and queued for a refresh. */
 export async function peekRoutes(mints: string[]): Promise<Map<string, RouteInfo>> {
   const cache = getCache();
   const out = new Map<string, RouteInfo>();
+  const stale: Job[] = [];
   await Promise.all(
     mints.map(async (m) => {
-      const v = await cache.get<BuyCheck>(key(m));
-      out.set(m, v === undefined ? PENDING_ROUTE : toRouteInfo(v));
+      const v = await cache.get<Stored>(key(m));
+      out.set(m, v === undefined ? PENDING_ROUTE : toRouteInfo(v.check));
+      if (v && isStale(v)) stale.push({ mint: m, priority: 0 });
     }),
   );
+  if (stale.length) enqueueTradable(stale);
   return out;
 }
 
@@ -198,11 +208,12 @@ async function drain() {
     while (queue.size) {
       const next = [...queue.values()].sort((a, b) => b.priority - a.priority)[0]!;
       queue.delete(next.mint);
-      if ((await cache.get<BuyCheck>(key(next.mint))) !== undefined) continue;
+      const have = await cache.get<Stored>(key(next.mint));
+      if (have && !isStale(have)) continue;
       try {
         const res = await checkBuyability(next.mint);
         retries.delete(next.mint);
-        await cache.set(key(next.mint), res, ttlFor(res));
+        await cache.set(key(next.mint), { check: res, at: Date.now() } satisfies Stored, KEEP_SECONDS);
         await wait(GAP_MS);
       } catch (e) {
         if (!(e instanceof Inconclusive)) console.warn(`[buy-check] ${next.mint} error`, e);

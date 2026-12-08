@@ -409,6 +409,33 @@
   background-image: radial-gradient(rgba(255, 255, 255, 0.06) 0.9px, transparent 1.3px);
   background-size: 4px 4px;
 }
+/* Wall Street banner: rows flick on like an LED sign, then a slow scan line sweeps down. */
+@keyframes ts-wall-in {
+  0% { opacity: 0; transform: translateX(24px); }
+  60% { opacity: 1; }
+  100% { opacity: 1; transform: none; }
+}
+.ts-wall-row {
+  animation: ts-wall-in 0.6s ease-out both;
+}
+@keyframes ts-wall-scan {
+  from { background-position: 0 0, 0 -1200px; }
+  to { background-position: 0 0, 0 1200px; }
+}
+.ts-wall-scan {
+  background-image:
+    radial-gradient(rgba(255, 255, 255, 0.06) 0.9px, transparent 1.3px),
+    linear-gradient(180deg, transparent 45%, rgba(255, 255, 255, 0.07) 50%, transparent 55%);
+  background-size: 4px 4px, 100% 1200px;
+  background-repeat: repeat, no-repeat;
+  animation: ts-wall-scan 6s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ts-wall-row,
+  .ts-wall-scan {
+    animation: none;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .ts-underline {
     transition: none;

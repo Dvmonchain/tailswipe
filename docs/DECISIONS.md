@@ -1110,3 +1110,19 @@ changes.
   themselves." (`lib/disclaimer.ts`). Checked at 320, 375, 768 and 1440px:
   no overflow, a soft shadow keeps it readable over the moonlight
   (`docs/qa/footer-*.png`).
+
+## "Wall Street on Solana" banner; buy checks never flicker (8 Dec 2026)
+
+- The limestone building left of the billboard tower carries a vertical LED
+  banner: WALL STREET ON SOLANA, the three most traded tokenized stocks and the
+  most traded gold token that passed the $1 test buy (✓, live 24h change), and
+  how many tokenized assets are buyable on Solana now, with "Data by CoinGecko
+  API". The facade is seen side-on, so it is narrow, right-aligned and big.
+  Data comes from the app's own screener (`buyStatus=buyable`), fetched only
+  while the billboard is on screen; rows flick on and a scan line sweeps (both
+  off with reduced motion). Wide layouts only, like the neighbouring buildings.
+- Found while building it: a token's buy check expired after 30 minutes and
+  showed "checking" until re-tested, so gold briefly vanished from the feed.
+  Results are now kept a day and served while a fresh check runs whenever
+  they are older than their TTL (30 / 15 / 5 min): still re-tested every 30
+  minutes, never flickering out.

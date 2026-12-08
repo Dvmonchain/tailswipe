@@ -21,6 +21,18 @@ const schema = z.object({
   ),
   UPSTASH_REDIS_REST_URL: z.preprocess(emptyToUndefined, z.string().url().optional()),
   UPSTASH_REDIS_REST_TOKEN: optionalString,
+  /**
+   * Public wallet address used as the buyer when test-simulating $1 RWA buys (nothing is signed or
+   * sent). It must hold > $1 USDC and a little SOL, or Jupiter answers "Insufficient funds" and the
+   * test can't run. Not a secret. Default: a large, long-lived USDC holder on mainnet.
+   */
+  BUY_CHECK_TAKER: z.preprocess(
+    emptyToUndefined,
+    z
+      .string()
+      .regex(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/)
+      .default("7VHUFJHWu2CuExkJcJrzhQPJ2oygupTWkL2A2For4BmE"),
+  ),
   NEXT_PUBLIC_APP_URL: z.preprocess(emptyToUndefined, z.string().url().default("http://localhost:3000")),
 });
 

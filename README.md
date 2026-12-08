@@ -177,6 +177,7 @@ or written to logs.
 | `SOLANA_RPC_URL` | No | Private RPC for wallet balances. Defaults to the rate-limited public mainnet RPC. |
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | No | Shared cache across serverless instances, persistent watchlist sync and analytics. In-memory otherwise. |
 | `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | No | AI-written summaries. Template summaries otherwise. |
+| `BUY_CHECK_TAKER` | No | Public wallet address used as the test buyer when checking whether tokenized assets can be bought (simulation only: nothing is signed or sent). Must hold a little USDC and SOL. Defaults to a large public USDC holder. Not a secret. |
 | `ADMIN_SECRET` | No | Protects `GET /api/admin/rwa/refresh` (forces an RWA rebuild). The route is disabled when unset. |
 
 ## How CoinGecko API is used
@@ -282,6 +283,31 @@ downgrade.
   - Uses Jupiter `GET /swap/v2/build`.
   - The server assembles a v0 transaction where the user is the only signer,
     and simulates it before the wallet prompts.
+- **Buyability check for tokenized assets** (`lib/rwa/buyStatus.ts`,
+  `lib/rwa/tradable.ts`), cached 30 minutes per token:
+  1. Read the mint account (`getAccountInfo`, jsonParsed): Token-2022
+     extensions such as frozen-by-default (KYC), transfer hook, paused, scaled
+     UI amount (xStocks) and transfer fee.
+  2. Jupiter `GET /order` for $1 of USDC with a funded test wallet as taker,
+     so Jupiter builds the real transaction.
+  3. `simulateTransaction` on that transaction (`sigVerify: false`,
+     `replaceRecentBlockhash: true`). Nothing is signed or sent.
+  4. Jupiter `GET /order` for about $1 of SOL, to know whether SOL also works.
+  - Result: **buyable** (route + passing simulation), **restricted** (the
+    issuer's rules block it: frozen accounts, transfer hook, allowlist, paused),
+    **no market** (no Jupiter route), or **not on Solana** (Analyst only,
+    "View only"). Raw failures are logged; people see a plain-English reason.
+  - SOL is a second way to pay, not a requirement: Jupiter refuses SOL for
+    every Ondo token ("Only USDC is available for swapping with Ondo tokens")
+    although their USDC buys simulate fine.
+  - With a wallet connected, the buy sheet builds the user's own transaction
+    and simulates it again before Confirm is enabled.
+  - Restricted tokens link to the issuer's official site from CoinGecko's
+    coin data (`/coins/{id}` → `links.homepage`), never a guessed URL.
+  - Real samples behind the unit tests: `docs/samples/buy_check_samples.json`.
+- **Real $1 buys on mainnet** (made by the owner from Phantom):
+  - TSLAx (stock): _signature pending_
+  - XAUT0 (commodity): _signature pending_
 - **Watchlist sync:** the wallet signs a message (Ed25519, no transaction)
   that binds the wallet, a timestamp and a SHA-256 hash of the list. The server
   verifies it with Node's built-in crypto before saving.
@@ -338,7 +364,13 @@ the breakdown on every asset).
 - A notice on tokenized-asset cards, asset pages and every tokenized buy sheet
   says: "Tokenized stocks may
   not be available in your country (e.g. not for US persons). Check the
-  issuer's terms."
+  issuer's terms." Every tokenized buy sheet also says: "Issuer terms apply;
+  some tokenized assets aren't available in every country (e.g. US persons)."
+- Each tokenized asset says exactly what it is, per class: "A token issued by
+  Tether that tracks gold — not physical gold itself." / "A token issued by
+  xStocks that tracks Tesla shares — not the shares themselves." Commodities
+  are never called shares.
+- Buys of tokenized assets are blocked when Jupiter's price impact is above 3%.
 - US stock tokens show NYSE hours: 09:30–16:00 New York time on weekdays, with
   2026–2027 holidays and early closes from a static calendar.
   - When the market is closed, cards say the token trades 24/7 but its price
@@ -349,8 +381,8 @@ the breakdown on every asset).
 
 | Suite | What it covers |
 |---|---|
-| `pnpm check` | Strict typecheck, lint, 219 unit tests: scores, feeds, ticker rules, screener query, compare maths, CSV, treemap, heatmap recompute, watchlist merge and signature check, market hours |
-| `pnpm test:e2e` | 72 Playwright tests at 375px and 1440px. Swipe and buy flow with a fake Wallet Standard wallet; RWA cards and market hours; Analyst flow (Stocks → green only → sort by volume → open detail → chart readout); compare, CSV, heatmap; watchlist; axe accessibility on every main page |
+| `pnpm check` | Strict typecheck, lint, 251 unit tests: scores, feeds, ticker rules, RWA buyability (from real simulation samples), screener query, compare maths, CSV, treemap, heatmap recompute, watchlist merge and signature check, market hours |
+| `pnpm test:e2e` | 84 Playwright tests at 375px and 1440px. Swipe and buy flow with a fake Wallet Standard wallet; RWA cards and market hours; Analyst flow (Stocks → green only → sort by volume → open detail → chart readout); compare, CSV, heatmap; watchlist; axe accessibility on every main page |
 | `pnpm test:live` | 34 live steps against the real CoinGecko API through the running app: all 6 Swipe feeds, token and asset pages and charts, holders, prices, wallet PnL, search, rates, screener filters and sort, market strip, heatmap, compare and CSV |
 
 ## Architecture

@@ -5,7 +5,8 @@ import type { FeedCard } from "@/lib/feed/types";
 import { rowToCard } from "./feed";
 import { ensureUniverse, type UniverseAsset } from "./resolver";
 import { toAssetRow } from "./rows";
-import { getRoute, peekRoutes } from "./tradable";
+import { peekIssuerSites } from "./issuerSite";
+import { getRoute, NOT_ON_SOLANA, PENDING_ROUTE, peekRoutes } from "./tradable";
 
 /**
  * Data for the unified tokenized-asset page /asset/[id] (id = CoinGecko coin id of the token,
@@ -36,8 +37,9 @@ export async function getAssetDetail(id: string): Promise<AssetLookup> {
   if (!a) return u.partial ? { status: "loading" } : { status: "not_found" };
 
   // The page someone opened gets a fresh route check (top priority) when it isn't cached.
-  const route = a.solanaMint ? await getRoute(a.solanaMint, 1e13) : { tradable: false as const, via: null };
-  const row = toAssetRow(a, route);
+  const route = a.solanaMint ? await getRoute(a.solanaMint, 1e13) : NOT_ON_SOLANA;
+  const site = route.buyStatus === "restricted" ? ((await peekIssuerSites([a.id])).get(a.id) ?? null) : null;
+  const row = toAssetRow(a, route, site);
 
   const sibs = u.assets.filter((x) => x.rwaId === a.rwaId && x.id !== a.id);
   const routes = await peekRoutes(sibs.flatMap((s) => (s.solanaMint ? [s.solanaMint] : [])));
@@ -45,9 +47,7 @@ export async function getAssetDetail(id: string): Promise<AssetLookup> {
     .map((s) =>
       toAssetRow(
         s,
-        s.solanaMint
-          ? (routes.get(s.solanaMint) ?? { tradable: "pending", via: null })
-          : { tradable: false, via: null },
+        s.solanaMint ? (routes.get(s.solanaMint) ?? PENDING_ROUTE) : NOT_ON_SOLANA,
       ),
     )
     .sort(

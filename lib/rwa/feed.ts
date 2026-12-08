@@ -55,7 +55,18 @@ export function rowToCard(r: AssetRow): FeedCard | null {
     sells24h: null,
     gtVerified: false,
     assetClass: r.assetClass,
-    rwa: { ...r.rwa, assetId: r.id, tradable: r.tradable, via: r.via },
+    rwa: {
+      ...r.rwa,
+      assetId: r.id,
+      tradable: r.tradable,
+      via: r.via,
+      buyStatus: r.buyStatus,
+      buyReason: r.buyReason,
+      payWith: r.payWith,
+      uiMultiplier: r.uiMultiplier,
+      transferFeeBps: r.transferFeeBps,
+      issuerSiteUrl: r.issuerSiteUrl,
+    },
     sparkline7d: r.sparkline7d,
     safety: {
       kind: "quality",
@@ -89,6 +100,8 @@ export interface RwaFeedRequest {
   mode: RwaFeedMode;
   cursor: number;
   showRisky: boolean;
+  /** Also show Solana assets that can't be bought right now (restricted / no market), after the buyable ones. */
+  viewOnly?: boolean;
 }
 
 export async function getRwaFeed(req: RwaFeedRequest): Promise<FeedResponse> {
@@ -103,7 +116,7 @@ export async function getRwaFeed(req: RwaFeedRequest): Promise<FeedResponse> {
   const offset = (req.cursor - 1) * RWA_PAGE_SIZE;
   const res = await getRwaRows({
     tab: req.tab,
-    solanaOnly: true,
+    feed: req.viewOnly ? "viewOnly" : "buyable",
     showRisky: req.showRisky,
     ids,
     sort: SORT[req.mode],
@@ -118,6 +131,13 @@ export async function getRwaFeed(req: RwaFeedRequest): Promise<FeedResponse> {
       .slice(offset, offset + RWA_PAGE_SIZE);
   }
   const cards = rows.map(rowToCard).filter((c): c is FeedCard => c !== null);
+  // Counts for the "Show view-only assets" toggle and the empty-tab explainer (first page only).
+  const counts =
+    req.cursor === 1
+      ? await getRwaRows({ tab: req.tab, feed: "viewOnly", showRisky: true, sort: "volume", dir: "desc", offset: 0, limit: 100_000 })
+      : null;
+  const buyableTotal = counts?.rows.filter((r) => r.buyStatus === "buyable").length;
+  const viewOnlyTotal = counts?.rows.filter((r) => r.buyStatus === "restricted" || r.buyStatus === "no_liquidity").length;
   const more = offset + RWA_PAGE_SIZE < res.total;
   return {
     mode: req.mode,
@@ -126,5 +146,7 @@ export async function getRwaFeed(req: RwaFeedRequest): Promise<FeedResponse> {
     hiddenRisky: req.cursor === 1 ? res.hiddenRisky : 0,
     generatedAt: new Date().toISOString(),
     loading: res.loading,
+    buyableTotal,
+    viewOnlyTotal,
   };
 }

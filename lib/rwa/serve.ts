@@ -1,9 +1,10 @@
 import "server-only";
 import { queryRows, type RowQuery } from "@/lib/assets/query";
 import type { AssetRow, AssetTab } from "@/lib/assets/types";
-import { ensureUniverse, type Universe } from "./resolver";
+import { ensureUniverse, type Universe, type UniverseAsset } from "./resolver";
 import { toAssetRow } from "./rows";
-import { enqueueTradable, peekRoutes } from "./tradable";
+import { peekIssuerSites } from "./issuerSite";
+import { enqueueTradable, NOT_ON_SOLANA, PENDING_ROUTE, peekRoutes } from "./tradable";
 
 export { SORT_KEYS, type SortKey } from "@/lib/assets/query";
 
@@ -33,14 +34,11 @@ export async function getAllRwaRows(tab: AssetTab): Promise<RwaUniverseRows> {
   const u = await ensureUniverse();
   if (!u) return { rows: [], loading: true, stage: "starting", counts: null };
   const routes = await peekRoutes(u.assets.filter((a) => a.solanaMint).map((a) => a.solanaMint!));
-  const rows = u.assets
-    .filter((a) => tab === "all" || a.assetClass === tab)
-    .map((a) =>
-      toAssetRow(
-        a,
-        a.solanaMint ? (routes.get(a.solanaMint) ?? { tradable: "pending", via: null }) : { tradable: false, via: null },
-      ),
-    );
+  const inTab = u.assets.filter((a) => tab === "all" || a.assetClass === tab);
+  const routeOf = (a: UniverseAsset) => (a.solanaMint ? (routes.get(a.solanaMint) ?? PENDING_ROUTE) : NOT_ON_SOLANA);
+  // Restricted tokens link to the issuer's official site (CoinGecko coin data).
+  const sites = await peekIssuerSites(inTab.filter((a) => routeOf(a).buyStatus === "restricted").map((a) => a.id));
+  const rows = inTab.map((a) => toAssetRow(a, routeOf(a), sites.get(a.id) ?? null));
   return { rows, loading: u.partial, stage: u.stage, counts: u.counts };
 }
 
@@ -48,7 +46,7 @@ export async function getAllRwaRows(tab: AssetTab): Promise<RwaUniverseRows> {
 export function prioritiseRoutes(page: readonly AssetRow[]) {
   enqueueTradable(
     page
-      .filter((r) => r.assetClass !== "meme" && r.solanaMint && r.tradable === "pending")
+      .filter((r) => r.assetClass !== "meme" && r.solanaMint && r.buyStatus === "checking")
       .map((r) => ({ mint: r.solanaMint!, priority: 1e12 })),
   );
 }

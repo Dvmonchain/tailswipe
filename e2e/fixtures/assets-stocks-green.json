@@ -225,7 +225,16 @@
         "venueCount": 55,
         "mintAuthority": true,
         "freezeAuthority": true
-      }
+      },
+      "buyStatus": "buyable",
+      "buyReason": "ok",
+      "payWith": [
+        "USDC",
+        "SOL"
+      ],
+      "uiMultiplier": 1,
+      "transferFeeBps": 0,
+      "issuerSiteUrl": null
     },
     {
       "id": "coinbase-xstock",
@@ -452,7 +461,16 @@
         "venueCount": 40,
         "mintAuthority": null,
         "freezeAuthority": null
-      }
+      },
+      "buyStatus": "buyable",
+      "buyReason": "ok",
+      "payWith": [
+        "USDC",
+        "SOL"
+      ],
+      "uiMultiplier": 1,
+      "transferFeeBps": 0,
+      "issuerSiteUrl": null
     },
     {
       "id": "spacex-backpack-securities",
@@ -654,7 +672,7 @@
             "priority": 60
           },
           {
-            "text": "Tracks the market average closely (−0.01%)",
+            "text": "Tracks the market average closely (\u22120.01%)",
             "tone": "good",
             "priority": 55
           },
@@ -679,7 +697,16 @@
         "venueCount": 49,
         "mintAuthority": true,
         "freezeAuthority": true
-      }
+      },
+      "buyStatus": "buyable",
+      "buyReason": "ok",
+      "payWith": [
+        "USDC",
+        "SOL"
+      ],
+      "uiMultiplier": 1,
+      "transferFeeBps": 0,
+      "issuerSiteUrl": null
     },
     {
       "id": "tesla-ondo-tokenized-stock",
@@ -881,7 +908,7 @@
             "priority": 60
           },
           {
-            "text": "Tracks the market average closely (−0.10%)",
+            "text": "Tracks the market average closely (\u22120.10%)",
             "tone": "good",
             "priority": 55
           },
@@ -906,7 +933,16 @@
         "venueCount": 55,
         "mintAuthority": null,
         "freezeAuthority": null
-      }
+      },
+      "buyStatus": "buyable",
+      "buyReason": "ok",
+      "payWith": [
+        "USDC",
+        "SOL"
+      ],
+      "uiMultiplier": 1,
+      "transferFeeBps": 0,
+      "issuerSiteUrl": null
     },
     {
       "id": "circle-xstock",
@@ -1133,7 +1169,16 @@
         "venueCount": 44,
         "mintAuthority": true,
         "freezeAuthority": true
-      }
+      },
+      "buyStatus": "buyable",
+      "buyReason": "ok",
+      "payWith": [
+        "USDC",
+        "SOL"
+      ],
+      "uiMultiplier": 1,
+      "transferFeeBps": 0,
+      "issuerSiteUrl": null
     },
     {
       "id": "nvidia-xstock",
@@ -1360,7 +1405,16 @@
         "venueCount": 51,
         "mintAuthority": true,
         "freezeAuthority": true
-      }
+      },
+      "buyStatus": "buyable",
+      "buyReason": "ok",
+      "payWith": [
+        "USDC",
+        "SOL"
+      ],
+      "uiMultiplier": 1,
+      "transferFeeBps": 0,
+      "issuerSiteUrl": null
     }
   ],
   "total": 6,

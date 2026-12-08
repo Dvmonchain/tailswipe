@@ -8,6 +8,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ApiTag } from "@/components/api/ApiTag";
 import { TokenAvatar } from "@/components/token/TokenAvatar";
 import { assetHref, tradableLabel } from "@/lib/assets/links";
+import { buyStatusCell } from "@/lib/rwa/buyUi";
 import type { AssetRow } from "@/lib/assets/types";
 import { fetchJson } from "@/lib/client/api";
 import { clearCompare, toggleCompare, useComparePicks } from "@/lib/client/compare";
@@ -357,6 +358,7 @@ function CompareTable({
     },
     { label: "Issuer", cell: (r) => r.rwa?.issuerName ?? "—" },
     { label: "Tradable", cell: (r) => tradableLabel(r).text },
+    { label: "Buyable on Solana", cell: (r) => (r.assetClass === "meme" ? "—" : buyStatusCell(r.buyStatus).text) },
   ];
   return (
     <div className="overflow-x-auto rounded-2xl ring-1 ring-white/[0.06]">

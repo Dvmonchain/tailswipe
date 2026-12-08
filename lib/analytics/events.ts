@@ -11,6 +11,7 @@ export const CLIENT_EVENTS = [
   "api_overlay_on",
   "asset_class_switch",
   "asset_page",
+  "swipe_save_viewonly",
 ] as const;
 
 /** Recorded by the server itself (trustworthy). */
@@ -23,6 +24,7 @@ export type EventName = ClientEvent | ServerEvent;
 export const EVENT_LABELS: Record<EventName, string> = {
   swipe_skip: "Cards skipped",
   swipe_buy: "Buy sheets opened",
+  swipe_save_viewonly: "View-only assets saved",
   details_open: "Details opened",
   token_page: "Token pages viewed",
   wallet_connect: "Wallets connected",

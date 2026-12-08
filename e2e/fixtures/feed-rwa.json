@@ -39,7 +39,16 @@
         "freezeAuthority": true,
         "assetId": "spacex-backpack-securities",
         "tradable": true,
-        "via": "pool"
+        "via": "pool",
+        "buyStatus": "buyable",
+        "buyReason": "ok",
+        "payWith": [
+          "USDC",
+          "SOL"
+        ],
+        "uiMultiplier": 1,
+        "transferFeeBps": 0,
+        "issuerSiteUrl": null
       },
       "sparkline7d": [
         137.4077962688159,
@@ -225,7 +234,7 @@
             "priority": 60
           },
           {
-            "text": "Tracks the market average closely (−0.01%)",
+            "text": "Tracks the market average closely (\u22120.01%)",
             "tone": "good",
             "priority": 55
           },
@@ -277,7 +286,16 @@
         "freezeAuthority": true,
         "assetId": "nvidia-xstock",
         "tradable": true,
-        "via": "pool"
+        "via": "pool",
+        "buyStatus": "buyable",
+        "buyReason": "ok",
+        "payWith": [
+          "USDC",
+          "SOL"
+        ],
+        "uiMultiplier": 1,
+        "transferFeeBps": 0,
+        "issuerSiteUrl": null
       },
       "sparkline7d": [
         154.18886347178358,
@@ -515,7 +533,15 @@
         "freezeAuthority": true,
         "assetId": "closed-xstock",
         "tradable": "market_closed",
-        "via": "rfq"
+        "via": "rfq",
+        "buyStatus": "buyable",
+        "buyReason": "market_closed",
+        "payWith": [
+          "USDC"
+        ],
+        "uiMultiplier": 1,
+        "transferFeeBps": 0,
+        "issuerSiteUrl": null
       },
       "sparkline7d": [
         154.18886347178358,
@@ -719,5 +745,7 @@
   "nextCursor": null,
   "hiddenRisky": 0,
   "generatedAt": "2026-12-08T11:12:15.562Z",
-  "loading": false
+  "loading": false,
+  "buyableTotal": 3,
+  "viewOnlyTotal": 2
 }

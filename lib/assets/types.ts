@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { BUY_REASON, BuyStatusSchema, PayWithSchema, type BuyReason } from "@/lib/rwa/buyStatus";
 
 /**
  * Normalised asset layer shared by Swipe and Analyst modes.
@@ -97,6 +98,18 @@ export const AssetRowSchema = z.object({
   tradable: TradableSchema,
   /** How Jupiter fills it: public pools, or JupiterZ market makers (RFQ). */
   via: z.enum(["pool", "rfq"]).nullable(),
+  /** Can it be bought on Solana for $1 right now (Jupiter route + simulated transaction)? */
+  // Defaults keep rows saved before this field existed (compare list, watchlist) valid.
+  buyStatus: BuyStatusSchema.default("checking"),
+  buyReason: z.enum(Object.keys(BUY_REASON) as [BuyReason, ...BuyReason[]]).default("checking"),
+  /** Ways to pay that Jupiter routes: USDC first (Ondo tokens are USDC-only). */
+  payWith: PayWithSchema.default([]),
+  /** Token-2022 scaled UI multiplier (xStocks): shown amount = raw amount × multiplier. */
+  uiMultiplier: z.number().default(1),
+  /** Token-2022 transfer fee in basis points (0 = none). */
+  transferFeeBps: z.number().default(0),
+  /** Restricted assets: the issuer's official site, from CoinGecko's coin data (never guessed). */
+  issuerSiteUrl: z.string().nullable().default(null),
   rwa: RwaInfoSchema.nullable(),
   /** Memes: the pool the row was read from (links to /token/[mint]?pool=). */
   poolAddress: z.string().nullable().optional(),

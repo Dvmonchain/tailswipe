@@ -11,6 +11,8 @@ import { formatAgeHours, formatCountCompact } from "@/lib/format";
 import { CLASS_LABEL, trackingText } from "@/lib/rwa/display";
 import type { ReasonTone } from "@/lib/safety/score";
 import { cn } from "@/lib/utils";
+import { BUY_REASON } from "@/lib/rwa/buyStatus";
+import { buyStatusCell } from "@/lib/rwa/buyUi";
 import { TokenAvatar } from "./TokenAvatar";
 
 const TONE: Record<ReasonTone, { Icon: typeof Check; className: string }> = {
@@ -58,6 +60,11 @@ function RwaMarket({ card }: { card: FeedCard }) {
       <dl>
         <Row label="Tracks" value={`${rwa.underlyingName} (${rwa.underlying})`} />
         <Row label="Type" value={CLASS_LABEL[card.assetClass ?? "other"]} />
+        <Row
+          label="Buyable on Solana"
+          value={`${buyStatusCell(rwa.buyStatus).text === "✓" ? "Yes" : buyStatusCell(rwa.buyStatus).text} · ${BUY_REASON[rwa.buyReason]}`}
+        />
+        {rwa.payWith.length > 0 && <Row label="Pay with" value={rwa.payWith.join(" or ")} />}
         <Row label="Issuer" value={rwa.issuerName ?? "unknown"} />
         <Row label="Price" value={money(card.priceUsd)} />
         <Row label="Market average" value={money(rwa.referencePriceUsd)} />

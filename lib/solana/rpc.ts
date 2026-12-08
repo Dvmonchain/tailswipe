@@ -96,11 +96,24 @@ const SimulationSchema = z.object({
  * Used to size the compute-unit limit and to catch failures before the wallet
  * prompts.
  */
+const MintInfoSchema = z.object({ value: z.unknown().nullable() });
+
+/** A mint account, jsonParsed (Token-2022 extensions included). null = no such account. */
+export async function getMintAccount(mint: string): Promise<unknown> {
+  const r = await rpc("getAccountInfo", [mint, { encoding: "jsonParsed", commitment: "confirmed" }], MintInfoSchema);
+  return r.value ?? null;
+}
+
 export async function simulateTransaction(base64Tx: string) {
   const r = await rpc(
     "simulateTransaction",
     [base64Tx, { encoding: "base64", sigVerify: false, replaceRecentBlockhash: true, commitment: "processed" }],
     SimulationSchema,
   );
-  return { ok: r.value.err == null, unitsConsumed: r.value.unitsConsumed ?? null, logs: r.value.logs ?? [] };
+  return {
+    ok: r.value.err == null,
+    err: r.value.err ?? null,
+    unitsConsumed: r.value.unitsConsumed ?? null,
+    logs: r.value.logs ?? [],
+  };
 }

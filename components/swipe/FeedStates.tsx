@@ -1,6 +1,7 @@
 "use client";
 
-import { Landmark, RefreshCw, ShieldOff, Snowflake, Sparkles, WifiOff } from "lucide-react";
+import { Eye, Landmark, RefreshCw, ShieldOff, Snowflake, Sparkles, WifiOff } from "lucide-react";
+import { ASSET_TAB_LABEL, type AssetTab } from "@/lib/assets/types";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/client/api";
@@ -69,6 +70,40 @@ export function RwaLoading() {
           Checking every tokenized stock, ETF and commodity on Solana. This takes a few seconds the first time.
         </p>
       </div>
+    </Frame>
+  );
+}
+
+/**
+ * A tokenized-asset tab where nothing can be bought on Solana right now. Explains why instead of
+ * showing an empty deck, and offers the view-only list (watchlist and details still work).
+ */
+export function NoBuyableYet({
+  assetClass,
+  viewOnly,
+  onShowViewOnly,
+}: {
+  assetClass: AssetTab;
+  viewOnly: number;
+  onShowViewOnly: () => void;
+}) {
+  const label = ASSET_TAB_LABEL[assetClass].toLowerCase();
+  return (
+    <Frame>
+      <Landmark aria-hidden className="size-10 text-honey" />
+      <div>
+        <p className="text-lg font-semibold">No {label} you can buy on Solana right now</p>
+        <p className="mt-1 max-w-xs text-sm text-muted-foreground text-pretty">
+          Before showing a Buy button we test a real $1 buy on Solana for every token. Right now none of
+          the {label} here pass: either Jupiter has no market for them yet, or the issuer only lets
+          approved (KYC) wallets hold them.
+        </p>
+      </div>
+      {viewOnly > 0 && (
+        <Button onClick={onShowViewOnly}>
+          <Eye aria-hidden /> Show {viewOnly} view-only asset{viewOnly === 1 ? "" : "s"}
+        </Button>
+      )}
     </Frame>
   );
 }

@@ -1,4 +1,4 @@
-import type { AssetClass, RwaInfo, Tradable } from "@/lib/assets/types";
+import type { AssetClass, AssetRow, RwaInfo, Tradable } from "@/lib/assets/types";
 import type { Confidence, Reason, SafetyLevel } from "@/lib/safety/score";
 
 export type MemeFeedMode = "trending" | "fresh" | "safer";
@@ -26,6 +26,12 @@ export interface CardRwa extends RwaInfo {
   tradable: Tradable;
   /** How Jupiter fills it: public pools, or JupiterZ market makers (RFQ). */
   via: "pool" | "rfq" | null;
+  buyStatus: AssetRow["buyStatus"];
+  buyReason: AssetRow["buyReason"];
+  payWith: AssetRow["payWith"];
+  uiMultiplier: number;
+  transferFeeBps: number;
+  issuerSiteUrl: string | null;
 }
 
 /**
@@ -96,4 +102,7 @@ export interface FeedResponse {
   generatedAt: string;
   /** RWA feeds: the tokenized-asset list is still being built on the server. */
   loading?: boolean;
+  /** RWA class tabs: how many Solana assets in this tab can be bought now / are view-only. */
+  buyableTotal?: number;
+  viewOnlyTotal?: number;
 }

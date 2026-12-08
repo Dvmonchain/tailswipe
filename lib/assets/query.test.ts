@@ -27,6 +27,12 @@ const row = (
   score: { kind: "quality", version: "q1", score: 80, level, flags: [], reasons: [] },
   tradable: true,
   via: "pool",
+  buyStatus: "buyable",
+  buyReason: "ok",
+  payWith: ["USDC", "SOL"],
+  uiMultiplier: 1,
+  transferFeeBps: 0,
+  issuerSiteUrl: null,
   rwa: null,
   ...o,
 });
@@ -85,17 +91,30 @@ describe("screener query", () => {
     expect(p2.rows.map((r) => r.id)).toEqual(["r3", "r4", "r5"]);
   });
 
-  it("solanaOnly keeps routable or deep-enough pending Solana tokens", () => {
-    const rows = [
-      row("ok"),
-      row("viewonly", { solanaMint: null, tradable: false }),
-      row("closed", { tradable: "market_closed" }),
-      row("pendingThin", { tradable: "pending", solanaLiquidityUsd: 100 }),
-      row("pendingDeep", { tradable: "pending", solanaLiquidityUsd: 20_000 }),
-      row("noroute", { tradable: false }),
-    ];
+  const gateRows = () => [
+    row("ok"),
+    row("viewonly", { solanaMint: null, tradable: false, buyStatus: "not_on_solana" }),
+    row("closed", { tradable: "market_closed", buyStatus: "buyable", buyReason: "market_closed" }),
+    row("pendingThin", { tradable: "pending", buyStatus: "checking", solanaLiquidityUsd: 100 }),
+    row("pendingDeep", { tradable: "pending", buyStatus: "checking", solanaLiquidityUsd: 20_000 }),
+    row("noroute", { tradable: false, buyStatus: "no_liquidity", buyReason: "no_route" }),
+    row("kyc", { tradable: false, buyStatus: "restricted", buyReason: "account_frozen" }),
+  ];
+
+  it("the default swipe feed keeps only buyable (or deep-enough, still-checking) Solana tokens", () => {
     expect(
-      queryRows(rows, { ...base, solanaOnly: true, sort: "name", dir: "asc" }).rows.map((r) => r.id),
+      queryRows(gateRows(), { ...base, feed: "buyable", sort: "name", dir: "asc" }).rows.map((r) => r.id),
     ).toEqual(["closed", "ok", "pendingDeep"]);
+  });
+
+  it("the view-only feed shows every Solana token, buyable first", () => {
+    expect(
+      queryRows(gateRows(), { ...base, feed: "viewOnly", sort: "name", dir: "asc" }).rows.map((r) => r.id),
+    ).toEqual(["closed", "ok", "pendingDeep", "pendingThin", "kyc", "noroute"]);
+  });
+
+  it("solanaOnly only drops tokens with no Solana mint; buyStatus filters one status", () => {
+    expect(queryRows(gateRows(), { ...base, solanaOnly: true }).total).toBe(6);
+    expect(queryRows(gateRows(), { ...base, buyStatus: "restricted" }).rows.map((r) => r.id)).toEqual(["kyc"]);
   });
 });

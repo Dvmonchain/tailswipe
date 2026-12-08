@@ -1,18 +1,6 @@
 "use client";
 
-import {
-  AlertTriangle,
-  BadgeCheck,
-  Check,
-  Clock,
-  Droplets,
-  Info,
-  Users,
-  Activity,
-  Landmark,
-  Scale,
-  X,
-} from "lucide-react";
+import { Activity, AlertTriangle, BadgeCheck, Check, Clock, Droplets, Eye, Info, Landmark, Scale, Users, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Sparkline, StaticSparkline } from "@/components/chart/Sparkline";
 import { CoinGeckoAttribution } from "@/components/CoinGeckoAttribution";
@@ -28,6 +16,7 @@ import { CLASS_LABEL, formatUnits, marketLine, trackingText } from "@/lib/rwa/di
 import { cardReasons } from "@/lib/safety/display";
 import type { ReasonTone } from "@/lib/safety/score";
 import { cn } from "@/lib/utils";
+import { buyBlock, tokenFootnote } from "@/lib/rwa/buyUi";
 import { SummaryReader } from "./SummaryReader";
 import { useCardFit } from "./useCardFit";
 
@@ -179,6 +168,18 @@ function RwaIdentity({ card }: { card: FeedCard }) {
   );
 }
 
+/** Not buyable on Solana right now: say so where the market-hours line would be. */
+function ViewOnlyLine({ card }: { card: FeedCard }) {
+  const block = card.rwa ? buyBlock(card.rwa) : null;
+  if (!block) return null;
+  return (
+    <p className="text-warn flex items-center gap-1.5 text-[12px] leading-snug font-semibold" role="status">
+      <Eye className="size-3.5 shrink-0" aria-hidden />
+      View only · {block.label}
+    </p>
+  );
+}
+
 /** "US market open · closes in 2h 05m" (stocks and ETFs). Client-only: it depends on the time. */
 function MarketHours({ card }: { card: FeedCard }) {
   const now = useMinuteClock();
@@ -317,7 +318,7 @@ export function CardFace({ card, isTop }: { card: FeedCard; isTop: boolean }) {
           </div>
         </div>
 
-        {rwa && <MarketHours card={card} />}
+        {rwa && buyBlock(rwa) ? <ViewOnlyLine card={card} /> : rwa && <MarketHours card={card} />}
 
         {/* Short phone screens: the chart moves to Details so the 15-second read stays whole. */}
         <div
@@ -414,7 +415,11 @@ export function CardFace({ card, isTop }: { card: FeedCard; isTop: boolean }) {
         {/* Tokenized assets: always say what they are, inside the card (never behind the buttons). */}
         {rwa && (
           <p className="text-muted-foreground shrink-0 text-center text-[11px] leading-snug text-balance [@media(max-height:700px)]:hidden">
-            A token issued by {rwa.issuerName ?? "its issuer"}, not the share itself.
+            {tokenFootnote({
+              assetClass: card.assetClass ?? "other",
+              issuerName: rwa.issuerName,
+              underlyingName: rwa.underlyingName,
+            })}
           </p>
         )}
         <CoinGeckoAttribution className="shrink-0 self-center [@media(max-height:700px)]:hidden" />

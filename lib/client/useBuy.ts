@@ -13,6 +13,26 @@ import { addSnipe } from "./snipes";
 import { recordSwipe } from "./swipeStats";
 import { useWalletShell } from "./wallet";
 
+/**
+ * Tokenized assets, wallet connected: build this wallet's transaction and test-run it on Solana
+ * before the buy can be confirmed (issuer allowlists, KYC freezes, balance). Nothing is signed.
+ */
+export function useWalletCheck(outputMint: string | null, plan: BuyPlan, taker: string | null, enabled: boolean) {
+  const ready =
+    enabled && Boolean(outputMint) && Boolean(taker) && plan.amount !== "0" && !plan.problem;
+  return useQuery({
+    queryKey: ["walletCheck", plan.inputMint, outputMint, plan.amount, taker],
+    queryFn: () =>
+      fetchJson<SwapOrder>(
+        `/api/swap/order?inputMint=${plan.inputMint}&outputMint=${outputMint}&amount=${plan.amount}&taker=${taker}&simulate=1`,
+      ),
+    enabled: ready,
+    staleTime: 60_000,
+    retry: (n, e) => n < 1 && e instanceof ApiError && (e.isRateLimited || e.status === 502 || e.status === 504),
+    retryDelay: 3_000,
+  });
+}
+
 /** Live price preview (no wallet, no transaction). Refreshes every 20s to respect Jupiter's keyless limit. */
 export function useQuote(outputMint: string | null, plan: BuyPlan, enabled: boolean) {
   const ready = enabled && Boolean(outputMint) && plan.amount !== "0" && plan.problem?.kind !== "BAD_AMOUNT";
@@ -67,7 +87,7 @@ export function useBuy() {
       try {
         setState({ step: "preparing" });
         const order = await fetchJson<SwapOrder>(
-          `/api/swap/order?inputMint=${plan.inputMint}&outputMint=${card.mint}&amount=${plan.amount}&taker=${taker}`,
+          `/api/swap/order?inputMint=${plan.inputMint}&outputMint=${card.mint}&amount=${plan.amount}&taker=${taker}${card.rwa ? "&simulate=1" : ""}`,
         );
         if (order.problem || !order.transaction) {
           return finish({ step: "error", message: order.problem?.message ?? "Jupiter couldn't prepare this swap." });

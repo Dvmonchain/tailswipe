@@ -45,6 +45,16 @@ export function handleError(e: unknown): Response {
           "retry-after": "3",
         });
       case "BAD_REQUEST":
+        // Jupiter's own words are clear for these (seen live, Dec 2026).
+        if (/minimum size/i.test(e.message)) {
+          return errorResponse(400, "BAD_REQUEST", "This issuer's market makers need a little more than $1 after fees. Try $2.");
+        }
+        if (/only usdc is available/i.test(e.message)) {
+          return errorResponse(400, "BAD_REQUEST", "This token can only be bought with USDC.");
+        }
+        if (/market hours/i.test(e.message)) {
+          return errorResponse(400, "BAD_REQUEST", "Buys open when the US market opens.");
+        }
         return errorResponse(400, "BAD_REQUEST", "Jupiter couldn't route this swap. The token may not be tradable right now.");
       case "TIMEOUT":
         return errorResponse(504, "UPSTREAM_TIMEOUT", "Jupiter didn't answer in time (we retried once). Check your connection and try again.");

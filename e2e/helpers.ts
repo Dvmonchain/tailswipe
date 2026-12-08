@@ -4,6 +4,7 @@ import { Keypair, PublicKey, TransactionMessage, VersionedTransaction } from "@s
 import chart from "./fixtures/chart.json" with { type: "json" };
 import feed from "./fixtures/feed.json" with { type: "json" };
 import feedRwa from "./fixtures/feed-rwa.json" with { type: "json" };
+import feedRwaViewOnly from "./fixtures/feed-rwa-viewonly.json" with { type: "json" };
 import assetChart from "./fixtures/asset-chart.json" with { type: "json" };
 import assetDetail from "./fixtures/asset-detail.json" with { type: "json" };
 import assetVenues from "./fixtures/asset-venues.json" with { type: "json" };
@@ -18,6 +19,7 @@ import walletReport from "./fixtures/wallet-report.json" with { type: "json" };
 
 export const FEED = feed;
 export const FEED_RWA = feedRwa;
+export const FEED_RWA_VIEW_ONLY = feedRwaViewOnly;
 export const ASSETS = assetsStocksGreen;
 export const ASSET_DETAIL = assetDetail;
 export const COMPARE = compare;
@@ -33,6 +35,10 @@ export interface MockOptions {
   usdcUnits?: number;
   executeOk?: boolean;
   settings?: Record<string, unknown>;
+  /** Jupiter price impact for quotes (percentage points, e.g. -4.2). */
+  priceImpactPct?: number;
+  /** RWA tabs: pretend nothing in the tab is buyable (empty-tab explainer). */
+  noBuyable?: boolean;
 }
 
 /** Mocks every app API route with fixtures. Nothing leaves the browser. */
@@ -43,8 +49,22 @@ export async function mockApi(page: Page, o: MockOptions = {}) {
   const cards = o.cards ?? feed.cards;
   await page.route("**/api/feed?*", (r) => {
     // Tokenized-asset tabs get the recorded RWA feed; "all" and memes get the meme feed.
-    const cls = new URL(r.request().url()).searchParams.get("assetClass") ?? "meme";
-    if (cls !== "meme" && cls !== "all") return r.fulfill({ json: feedRwa });
+    const u = new URL(r.request().url());
+    const cls = u.searchParams.get("assetClass") ?? "meme";
+    if (cls !== "meme" && cls !== "all") {
+      const viewOnly = u.searchParams.get("viewOnly") === "true";
+      const extra = [feedRwaViewOnly.restricted, feedRwaViewOnly.noMarket];
+      const buyable = o.noBuyable ? [] : feedRwa.cards;
+      return r.fulfill({
+        json: {
+          ...feedRwa,
+          cards: viewOnly ? [...buyable, ...extra] : buyable,
+          buyableTotal: buyable.length,
+          viewOnlyTotal: extra.length,
+          nextCursor: null,
+        },
+      });
+    }
     return r.fulfill({ json: { ...feed, cards, nextCursor: null } });
   });
   await page.route("**/api/rates", (r) => r.fulfill({ json: rates }));
@@ -108,13 +128,14 @@ export async function mockApi(page: Page, o: MockOptions = {}) {
         outAmount: "123456789",
         inUsdValue: 1,
         outUsdValue: 0.99,
-        priceImpactPct: -0.2,
+        priceImpactPct: o.priceImpactPct ?? -0.2,
         slippageBps: 100,
         feeBps: 10,
         router: "metis",
         gasless: false,
         lastValidBlockHeight: taker ? "1" : null,
         problem: null,
+        ...(u.searchParams.get("simulate") === "1" ? { simulated: true } : {}),
       },
     });
   });

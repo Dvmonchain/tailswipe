@@ -36,7 +36,9 @@ export function useDeck(
   paused: boolean,
   initialFeed: FeedResponse | null = null,
 ) {
-  const { showRisky } = useSettings();
+  const { showRisky, showViewOnly } = useSettings();
+  // "Show view-only assets" applies to the tokenized-asset class tabs only.
+  const viewOnly = showViewOnly && assetClass !== "all" && assetClass !== "meme";
   const [seen, setSeen] = useState<Set<string>>(() => (typeof window === "undefined" ? new Set() : loadSeen()));
   // Server-rendered cards show immediately; `seen` is applied by the merge effect
   // after hydration (sessionStorage isn't available on the server).
@@ -45,10 +47,10 @@ export function useDeck(
   );
 
   const query = useInfiniteQuery({
-    queryKey: ["feed", assetClass, mode, showRisky],
+    queryKey: ["feed", assetClass, mode, showRisky, viewOnly],
     queryFn: ({ pageParam }) =>
       fetchJson<FeedResponse>(
-        `/api/feed?assetClass=${assetClass}&mode=${mode}&cursor=${pageParam}&showRisky=${showRisky}`,
+        `/api/feed?assetClass=${assetClass}&mode=${mode}&cursor=${pageParam}&showRisky=${showRisky}${viewOnly ? "&viewOnly=true" : ""}`,
       ),
     initialPageParam: "1",
     ...(initialFeed && {
@@ -73,6 +75,8 @@ export function useDeck(
   const incoming = useMemo(() => query.data?.pages.flatMap((p) => p.cards) ?? [], [query.data]);
   const hiddenRisky = query.data?.pages.reduce((a, p) => a + p.hiddenRisky, 0) ?? 0;
   const serverLoading = query.data?.pages[0]?.loading === true;
+  const buyableTotal = query.data?.pages[0]?.buyableTotal;
+  const viewOnlyTotal = query.data?.pages[0]?.viewOnlyTotal;
 
   // Merge new data into the stable queue whenever the feed changes.
   useEffect(() => {
@@ -113,6 +117,9 @@ export function useDeck(
   return {
     queue,
     hiddenRisky,
+    /** RWA class tabs: Solana assets buyable now / view-only (restricted or no market). */
+    buyableTotal,
+    viewOnlyTotal,
     isLoading: query.isPending,
     isError: query.isError && queue.length === 0,
     error: query.error,

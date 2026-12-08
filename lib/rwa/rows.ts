@@ -53,7 +53,7 @@ export function scoreUniverseAsset(a: UniverseAsset, route: RouteInfo): RwaQuali
   return result;
 }
 
-export function toAssetRow(a: UniverseAsset, route: RouteInfo): AssetRow {
+export function toAssetRow(a: UniverseAsset, route: RouteInfo, issuerSiteUrl: string | null = null): AssetRow {
   const q = scoreUniverseAsset(a, route);
   const tradable = route.tradable;
   return {
@@ -79,6 +79,12 @@ export function toAssetRow(a: UniverseAsset, route: RouteInfo): AssetRow {
       : null,
     tradable: a.solanaMint ? tradable : false,
     via: route.via,
+    buyStatus: a.solanaMint ? route.buyStatus : "not_on_solana",
+    buyReason: a.solanaMint ? route.buyReason : "not_on_solana",
+    payWith: a.solanaMint ? route.payWith : [],
+    uiMultiplier: route.uiMultiplier,
+    transferFeeBps: route.transferFeeBps,
+    issuerSiteUrl: a.solanaMint && route.buyStatus === "restricted" ? issuerSiteUrl : null,
     rwa: {
       rwaId: a.rwaId,
       underlying: a.underlying,

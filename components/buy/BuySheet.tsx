@@ -30,7 +30,17 @@ import { useConnectDialog } from "@/components/wallet/WalletProviders";
 import { useBalances } from "@/lib/client/balances";
 import { useLocalText, useMoney, useRates } from "@/lib/client/rates";
 import { useSettings } from "@/lib/client/settings";
-import { useBuy, useQuote } from "@/lib/client/useBuy";
+import { useBuy, useQuote, useWalletCheck } from "@/lib/client/useBuy";
+import { useWalletShell } from "@/lib/client/wallet";
+import {
+  buyBlock,
+  ELIGIBILITY_LINE,
+  MAX_RWA_IMPACT_PCT,
+  receiveLine,
+  tokenFootnote,
+  uiAmount,
+} from "@/lib/rwa/buyUi";
+import { SIM_PROBLEM } from "@/lib/swap/errors";
 import { formatMoney, lamportsToSol } from "@/lib/currency";
 import type { FeedCard } from "@/lib/feed/types";
 import { BUY_PRESETS_USD, MAX_BUY_USD, solscanTx, type PayToken } from "@/lib/swap/constants";
@@ -60,14 +70,21 @@ export function BuySheet({
   const { address, data: balances } = useBalances();
   const { open: openConnect } = useConnectDialog();
   const { state, buy, reset, connected } = useBuy();
+  const { walletName } = useWalletShell();
 
   const [amountUsd, setAmountUsd] = useState<number>(defaultBuyUsd);
   const [custom, setCustom] = useState("");
-  // null = not chosen yet: tokenized assets default to USDC when the wallet has some, else SOL.
+  // null = not chosen yet: tokenized assets pay with USDC; SOL is the fallback when the wallet has
+  // no USDC and Jupiter routes SOL for this token (it doesn't for Ondo tokens: USDC only).
   const [payChoice, setPayChoice] = useState<PayToken | null>(null);
   const isRwa = !!card?.rwa;
   const usdcAvailable = (balances?.usdcUnits ?? 0) >= 1_000_000;
-  const pay: PayToken = payChoice ?? (isRwa && usdcAvailable ? "USDC" : "SOL");
+  const payWith = card?.rwa?.payWith ?? [];
+  // Not checked yet (empty list): both are offered and the live quote decides.
+  const solRoutes = !isRwa || payWith.length === 0 || payWith.includes("SOL");
+  const usdcOnly = isRwa && !solRoutes;
+  const pay: PayToken =
+    payChoice ?? (isRwa ? (usdcAvailable || !solRoutes || (connected && !balances) ? "USDC" : "SOL") : "SOL");
   const setPay = setPayChoice;
   const [riskAck, setRiskAck] = useState(false);
 
@@ -78,6 +95,8 @@ export function BuySheet({
   const busy = state.step === "preparing" || state.step === "signing" || state.step === "sending";
   const done = state.step === "success" || state.step === "error";
   const quote = useQuote(card?.mint ?? null, plan, open && !busy && !done);
+  // Tokenized assets: test-run this wallet's own transaction on Solana before Confirm.
+  const walletCheck = useWalletCheck(card?.mint ?? null, plan, address ?? null, open && isRwa && connected && !busy && !done);
 
   // Celebrate (respecting reduced motion).
   useEffect(() => {
@@ -94,16 +113,46 @@ export function BuySheet({
   const customValid = custom === "" || (Number(custom) > 0 && Number(custom) <= MAX_BUY_USD);
   const isRed = card.safety.level === "red";
   const q = quote.data && !quote.data.problem ? quote.data : null;
+  const multiplier = card.rwa?.uiMultiplier ?? 1;
   const estTokens =
     q && card.decimals != null
-      ? Number(q.outAmount) / 10 ** card.decimals
+      ? uiAmount(q.outAmount, card.decimals, multiplier)
       : card.priceUsd
         ? amountUsd / card.priceUsd
         : null;
   const impact = q?.priceImpactPct ?? null;
+  // Tokenized assets: refuse a buy that moves the price more than 3%.
+  const impactTooHigh = isRwa && impact !== null && Math.abs(impact) > MAX_RWA_IMPACT_PCT;
+  const block = card.rwa ? buyBlock(card.rwa) : null;
+  const wc = walletCheck.data ?? null;
+  const walletBlocked =
+    wc?.problem?.code === SIM_PROBLEM.restricted || wc?.problem?.code === SIM_PROBLEM.failed;
+  const receive =
+    isRwa && estTokens !== null && card.rwa
+      ? receiveLine({
+          tokens: estTokens,
+          symbol: card.symbol,
+          assetClass: card.assetClass ?? "other",
+          underlying: card.rwa.underlying,
+          underlyingName: card.rwa.underlyingName,
+          tokenPriceUsd: card.priceUsd,
+          referencePriceUsd: card.rwa.referencePriceUsd,
+        })
+      : null;
+  const transferFeeBps = card.rwa?.transferFeeBps ?? 0;
   const solCost = rates ? amountUsd / rates.sol.priceUsd : null;
+  const needsUsdc = usdcOnly && connected && !!balances && !usdcAvailable;
   const canConfirm =
-    connected && customValid && !plan.problem && (!isRed || riskAck) && !busy && !marketClosed;
+    connected &&
+    customValid &&
+    !plan.problem &&
+    (!isRed || riskAck) &&
+    !busy &&
+    !marketClosed &&
+    !block &&
+    !impactTooHigh &&
+    !walletBlocked &&
+    !needsUsdc;
 
   const onConfirm = () => {
     if (!connected) return openConnect();
@@ -133,8 +182,11 @@ export function BuySheet({
           <SuccessView
             symbol={card.symbol}
             rwa={isRwa}
+            walletName={walletName}
             tokens={
-              state.outAmount && card.decimals != null ? Number(state.outAmount) / 10 ** card.decimals : null
+              state.outAmount && card.decimals != null
+                ? uiAmount(state.outAmount, card.decimals, multiplier)
+                : null
             }
             signature={state.signature}
             onDone={() => onOpenChange(false)}
@@ -150,6 +202,22 @@ export function BuySheet({
           <>
             <div className="space-y-4 px-4">
               {isRwa && <EligibilityNotice compact />}
+              {block && (
+                <p className="bg-warn/10 text-warn flex items-start gap-2 rounded-xl p-3 text-sm" role="status">
+                  <ShieldAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
+                  <span>
+                    <strong>{block.label}.</strong> {block.reason}
+                    {block.accessUrl && (
+                      <>
+                        {" "}
+                        <a href={block.accessUrl} target="_blank" rel="noreferrer" className="underline underline-offset-2">
+                          How to get access
+                        </a>
+                      </>
+                    )}
+                  </span>
+                </p>
+              )}
               {marketClosed && (
                 <p className="bg-muted/60 flex items-start gap-2 rounded-xl p-3 text-sm" role="status">
                   <Clock aria-hidden className="mt-0.5 size-4 shrink-0" />
@@ -226,15 +294,21 @@ export function BuySheet({
                 )}
               </fieldset>
 
-              {connected && isRwa && !usdcAvailable && balances && (
+              {connected && isRwa && !usdcAvailable && balances && solRoutes && (
                 <p className="text-muted-foreground text-xs">
                   No USDC in your wallet, so this buy uses SOL. Jupiter swaps it in one step.
                 </p>
               )}
-              {connected && usdcAvailable && (
+              {needsUsdc && (
+                <p className="border-warn/40 bg-warn/5 text-warn rounded-xl border p-3 text-sm">
+                  {card.symbol} can only be bought with USDC, and your wallet has less than 1 USDC. Add USDC
+                  to your wallet to buy it.
+                </p>
+              )}
+              {connected && (isRwa ? usdcAvailable && solRoutes : usdcAvailable) && (
                 <div className="flex items-center gap-2 text-sm" role="radiogroup" aria-label="Pay with">
                   <span className="text-muted-foreground">Pay with</span>
-                  {(["SOL", "USDC"] as const).map((t) => (
+                  {(isRwa ? (["USDC", "SOL"] as const) : (["SOL", "USDC"] as const)).map((t) => (
                     <button
                       key={t}
                       type="button"
@@ -265,11 +339,18 @@ export function BuySheet({
                 {pay === "SOL" && (
                   <Row label="In SOL">{solCost === null ? "…" : `≈ ${solCost.toFixed(5)} SOL`}</Row>
                 )}
-                <Row label="You get (est.)">
+                <Row label={isRwa ? "You receive (est.)" : "You get (est.)"}>
                   {quote.isFetching && !q ? (
                     <span className="text-muted-foreground">Getting price…</span>
                   ) : estTokens === null ? (
                     "unknown"
+                  ) : receive ? (
+                    <>
+                      {receive.tokens}
+                      {receive.underlying && (
+                        <span className="text-muted-foreground block text-xs">{receive.underlying}</span>
+                      )}
+                    </>
                   ) : (
                     `≈ ${fmtTokens(estTokens)} ${card.symbol}`
                   )}
@@ -278,20 +359,53 @@ export function BuySheet({
                   <Row label="Price impact">
                     <span
                       className={cn(
-                        Math.abs(impact) >= 5 ? "text-danger" : Math.abs(impact) >= 1 ? "text-warn" : "",
+                        Math.abs(impact) >= 5 || impactTooHigh
+                          ? "text-danger"
+                          : Math.abs(impact) >= 1
+                            ? "text-warn"
+                            : "",
                       )}
                     >
                       {impact.toFixed(2)}%
                     </span>
                   </Row>
                 )}
-                <Row label="Route">
+                <Row label={isRwa ? "Fees" : "Route"}>
                   Jupiter
                   {card.rwa?.via === "rfq" ? " · market makers" : ""}
                   {q?.feeBps != null ? ` · fee ${(q.feeBps / 100).toFixed(2)}%` : " · best price"}
+                  {transferFeeBps > 0 && (
+                    <span className="text-muted-foreground block text-xs">
+                      + issuer transfer fee {(transferFeeBps / 100).toFixed(2)}%
+                    </span>
+                  )}
                 </Row>
+                <p className="text-muted-foreground text-right text-[11px]">Quote by Jupiter</p>
+                {isRwa && card.rwa?.referencePriceUsd != null && (
+                  <>
+                    <Row label="Reference price">
+                      {money(card.rwa.referencePriceUsd)}
+                      <span className="text-muted-foreground block text-xs">
+                        average across tokenized {card.rwa.underlying}
+                      </span>
+                    </Row>
+                    <p className="text-muted-foreground text-right text-[11px]">Data by CoinGecko API</p>
+                  </>
+                )}
               </dl>
-              <p className="text-muted-foreground -mt-2 text-right text-[11px]">Quote by Jupiter</p>
+              {impactTooHigh && (
+                <p className="bg-danger/10 text-danger rounded-xl p-3 text-sm" role="alert">
+                  Price impact is {Math.abs(impact!).toFixed(2)}%, above our {MAX_RWA_IMPACT_PCT}% limit for
+                  tokenized assets: you&apos;d pay well over the market price. Try a smaller amount or later.
+                </p>
+              )}
+              {isRwa && connected && !block && !plan.problem && (
+                <WalletCheckLine
+                  loading={walletCheck.isFetching && !wc}
+                  passed={wc?.simulated === true}
+                  problem={wc?.problem?.message ?? null}
+                />
+              )}
               {quote.data?.problem && <p className="text-warn text-xs">{quote.data.problem.message}</p>}
               {quote.isError && (
                 <p className="text-warn text-xs">
@@ -340,10 +454,16 @@ export function BuySheet({
                         ? "Approve in your wallet…"
                         : "Sending to Solana…"}
                   </>
+                ) : block ? (
+                  <>{block.label}</>
                 ) : marketClosed ? (
                   <>
                     <Clock aria-hidden /> Opens with the US market
                   </>
+                ) : impactTooHigh ? (
+                  <>Price impact too high</>
+                ) : walletBlocked ? (
+                  <>Can&apos;t buy with this wallet</>
                 ) : plan.problem?.kind === "NO_PRICE" ? (
                   <>
                     <Loader2 className="animate-spin" aria-hidden /> Loading SOL price…
@@ -354,12 +474,19 @@ export function BuySheet({
                   </>
                 )}
               </Button>
-              <p className="text-muted-foreground text-center text-[11px]">
+              <p className="text-muted-foreground text-center text-[11px] text-balance">
                 You&apos;ll approve this in your wallet. Not financial advice.{" "}
-                {isRwa
-                  ? "A tokenized stock is a token from its issuer, not the share itself."
+                {isRwa && card.rwa
+                  ? tokenFootnote({
+                      assetClass: card.assetClass ?? "other",
+                      issuerName: card.rwa.issuerName,
+                      underlyingName: card.rwa.underlyingName,
+                    })
                   : "Long-tail tokens are high risk."}
               </p>
+              {isRwa && (
+                <p className="text-muted-foreground text-center text-[11px] text-balance">{ELIGIBILITY_LINE}</p>
+              )}
               <CoinGeckoAttribution className="justify-center" />
             </SheetFooter>
           </>
@@ -413,9 +540,44 @@ function FundingHelp({ problem, address }: { problem: BuyProblem; address: strin
   );
 }
 
+function WalletCheckLine({
+  loading,
+  passed,
+  problem,
+}: {
+  loading: boolean;
+  passed: boolean;
+  problem: string | null;
+}) {
+  if (loading) {
+    return (
+      <p className="text-muted-foreground flex items-center gap-2 text-xs" role="status">
+        <Loader2 className="size-3.5 animate-spin" aria-hidden /> Test-running this buy with your wallet…
+      </p>
+    );
+  }
+  if (problem) {
+    return (
+      <p className="bg-warn/10 text-warn rounded-xl p-3 text-sm" role="alert">
+        {problem}
+      </p>
+    );
+  }
+  if (passed) {
+    return (
+      <p className="text-safe flex items-center gap-2 text-xs" role="status">
+        <CheckCircle2 className="size-3.5" aria-hidden /> Test run passed for your wallet on Solana (nothing
+        sent).
+      </p>
+    );
+  }
+  return null;
+}
+
 function SuccessView({
   symbol,
   rwa,
+  walletName,
   tokens,
   signature,
   onDone,
@@ -423,6 +585,7 @@ function SuccessView({
   symbol: string;
   /** Tokenized stocks are bought, memecoins are sniped. */
   rwa: boolean;
+  walletName: string | null;
   tokens: number | null;
   signature: string;
   onDone: () => void;
@@ -434,9 +597,11 @@ function SuccessView({
         <p className="text-lg font-semibold">{rwa ? `You bought ${symbol}!` : `You sniped ${symbol}!`}</p>
         {tokens !== null && (
           <p className="text-muted-foreground">
-            ≈ {fmtTokens(tokens)} {symbol} is in your wallet.
+            {rwa ? "You received" : ""} ≈ {fmtTokens(tokens)} {symbol}
+            {rwa ? "." : " is in your wallet."}
           </p>
         )}
+        {rwa && <p className="text-muted-foreground">Now in your {walletName ?? "Solana"} wallet.</p>}
       </div>
       <a
         href={solscanTx(signature)}

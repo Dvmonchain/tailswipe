@@ -41,6 +41,12 @@ export function memeCardToRow(c: FeedCard): AssetRow {
     // Memes come from live Solana DEX pools; Jupiter quotes them at buy time.
     tradable: true,
     via: "pool",
+    buyStatus: "buyable",
+    buyReason: "ok_unsimulated",
+    payWith: ["SOL", "USDC"],
+    uiMultiplier: 1,
+    transferFeeBps: 0,
+    issuerSiteUrl: null,
     rwa: null,
     poolAddress: c.poolAddress,
   };

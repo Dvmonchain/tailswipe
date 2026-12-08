@@ -1046,3 +1046,51 @@ changes.
   well-known names come first; Top movers and Newest are still there.
 - **Playwright viewports** set to exactly 375px and 1440px (were Pixel 7 at
   412px and 1280px), matching the README. QA screenshots in `docs/qa/`.
+
+## RWA buyability: honest Buy buttons (8 Dec 2026)
+
+- **What "buyable" means:** Jupiter Swap V2 `/order` builds a $1 USDC buy for a
+  funded test wallet, and that exact transaction passes Solana
+  `simulateTransaction` (sigVerify off, fresh blockhash). Nothing is signed or
+  sent. Cached 30 min per token (market-closed 15 min, failed test 5 min), in
+  one priority queue (what people look at first, then most liquid), because
+  keyless Jupiter allows 0.5 requests/second.
+- **SOL is a second way to pay, not a condition.** The brief asked for USDC
+  AND SOL. Live data: Jupiter answers "Only USDC is available for swapping with
+  Ondo tokens" for every Ondo token, yet their USDC buys simulate fine. The
+  strict rule would have hidden ~300 buyable stocks and ETFs. We record
+  `payWith` (USDC, SOL) instead; the buy sheet offers SOL only where it routes.
+- **Test wallet:** `BUY_CHECK_TAKER`, a public address (not a secret). Default:
+  a large, long-lived USDC holder on mainnet. Without funds Jupiter returns
+  "Insufficient funds" and no transaction (seen live with a fresh wallet), so
+  the test needs a funded address. Change it in `.env.local` if you prefer
+  your own (it must hold > $1 USDC and a little SOL).
+- **Restricted** = the simulation hits the issuer's rules: Token-2022 "Account
+  is frozen" (0x11 from a token program), a failure inside the mint's own
+  transfer-hook program, allowlist/KYC wording, or a paused mint. Also: no route
+  + new holders frozen by default (KYC gate). An empty wallet (insufficient
+  funds) is never read as restricted. Unknown failures = not buyable now
+  (shown as "No Solana market yet"), re-tested in 5 minutes.
+- **Ondo's $1 minimum:** some Ondo tokens answer "Ondo swaps have a minimum
+  size of $1 USD" to exactly $1; the check retries at $1.10 (ACNON → buyable),
+  and the buy sheet says "need a little more than $1 after fees. Try $2."
+- **Wallet re-check:** with a wallet connected, the buy sheet builds the
+  user's own transaction and simulates it before Confirm is enabled
+  ("Test run passed for your wallet"). Confirm simulates again.
+- **Access link** for restricted tokens: CoinGecko `/coins/{id}` →
+  `links.homepage` (first https link), cached a day. No homepage = no link.
+- **Feed:** RWA class tabs show buyable tokens (and still-checking ones with
+  ≥ $10K liquidity). "Show view-only assets" adds restricted / no-market ones
+  after them. Swipe right on those saves to the watchlist. A tab with nothing
+  buyable shows an explainer. The All tab stays buyable-only.
+- **Buy sheet:** USDC default, SOL fallback; "You receive ≈ 0.00026 XAUT0 ≈
+  0.00026 oz of gold" (ounces only when the token is priced as one ounce
+  against CoinGecko's per-ounce reference, within 10%); price impact > 3%
+  blocks; Jupiter fee plus any Token-2022 transfer fee (PreStocks 1%, Tessera
+  0.2%); reference price with "Data by CoinGecko API". Amounts apply the
+  Token-2022 scaled UI multiplier (xStocks).
+- **Live results (8 Dec 2026):** 247 of the 251 most liquid Solana RWA tokens
+  swept passed the $1 test buy outright; the other 4 were Ondo's $1 minimum
+  (buyable at $1.10). No restricted token was found among those checked, so
+  the "restricted" path is unit-tested from a real frozen-account simulation
+  (PAXG account 2Ji6oZ…pwLwF) rather than a live listing.

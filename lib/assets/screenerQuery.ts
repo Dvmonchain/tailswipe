@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { BuyStatusSchema } from "@/lib/rwa/buyStatus";
 import { SORT_KEYS, type RowQuery } from "./query";
 import { AssetTabSchema, type AssetTab } from "./types";
 
@@ -16,6 +17,7 @@ export const ScreenerQuerySchema = z.object({
   minLiquidity: z.coerce.number().min(0).optional(),
   minVolume: z.coerce.number().min(0).optional(),
   solanaOnly: bool,
+  buyStatus: BuyStatusSchema.optional(),
   showRisky: bool,
   sort: z.enum(SORT_KEYS).default("volume"),
   dir: z.enum(["asc", "desc"]).default("desc"),
@@ -34,6 +36,7 @@ export function toRowQuery(q: ScreenerQuery, page?: { offset: number; limit: num
       minLiquidity: q.minLiquidity,
       minVolume: q.minVolume,
       solanaOnly: q.solanaOnly,
+      buyStatus: q.buyStatus,
       showRisky: q.showRisky,
       sort: q.sort,
       dir: q.dir,

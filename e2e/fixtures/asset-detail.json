@@ -224,7 +224,16 @@
       "venueCount": 55,
       "mintAuthority": true,
       "freezeAuthority": true
-    }
+    },
+    "buyStatus": "buyable",
+    "buyReason": "ok",
+    "payWith": [
+      "USDC",
+      "SOL"
+    ],
+    "uiMultiplier": 1,
+    "transferFeeBps": 0,
+    "issuerSiteUrl": null
   },
   "card": {
     "mint": "XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB",
@@ -264,7 +273,16 @@
       "freezeAuthority": true,
       "assetId": "tesla-xstock",
       "tradable": true,
-      "via": "pool"
+      "via": "pool",
+      "buyStatus": "buyable",
+      "buyReason": "ok",
+      "payWith": [
+        "USDC",
+        "SOL"
+      ],
+      "uiMultiplier": 1,
+      "transferFeeBps": 0,
+      "issuerSiteUrl": null
     },
     "sparkline7d": [
       412.36626855030465,
@@ -690,7 +708,16 @@
         "venueCount": 55,
         "mintAuthority": null,
         "freezeAuthority": null
-      }
+      },
+      "buyStatus": "buyable",
+      "buyReason": "ok",
+      "payWith": [
+        "USDC",
+        "SOL"
+      ],
+      "uiMultiplier": 1,
+      "transferFeeBps": 0,
+      "issuerSiteUrl": null
     },
     {
       "id": "tesla-ondo-tokenized-stock",
@@ -892,7 +919,7 @@
             "priority": 60
           },
           {
-            "text": "Tracks the market average closely (−0.10%)",
+            "text": "Tracks the market average closely (\u22120.10%)",
             "tone": "good",
             "priority": 55
           },
@@ -917,7 +944,16 @@
         "venueCount": 55,
         "mintAuthority": null,
         "freezeAuthority": null
-      }
+      },
+      "buyStatus": "buyable",
+      "buyReason": "ok",
+      "payWith": [
+        "USDC",
+        "SOL"
+      ],
+      "uiMultiplier": 1,
+      "transferFeeBps": 0,
+      "issuerSiteUrl": null
     },
     {
       "id": "tesla-securitize-tokenized-stock",
@@ -1098,7 +1134,16 @@
         "venueCount": 55,
         "mintAuthority": null,
         "freezeAuthority": null
-      }
+      },
+      "buyStatus": "buyable",
+      "buyReason": "ok",
+      "payWith": [
+        "USDC",
+        "SOL"
+      ],
+      "uiMultiplier": 1,
+      "transferFeeBps": 0,
+      "issuerSiteUrl": null
     }
   ],
   "plan": "pro",

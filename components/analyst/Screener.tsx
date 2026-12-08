@@ -24,6 +24,8 @@ import { formatMoney } from "@/lib/currency";
 import { formatCountCompact } from "@/lib/format";
 import { CLASS_LABEL } from "@/lib/rwa/display";
 import { cn } from "@/lib/utils";
+import { BUY_REASON, BUY_STATUSES, type BuyStatus } from "@/lib/rwa/buyStatus";
+import { BUY_STATUS_FILTER_LABEL, buyStatusCell } from "@/lib/rwa/buyUi";
 
 const PAGE = 50;
 type Level = "green" | "yellow" | "red";
@@ -44,6 +46,7 @@ interface State {
   tab: AssetTab;
   level: Level | "";
   issuer: string;
+  buy: BuyStatus | "";
   minLiq: number;
   minVol: number;
   q: string;
@@ -60,6 +63,7 @@ function readState(sp: URLSearchParams): State {
     tab: (ASSET_TABS as readonly string[]).includes(tab ?? "") ? (tab as AssetTab) : "all",
     level: level === "green" || level === "yellow" || level === "red" ? level : "",
     issuer: sp.get("issuer") ?? "",
+    buy: (BUY_STATUSES as readonly string[]).includes(sp.get("buy") ?? "") ? (sp.get("buy") as BuyStatus) : "",
     minLiq: Number(sp.get("minLiq")) || 0,
     minVol: Number(sp.get("minVol")) || 0,
     q: sp.get("q") ?? "",
@@ -74,6 +78,7 @@ function writeState(s: State): string {
   if (s.tab !== "all") p.set("class", s.tab);
   if (s.level) p.set("level", s.level);
   if (s.issuer) p.set("issuer", s.issuer);
+  if (s.buy) p.set("buy", s.buy);
   if (s.minLiq) p.set("minLiq", String(s.minLiq));
   if (s.minVol) p.set("minVol", String(s.minVol));
   if (s.q) p.set("q", s.q);
@@ -121,6 +126,7 @@ export function Screener() {
   });
   if (s.level) apiQs.set("level", s.level);
   if (s.issuer) apiQs.set("issuer", s.issuer);
+  if (s.buy) apiQs.set("buyStatus", s.buy);
   if (s.minLiq) apiQs.set("minLiquidity", String(s.minLiq));
   if (s.minVol) apiQs.set("minVolume", String(s.minVol));
   if (s.q) apiQs.set("q", s.q);
@@ -186,6 +192,19 @@ export function Screener() {
             options={[
               ["", "Any issuer"],
               ...(d?.issuers ?? []).map((i) => [i.id, `${i.name} (${i.count})`] as [string, string]),
+            ]}
+          />
+        )}
+        {s.tab !== "meme" && (
+          <Select
+            label="Buyable on Solana"
+            value={s.buy}
+            onChange={(v) => set({ buy: v as BuyStatus | "" })}
+            options={[
+              ["", "Any buy status"],
+              ...(["buyable", "restricted", "no_liquidity", "not_on_solana", "checking"] as const).map(
+                (k) => [k, BUY_STATUS_FILTER_LABEL[k]] as [string, string],
+              ),
             ]}
           />
         )}
@@ -501,6 +520,7 @@ const COLS: { key: SortKey | null; label: string; align?: "right" }[] = [
   { key: "holders", label: "Holders", align: "right" },
   { key: "score", label: "Score" },
   { key: null, label: "Tradable" },
+  { key: null, label: "Buyable on Solana" },
 ];
 
 function ScreenerTable({
@@ -624,12 +644,34 @@ function ScreenerTable({
                   <ScoreCell row={r} />
                 </td>
                 <td className={cn("px-2 py-1.5 text-xs whitespace-nowrap", TONE[t.tone])}>{t.text}</td>
+                <BuyCell row={r} />
               </tr>
             );
           })}
         </tbody>
       </table>
     </div>
+  );
+}
+
+/** "Buyable on Solana": ✓ / Restricted / No market / Not on Solana (memes: —). Hover says why. */
+function BuyCell({ row }: { row: AssetRow }) {
+  if (row.assetClass === "meme") return <td className="text-muted-foreground px-2 py-1.5 text-xs">—</td>;
+  const c = buyStatusCell(row.buyStatus);
+  return (
+    <td
+      className={cn("px-2 py-1.5 text-xs whitespace-nowrap", TONE[c.tone])}
+      title={BUY_REASON[row.buyReason]}
+    >
+      {c.text === "✓" ? (
+        <>
+          <span aria-hidden>✓</span>
+          <span className="sr-only">Buyable</span>
+        </>
+      ) : (
+        c.text
+      )}
+    </td>
   );
 }
 
@@ -689,7 +731,15 @@ function ScreenerCards({ rows }: { rows: AssetRow[] }) {
                 </dd>
               </div>
             </dl>
-            <p className={cn("mt-1.5 text-[11px]", TONE[t.tone])}>{t.text}</p>
+            <p className={cn("mt-1.5 text-[11px]", TONE[t.tone])}>
+              {t.text}
+              {r.assetClass !== "meme" && (
+                <span className={TONE[buyStatusCell(r.buyStatus).tone]}>
+                  {" "}
+                  · Buyable on Solana: {buyStatusCell(r.buyStatus).text}
+                </span>
+              )}
+            </p>
           </li>
         );
       })}

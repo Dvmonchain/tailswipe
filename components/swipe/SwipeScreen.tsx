@@ -19,7 +19,7 @@ import { useDeck } from "@/lib/client/useDeck";
 import { useQuickBuy } from "@/lib/client/useQuickBuy";
 import { track } from "@/lib/client/track";
 import { recordSwipe, useSwipeStats } from "@/lib/client/swipeStats";
-import { toggleWatch, useWatchlist } from "@/lib/client/watchlist";
+import { isWatched, toggleWatch, useWatchlist } from "@/lib/client/watchlist";
 import { haptic } from "@/lib/client/haptics";
 import { AssetClassSwitcher } from "@/components/assets/AssetClassSwitcher";
 import { ModeToggle } from "@/components/shell/ModeToggle";
@@ -37,7 +37,8 @@ import { ActionBar } from "./ActionBar";
 import { RightRail } from "./RightRail";
 import { CardSkeleton } from "./CardSkeleton";
 import { CardStack } from "./CardStack";
-import { CoolingDown, FeedEmpty, FeedError, RwaLoading } from "./FeedStates";
+import { CoolingDown, FeedEmpty, FeedError, NoBuyableYet, RwaLoading } from "./FeedStates";
+import { buyBlock } from "@/lib/rwa/buyUi";
 import type { SwipeCardHandle } from "./SwipeCard";
 
 /** Loaded on the first Buy tap, so it stays off the first-paint path. */
@@ -62,8 +63,9 @@ export function SwipeScreen({
   const [assetTab, setAssetTab] = useState<AssetTab>(initialTab);
   const [mode, setMode] = useState<FeedMode>(() => modesFor(initialTab)[0]);
   const [paused, setPaused] = useState(false);
-  const { showRisky } = useSettings();
+  const { showRisky, showViewOnly } = useSettings();
   const modes = modesFor(assetTab);
+  const rwaTab = assetTab !== "all" && assetTab !== "meme";
   const switchAssetTab = (t: AssetTab) => {
     setAssetTab(t);
     if (!modesFor(t).includes(mode)) setMode(modesFor(t)[0]);
@@ -126,10 +128,20 @@ export function SwipeScreen({
           </div>
         </div>
 
-        <ApiTag
-          section={assetTab === "all" || assetTab === "meme" ? `feed.${mode}` : "rwa.card"}
-          className="mx-4 mb-2"
-        />
+        <div className="mx-4 mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          <ApiTag section={assetTab === "all" || assetTab === "meme" ? `feed.${mode}` : "rwa.card"} />
+          {rwaTab && (
+            <label className="text-muted-foreground flex cursor-pointer items-center gap-2 text-xs">
+              <input
+                type="checkbox"
+                checked={showViewOnly}
+                onChange={(e) => updateSettings({ showViewOnly: e.target.checked })}
+                className="accent-[var(--honey)] size-3.5"
+              />
+              Show view-only assets
+            </label>
+          )}
+        </div>
 
         {modes.map((m) => (
           <TabsContent
@@ -142,7 +154,7 @@ export function SwipeScreen({
             {/* Fresh queue per feed (see useDeck). */}
             {m === mode && (
               <Deck
-                key={`${assetTab}:${mode}:${showRisky}`}
+                key={`${assetTab}:${mode}:${showRisky}:${rwaTab && showViewOnly}`}
                 assetClass={assetTab}
                 mode={mode}
                 // Server-rendered first page; only valid for the default feed (All · Trending).
@@ -206,8 +218,9 @@ function Deck({
 }) {
   const deck = useDeck(assetClass, mode, paused, initialFeed);
   const queue = useAiSummaries(deck.queue);
-  const { showRisky, defaultBuyUsd } = useSettings();
+  const { showRisky, showViewOnly, defaultBuyUsd } = useSettings();
   const money = useMoney();
+  const rwaTab = assetClass !== "all" && assetClass !== "meme";
   const topRef = useRef<SwipeCardHandle>(null);
   const [buyCard, setBuyCard] = useState<FeedCard | null>(null);
   const [buyOpen, setBuyOpen] = useState(false);
@@ -231,11 +244,20 @@ function Deck({
   const quickBuy = useQuickBuy(openSheet, deck.act);
   const openBuy = useCallback(
     (card: FeedCard) => {
+      // Not buyable on Solana right now (issuer restricted / no market): swiping right saves it.
+      if (card.rwa && buyBlock(card.rwa)) {
+        track("swipe_save_viewonly");
+        if (!isWatched(card.mint)) toggleWatch(card);
+        toast("Saved — not buyable on Solana right now");
+        deck.act(card);
+        return;
+      }
       track("swipe_buy");
       quickBuy(card);
     },
-    [quickBuy],
+    [quickBuy, deck.act], // eslint-disable-line react-hooks/exhaustive-deps -- act is stable
   );
+  const blocked = top?.rwa ? buyBlock(top.rwa) : null;
 
   const watch = useWatchlist();
   const saved = top ? watch.some((w) => w.mint === top.mint) : false;
@@ -279,6 +301,14 @@ function Deck({
   else if (deck.serverLoading && !top) stage = <RwaLoading />;
   else if (deck.isLoading && !top) stage = <CardSkeleton />;
   else if (deck.isError) stage = <FeedError error={deck.error} onRetry={() => void deck.refetch()} />;
+  else if (!top && deck.exhausted && rwaTab && !showViewOnly && deck.buyableTotal === 0)
+    stage = (
+      <NoBuyableYet
+        assetClass={assetClass}
+        viewOnly={deck.viewOnlyTotal ?? 0}
+        onShowViewOnly={() => updateSettings({ showViewOnly: true })}
+      />
+    );
   else if (!top && deck.exhausted)
     stage = (
       <FeedEmpty
@@ -327,7 +357,26 @@ function Deck({
           onSave={onSave}
           onDetails={() => topRef.current?.details()}
           onBuy={() => topRef.current?.buy()}
+          blocked={blocked?.label ?? null}
         />
+        {blocked && (
+          <p className="text-muted-foreground -mt-1 text-center text-xs text-balance" role="note">
+            {blocked.reason} Swipe right to save it to your watchlist.
+            {blocked.accessUrl && (
+              <>
+                {" "}
+                <a
+                  href={blocked.accessUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-foreground underline underline-offset-2"
+                >
+                  How to get access
+                </a>
+              </>
+            )}
+          </p>
+        )}
       </section>
 
       {/* Desktop (1024px+): the top card's breakdown, or what's moving in this feed. Narrower

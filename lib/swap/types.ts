@@ -67,8 +67,13 @@ export interface SwapOrder {
   router: string | null;
   gasless: boolean;
   lastValidBlockHeight: string | null;
-  /** Present when Jupiter could not build a transaction for this taker. */
+  /**
+   * Present when Jupiter could not build a transaction for this taker, or (simulate=1) when the
+   * transaction failed a Solana simulation for this wallet. code -10 = issuer restricted.
+   */
   problem: { code: number; message: string } | null;
+  /** simulate=1: the transaction passed a Solana simulation with this wallet as the buyer. */
+  simulated?: boolean;
 }
 
 /** What /api/swap/execute returns to the browser. */

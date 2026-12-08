@@ -1,3 +1,4 @@
+import type { BuyStatus } from "@/lib/rwa/buyStatus";
 import type { AssetRow } from "./types";
 
 /**
@@ -26,8 +27,15 @@ export interface RowQuery {
   issuer?: string;
   minLiquidity?: number;
   minVolume?: number;
-  /** Swipe feed: Solana-only, tradable (or pending with real liquidity). */
+  /** Only tokens with a Solana mint. */
   solanaOnly?: boolean;
+  /**
+   * Swipe feed gate. "buyable": only assets that passed the $1 buy check (plus ones still being
+   * checked that have real liquidity). "viewOnly": every Solana asset, buyable ones first.
+   */
+  feed?: "buyable" | "viewOnly";
+  /** Analyst filter: one buy status. */
+  buyStatus?: BuyStatus;
   /** Keep only these ids (e.g. newest listings). */
   ids?: ReadonlySet<string>;
   /** Red rows are hidden unless this is true (same guardrail as Swipe). */
@@ -72,17 +80,24 @@ export function sortValue(r: AssetRow, k: SortKey): number | string | null {
   }
 }
 
+/** In the default swipe feed: passed the buy check, or still being checked with real pool liquidity. */
+export function isFeedBuyable(r: Pick<AssetRow, "buyStatus" | "solanaLiquidityUsd">) {
+  return r.buyStatus === "buyable" || (r.buyStatus === "checking" && (r.solanaLiquidityUsd ?? 0) >= 10_000);
+}
+
+const FEED_RANK: Record<BuyStatus, number> = {
+  buyable: 0,
+  checking: 1,
+  restricted: 2,
+  no_liquidity: 3,
+  not_on_solana: 4,
+};
+
 export function queryRows(all: readonly AssetRow[], q: RowQuery): RowQueryResult {
   let rows = all.slice();
-  if (q.solanaOnly) {
-    rows = rows.filter(
-      (r) =>
-        r.solanaMint &&
-        (r.tradable === true ||
-          r.tradable === "market_closed" ||
-          (r.tradable === "pending" && (r.solanaLiquidityUsd ?? 0) >= 10_000)),
-    );
-  }
+  if (q.solanaOnly || q.feed) rows = rows.filter((r) => r.solanaMint);
+  if (q.feed === "buyable") rows = rows.filter(isFeedBuyable);
+  if (q.buyStatus) rows = rows.filter((r) => r.buyStatus === q.buyStatus);
   if (q.ids) rows = rows.filter((r) => q.ids!.has(r.id));
   let hiddenRisky = 0;
   if (!q.showRisky) {
@@ -119,6 +134,8 @@ export function queryRows(all: readonly AssetRow[], q: RowQuery): RowQueryResult
     // Ties (e.g. market-maker tokens with no pool) fall back to 24h volume, highest first.
     return (b.volume24hUsd ?? 0) - (a.volume24hUsd ?? 0);
   });
+  // View-only feed: buyable first, then still checking, then restricted / no market (stable).
+  if (q.feed === "viewOnly") rows = [...rows].sort((a, b) => FEED_RANK[a.buyStatus] - FEED_RANK[b.buyStatus]);
 
   return { rows: rows.slice(q.offset, q.offset + q.limit), total: rows.length, hiddenRisky };
 }

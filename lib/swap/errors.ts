@@ -16,6 +16,13 @@ export function friendlyOrderError(router: string | null | undefined, code: numb
   return "Jupiter couldn't prepare this swap. Try again in a moment.";
 }
 
+/** simulate=1 answers (negative codes so they never clash with Jupiter's). */
+export const SIM_PROBLEM = {
+  restricted: -10,
+  unfunded: -11,
+  failed: -12,
+} as const;
+
 /** /execute: code 0 is success; negatives are failures. */
 export function friendlyExecuteError(code: number): string {
   switch (code) {

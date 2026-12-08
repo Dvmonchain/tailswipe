@@ -40,6 +40,7 @@ import { CLASS_LABEL, formatUnits, marketLine, trackingText } from "@/lib/rwa/di
 import type { ReasonTone } from "@/lib/safety/score";
 import { underlyingLabel } from "@/lib/summary/rwaTemplate";
 import { cn } from "@/lib/utils";
+import { buyBlock, tokenFootnote } from "@/lib/rwa/buyUi";
 
 const BuySheet = dynamic(() => import("@/components/buy/BuySheet").then((m) => m.BuySheet), { ssr: false });
 
@@ -140,7 +141,8 @@ function AssetBody({ d }: { d: AssetDetail }) {
   const line = now === null ? null : marketLine(row.assetClass, row.tradable, now);
   const score = row.score;
   const units = row.priceUsd ? defaultBuyUsd / row.priceUsd : null;
-  const canBuy = !!card && (row.tradable === true || row.tradable === "pending");
+  const block = buyBlock(row);
+  const canBuy = !!card && !block && (row.tradable === true || row.tradable === "pending");
 
   return (
     <div className="space-y-5">
@@ -225,17 +227,32 @@ function AssetBody({ d }: { d: AssetDetail }) {
             className="bg-safe text-safe-foreground hover:bg-safe/90"
           >
             <Zap aria-hidden />
-            {row.tradable === "market_closed"
-              ? "Buys open with the US market"
-              : row.tradable === false
-                ? "No Jupiter route right now"
-                : `Buy ${row.symbol}`}
+            {block
+              ? block.label
+              : row.tradable === "market_closed"
+                ? "Buys open with the US market"
+                : row.tradable === false
+                  ? "No Jupiter route right now"
+                  : `Buy ${row.symbol}`}
           </Button>
         </section>
       )}
+      {block && (
+        <p className="text-muted-foreground -mt-2 text-sm" role="note">
+          {block.reason} You can still save it to your watchlist and follow its details.
+          {block.accessUrl && (
+            <>
+              {" "}
+              <a href={block.accessUrl} target="_blank" rel="noreferrer" className="text-foreground underline underline-offset-2">
+                How to get access
+              </a>
+            </>
+          )}
+        </p>
+      )}
       {!row.solanaMint && (
         <p className="text-muted-foreground rounded-xl bg-white/[0.04] p-3 text-sm">
-          This token isn&apos;t on Solana, so Tailswipe shows it for research only.
+          View only: this token isn&apos;t on Solana, so Tailswipe shows it for research only.
         </p>
       )}
 
@@ -329,7 +346,8 @@ function AssetBody({ d }: { d: AssetDetail }) {
         <CoinGeckoAttribution />
       </div>
       <p className="text-muted-foreground text-xs">
-        Not financial advice. A tokenized stock is a token from its issuer, not the share itself.
+        Not financial advice.{" "}
+        {tokenFootnote({ assetClass: row.assetClass, issuerName: rwa.issuerName, underlyingName: rwa.underlyingName })}
       </p>
 
       {card && <BuySheet key={buyKey} card={card} open={buyOpen} onOpenChange={setBuyOpen} />}

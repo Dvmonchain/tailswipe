@@ -6,6 +6,7 @@ import {
   ASSETS,
   FEED,
   FEED_RWA,
+  FEED_RWA_VIEW_ONLY,
   TOKEN,
   connectTestWallet,
   expectAccessible,
@@ -420,6 +421,86 @@ test.describe("tokenized stocks (RWA)", () => {
   });
 });
 
+test.describe("RWA buyability", () => {
+  const { restricted, noMarket } = FEED_RWA_VIEW_ONLY;
+  const shownName = (c: { name: string; rwa: { issuerName: string | null } }) =>
+    c.name.replace(` (${c.rwa.issuerName})`, "");
+
+  test("view-only assets: hidden by default, toggle shows them after buyable ones", async ({ page }) => {
+    await mockApi(page, { settings: { rwaNoticeSeen: true } });
+    await page.goto("/swipe?class=stock");
+    await expect(page.getByRole("heading", { name: "SpaceX", exact: true })).toBeVisible();
+    const toggle = page.getByRole("checkbox", { name: "Show view-only assets" });
+    await expect(toggle).not.toBeChecked();
+    await toggle.check();
+    // Buyable first: SpaceX is still on top; skip through to the restricted one.
+    await expect(page.getByRole("heading", { name: "SpaceX", exact: true })).toBeVisible();
+    for (const name of ["SpaceX", "NVIDIA xStock", "Closed Market xStock"]) {
+      await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
+      await page.getByRole("button", { name: /^Skip/ }).click();
+    }
+    await expect(page.getByRole("heading", { name: shownName(restricted), exact: true })).toBeVisible();
+    await expect(page.getByText("View only · Issuer restricted")).toBeVisible();
+    const buy = page.getByRole("button", { name: /^Issuer restricted/ });
+    await expect(buy).toBeDisabled();
+    await expect(page.getByRole("link", { name: "How to get access" })).toHaveAttribute("href", "https://xstocks.com/");
+  });
+
+  test("swipe right on a non-buyable card saves it to the watchlist", async ({ page }) => {
+    await mockApi(page, { settings: { rwaNoticeSeen: true, showViewOnly: true } });
+    await page.goto("/swipe?class=stock");
+    await expect(page.getByRole("heading", { name: "SpaceX", exact: true })).toBeVisible();
+    for (const name of ["SpaceX", "NVIDIA xStock", "Closed Market xStock"]) {
+      await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
+      await page.getByRole("button", { name: /^Skip/ }).click();
+    }
+    await expect(page.getByRole("heading", { name: shownName(restricted), exact: true })).toBeVisible();
+    await page.keyboard.press("ArrowRight");
+    await expect(page.getByText("Saved — not buyable on Solana right now")).toBeVisible();
+    // No buy sheet; the next card is the no-market one with its own disabled button.
+    await expect(page.getByRole("dialog", { name: /^Buy / })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: shownName(noMarket), exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^No Solana market yet/ })).toBeDisabled();
+    await page.goto("/saved");
+    await expect(page.getByRole("button", { name: `Remove ${restricted.symbol} from watchlist` })).toBeVisible();
+  });
+
+  test("a tab with nothing buyable explains why and offers the view-only list", async ({ page }) => {
+    await mockApi(page, { settings: { rwaNoticeSeen: true }, noBuyable: true });
+    await page.goto("/swipe?class=stock");
+    await expect(page.getByText("No stocks you can buy on Solana right now")).toBeVisible();
+    await page.getByRole("button", { name: "Show 2 view-only assets" }).click();
+    await expect(page.getByRole("heading", { name: shownName(restricted), exact: true })).toBeVisible();
+  });
+
+  test("buy sheet: USDC first, wallet test run, footnote and eligibility line", async ({ page }) => {
+    await installTestWallet(page);
+    await mockApi(page, { usdcUnits: 25_000_000, settings: { rwaNoticeSeen: true } });
+    await page.goto("/swipe?class=stock");
+    await connectTestWallet(page);
+    await page.getByRole("button", { name: /^Buy \$1/ }).click();
+    const sheet = page.getByRole("dialog", { name: /^Buy SPCX/ });
+    await expect(sheet.getByRole("radio", { name: "USDC" })).toHaveAttribute("aria-checked", "true");
+    await expect(sheet.getByText("You receive (est.)")).toBeVisible();
+    await expect(sheet.getByText("Test run passed for your wallet", { exact: false })).toBeVisible();
+    await expect(sheet.getByText("Data by CoinGecko API").first()).toBeVisible();
+    await expect(sheet.getByText("not the shares themselves", { exact: false })).toBeVisible();
+    await expect(sheet.getByText("aren't available in every country", { exact: false })).toBeVisible();
+    await expect(sheet.getByRole("button", { name: /^Buy .* of SPCX/ })).toBeEnabled();
+  });
+
+  test("buy sheet blocks price impact above 3%", async ({ page }) => {
+    await installTestWallet(page);
+    await mockApi(page, { usdcUnits: 25_000_000, priceImpactPct: -4.2, settings: { rwaNoticeSeen: true } });
+    await page.goto("/swipe?class=stock");
+    await connectTestWallet(page);
+    await page.getByRole("button", { name: /^Buy \$1/ }).click();
+    const sheet = page.getByRole("dialog", { name: /^Buy SPCX/ });
+    await expect(sheet.getByRole("alert").filter({ hasText: "above our 3% limit" })).toBeVisible();
+    await expect(sheet.getByRole("button", { name: "Price impact too high" })).toBeDisabled();
+  });
+});
+
 test.describe("Analyst mode", () => {
   const top = ASSETS.rows[0]!;
 
@@ -510,6 +591,19 @@ test.describe("Analyst mode", () => {
       .getByRole("link", { name: new RegExp(top.name) });
     await expect(saved).toHaveAttribute("href", `/asset/${top.id}`);
     await expect(saved).toContainText("Quality: Strong");
+  });
+
+  test("Buyable on Solana: a column and a filter", async ({ page, isMobile }) => {
+    await mockApi(page);
+    const urls = recordAssetRequests(page);
+    await page.goto("/analyst?class=stock");
+    if (!isMobile) {
+      await expect(page.getByRole("columnheader", { name: "Buyable on Solana" })).toBeVisible();
+    } else {
+      await expect(page.getByText(/Buyable on Solana: /).first()).toBeVisible();
+    }
+    await page.getByRole("combobox", { name: "Buyable on Solana" }).selectOption("restricted");
+    await expect.poll(() => urls.some((u) => u.searchParams.get("buyStatus") === "restricted")).toBe(true);
   });
 
   test("analyst page is accessible", async ({ page }) => {

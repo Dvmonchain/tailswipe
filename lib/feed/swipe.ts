@@ -15,6 +15,8 @@ export interface SwipeFeedRequest {
   mode?: FeedMode;
   cursor: number;
   showRisky: boolean;
+  /** RWA class tabs: include assets that can't be bought on Solana right now (after buyable ones). */
+  viewOnly?: boolean;
 }
 
 /**
@@ -44,7 +46,7 @@ export async function getSwipeFeed(req: SwipeFeedRequest, schedule: Scheduler): 
     }
   } else {
     const mode = (req.mode ?? "liquid") as RwaFeedMode;
-    body = await getRwaFeed({ tab: assetClass, mode, cursor, showRisky });
+    body = await getRwaFeed({ tab: assetClass, mode, cursor, showRisky, viewOnly: req.viewOnly });
   }
   const build = currentBuild();
   if (build) schedule(build.then(() => undefined));

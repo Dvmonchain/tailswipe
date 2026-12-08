@@ -3,11 +3,12 @@ import type { UniverseAsset } from "./resolver";
 import { scoreUniverseAsset, toAssetRow } from "./rows";
 import type { RouteInfo } from "./tradable";
 
-const POOL: RouteInfo = { tradable: true, via: "pool" };
-const RFQ: RouteInfo = { tradable: true, via: "rfq" };
-const NONE: RouteInfo = { tradable: false, via: null };
-const PENDING: RouteInfo = { tradable: "pending", via: null };
-const CLOSED: RouteInfo = { tradable: "market_closed", via: null };
+const R = { payWith: ["USDC" as const], uiMultiplier: 1, transferFeeBps: 0 };
+const POOL: RouteInfo = { ...R, tradable: true, via: "pool", buyStatus: "buyable", buyReason: "ok" };
+const RFQ: RouteInfo = { ...R, tradable: true, via: "rfq", buyStatus: "buyable", buyReason: "ok" };
+const NONE: RouteInfo = { ...R, tradable: false, via: null, buyStatus: "no_liquidity", buyReason: "no_route" };
+const PENDING: RouteInfo = { ...R, tradable: "pending", via: null, buyStatus: "checking", buyReason: "checking" };
+const CLOSED: RouteInfo = { ...R, tradable: "market_closed", via: "rfq", buyStatus: "buyable", buyReason: "market_closed" };
 
 const asset = (over: Partial<UniverseAsset> = {}): UniverseAsset => ({
   id: "nvidia-xstock",

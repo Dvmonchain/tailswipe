@@ -36,7 +36,10 @@ export function useQuickBuy(openSheet: (card: FeedCard) => void, onBought?: (car
         balances: balances ?? null,
       });
       // RWAs: the sheet opens until the eligibility notice was seen, and while buys wait for market hours.
-      const rwaReady = !card.rwa || (rwaNoticeSeen && card.rwa.tradable === true);
+      // Quick buy only for assets whose $1 test buy passed on Solana (the sheet re-tests with the wallet).
+      const rwaReady =
+        !card.rwa ||
+        (rwaNoticeSeen && card.rwa.tradable === true && card.rwa.buyStatus === "buyable" && card.rwa.buyReason === "ok");
       const eligible =
         quickMode &&
         card.safety.level === "green" &&

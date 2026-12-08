@@ -1,0 +1,516 @@
+{
+ "_about": "Real answers captured 8 Dec 2026 from Solana mainnet RPC (getAccountInfo jsonParsed, simulateTransaction sigVerify=false replaceRecentBlockhash=true) and Jupiter Swap V2 /order. Test buyer: a large public USDC holder (BUY_CHECK_TAKER default). Nothing was signed or sent. Used by lib/rwa/buyStatus.test.ts.",
+ "mint_accounts": {
+  "TSLAX": {
+   "owner": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+   "data": {
+    "parsed": {
+     "info": {
+      "decimals": 8,
+      "extensions": [
+       {
+        "extension": "metadataPointer",
+        "state": {
+         "authority": "5aMNNLQJwAEeoemTEMkv5NVjqKwvvefRYCQ5Z67HFvEq",
+         "metadataAddress": "XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB"
+        }
+       },
+       {
+        "extension": "permanentDelegate",
+        "state": {
+         "delegate": "5aMNNLQJwAEeoemTEMkv5NVjqKwvvefRYCQ5Z67HFvEq"
+        }
+       },
+       {
+        "extension": "defaultAccountState",
+        "state": {
+         "accountState": "initialized"
+        }
+       },
+       {
+        "extension": "scaledUiAmountConfig",
+        "state": {
+         "authority": "S7vYFFWH6BjJyEsdrPQpqpYTqLTrPRK6KW3VwsJuRaS",
+         "multiplier": "1",
+         "newMultiplier": "1",
+         "newMultiplierEffectiveTimestamp": 0
+        }
+       },
+       {
+        "extension": "pausableConfig",
+        "state": {
+         "authority": "JDq14BWvqCRFNu1krb12bcRpbGtJZ1FLEakMw6FdxJNs",
+         "paused": false
+        }
+       },
+       {
+        "extension": "confidentialTransferMint",
+        "state": {
+         "auditorElgamalPubkey": null,
+         "authority": "5aMNNLQJwAEeoemTEMkv5NVjqKwvvefRYCQ5Z67HFvEq",
+         "autoApproveNewAccounts": false
+        }
+       },
+       {
+        "extension": "transferHook",
+        "state": {
+         "authority": "5aMNNLQJwAEeoemTEMkv5NVjqKwvvefRYCQ5Z67HFvEq",
+         "programId": null
+        }
+       },
+       {
+        "extension": "tokenMetadata",
+        "state": {
+         "additionalMetadata": [],
+         "mint": "XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB",
+         "name": "Tesla xStock",
+         "symbol": "TSLAx",
+         "updateAuthority": "5aMNNLQJwAEeoemTEMkv5NVjqKwvvefRYCQ5Z67HFvEq",
+         "uri": "https://xstocks-metadata.backed.fi/tokens/Solana/TSLAx/metadata.json"
+        }
+       }
+      ]
+     }
+    }
+   }
+  },
+  "TSLAON": {
+   "owner": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+   "data": {
+    "parsed": {
+     "info": {
+      "decimals": 9,
+      "extensions": [
+       {
+        "extension": "scaledUiAmountConfig",
+        "state": {
+         "authority": "9foMHsSDq7nMg4WPusSz9eY7tyxyukqborA8GyU5cUxD",
+         "multiplier": "1",
+         "newMultiplier": "1",
+         "newMultiplierEffectiveTimestamp": 1792155555
+        }
+       },
+       {
+        "extension": "metadataPointer",
+        "state": {
+         "authority": "9foMHsSDq7nMg4WPusSz9eY7tyxyukqborA8GyU5cUxD",
+         "metadataAddress": "KeGv7bsfR4MheC1CkmnAVceoApjrkvBhHYjWb67ondo"
+        }
+       },
+       {
+        "extension": "pausableConfig",
+        "state": {
+         "authority": "9foMHsSDq7nMg4WPusSz9eY7tyxyukqborA8GyU5cUxD",
+         "paused": false
+        }
+       },
+       {
+        "extension": "defaultAccountState",
+        "state": {
+         "accountState": "initialized"
+        }
+       },
+       {
+        "extension": "confidentialTransferMint",
+        "state": {
+         "auditorElgamalPubkey": null,
+         "authority": "9foMHsSDq7nMg4WPusSz9eY7tyxyukqborA8GyU5cUxD",
+         "autoApproveNewAccounts": false
+        }
+       },
+       {
+        "extension": "transferHook",
+        "state": {
+         "authority": "9foMHsSDq7nMg4WPusSz9eY7tyxyukqborA8GyU5cUxD",
+         "programId": null
+        }
+       },
+       {
+        "extension": "tokenMetadata",
+        "state": {
+         "additionalMetadata": [],
+         "mint": "KeGv7bsfR4MheC1CkmnAVceoApjrkvBhHYjWb67ondo",
+         "name": "Tesla (Ondo Tokenized)",
+         "symbol": "TSLAon",
+         "updateAuthority": "9foMHsSDq7nMg4WPusSz9eY7tyxyukqborA8GyU5cUxD",
+         "uri": "https://app.ondo.finance/api/v2/assets/TSLAon/sol_metadata.json"
+        }
+       }
+      ]
+     }
+    }
+   }
+  },
+  "PAXG": {
+   "owner": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+   "data": {
+    "parsed": {
+     "info": {
+      "decimals": 6,
+      "extensions": [
+       {
+        "extension": "mintCloseAuthority",
+        "state": {
+         "closeAuthority": "2apBGMsS6ti9RyF5TwQTDswXBWskiJP2LD4cUEDqYJjk"
+        }
+       },
+       {
+        "extension": "permanentDelegate",
+        "state": {
+         "delegate": "2apBGMsS6ti9RyF5TwQTDswXBWskiJP2LD4cUEDqYJjk"
+        }
+       },
+       {
+        "extension": "transferFeeConfig",
+        "state": {
+         "newerTransferFee": {
+          "epoch": 974,
+          "maximumFee": 0,
+          "transferFeeBasisPoints": 0
+         },
+         "olderTransferFee": {
+          "epoch": 974,
+          "maximumFee": 0,
+          "transferFeeBasisPoints": 0
+         },
+         "transferFeeConfigAuthority": "2apBGMsS6ti9RyF5TwQTDswXBWskiJP2LD4cUEDqYJjk",
+         "withdrawWithheldAuthority": "2apBGMsS6ti9RyF5TwQTDswXBWskiJP2LD4cUEDqYJjk",
+         "withheldAmount": 0
+        }
+       },
+       {
+        "extension": "confidentialTransferMint",
+        "state": {
+         "auditorElgamalPubkey": null,
+         "authority": "2apBGMsS6ti9RyF5TwQTDswXBWskiJP2LD4cUEDqYJjk",
+         "autoApproveNewAccounts": false
+        }
+       },
+       {
+        "extension": "confidentialTransferFeeConfig",
+        "state": {
+         "authority": "2apBGMsS6ti9RyF5TwQTDswXBWskiJP2LD4cUEDqYJjk",
+         "harvestToMintEnabled": true,
+         "withdrawWithheldAuthorityElgamalPubkey": "JtHMep09Cn/hbtk35WhESnMWz/fHSkVULuCwpLLu7m0=",
+         "withheldAmount": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+        }
+       },
+       {
+        "extension": "transferHook",
+        "state": {
+         "authority": "2apBGMsS6ti9RyF5TwQTDswXBWskiJP2LD4cUEDqYJjk",
+         "programId": null
+        }
+       },
+       {
+        "extension": "metadataPointer",
+        "state": {
+         "authority": "2apBGMsS6ti9RyF5TwQTDswXBWskiJP2LD4cUEDqYJjk",
+         "metadataAddress": "5GgRAEmv8ZxF2PR5hY72Qs5x1bnQ6UK2RbTPoqJ3wSwW"
+        }
+       },
+       {
+        "extension": "tokenMetadata",
+        "state": {
+         "additionalMetadata": [],
+         "mint": "5GgRAEmv8ZxF2PR5hY72Qs5x1bnQ6UK2RbTPoqJ3wSwW",
+         "name": "PAX Gold",
+         "symbol": "PAXG",
+         "updateAuthority": "2apBGMsS6ti9RyF5TwQTDswXBWskiJP2LD4cUEDqYJjk",
+         "uri": "https://token-metadata.paxos.com/paxg_metadata/prod/solana/paxg_metadata.json"
+        }
+       }
+      ]
+     }
+    }
+   }
+  },
+  "XAUT0": {
+   "owner": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+   "data": {
+    "parsed": {
+     "info": {
+      "decimals": 6,
+      "extensions": []
+     }
+    }
+   }
+  },
+  "POLY": {
+   "owner": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+   "data": {
+    "parsed": {
+     "info": {
+      "decimals": 9,
+      "extensions": [
+       {
+        "extension": "permanentDelegate",
+        "state": {
+         "delegate": "WV9PJN7XTmTLVwbutCLFxp8TyePee6Xq5mRq6Fti5Wc"
+        }
+       },
+       {
+        "extension": "defaultAccountState",
+        "state": {
+         "accountState": "initialized"
+        }
+       },
+       {
+        "extension": "transferFeeConfig",
+        "state": {
+         "newerTransferFee": {
+          "epoch": 1050,
+          "maximumFee": 18446744073709552000,
+          "transferFeeBasisPoints": 100
+         },
+         "olderTransferFee": {
+          "epoch": 1043,
+          "maximumFee": 18446744073709552000,
+          "transferFeeBasisPoints": 300
+         },
+         "transferFeeConfigAuthority": "WV9PJN7XTmTLVwbutCLFxp8TyePee6Xq5mRq6Fti5Wc",
+         "withdrawWithheldAuthority": "WV9PJN7XTmTLVwbutCLFxp8TyePee6Xq5mRq6Fti5Wc",
+         "withheldAmount": 4323555509
+        }
+       },
+       {
+        "extension": "confidentialTransferMint",
+        "state": {
+         "auditorElgamalPubkey": null,
+         "authority": "WV9PJN7XTmTLVwbutCLFxp8TyePee6Xq5mRq6Fti5Wc",
+         "autoApproveNewAccounts": false
+        }
+       },
+       {
+        "extension": "confidentialTransferFeeConfig",
+        "state": {
+         "authority": "WV9PJN7XTmTLVwbutCLFxp8TyePee6Xq5mRq6Fti5Wc",
+         "harvestToMintEnabled": true,
+         "withdrawWithheldAuthorityElgamalPubkey": "YIHVbuQq0xDvW8g8vW1enaIBxIdrm7v+7EyEiMaHDmM=",
+         "withheldAmount": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+        }
+       },
+       {
+        "extension": "transferHook",
+        "state": {
+         "authority": "WV9PJN7XTmTLVwbutCLFxp8TyePee6Xq5mRq6Fti5Wc",
+         "programId": null
+        }
+       },
+       {
+        "extension": "scaledUiAmountConfig",
+        "state": {
+         "authority": "WV9PJN7XTmTLVwbutCLFxp8TyePee6Xq5mRq6Fti5Wc",
+         "multiplier": "1",
+         "newMultiplier": "1",
+         "newMultiplierEffectiveTimestamp": 0
+        }
+       },
+       {
+        "extension": "metadataPointer",
+        "state": {
+         "authority": "WV9PJN7XTmTLVwbutCLFxp8TyePee6Xq5mRq6Fti5Wc",
+         "metadataAddress": "Pre8AREmFPtoJFT8mQSXQLh56cwJmM7CFDRuoGBZiUP"
+        }
+       },
+       {
+        "extension": "pausableConfig",
+        "state": {
+         "authority": "WV9PJN7XTmTLVwbutCLFxp8TyePee6Xq5mRq6Fti5Wc",
+         "paused": false
+        }
+       },
+       {
+        "extension": "tokenMetadata",
+        "state": {
+         "additionalMetadata": [],
+         "mint": "Pre8AREmFPtoJFT8mQSXQLh56cwJmM7CFDRuoGBZiUP",
+         "name": "Polymarket PreStocks",
+         "symbol": "POLYMARKET",
+         "updateAuthority": "WV9PJN7XTmTLVwbutCLFxp8TyePee6Xq5mRq6Fti5Wc",
+         "uri": "https://prestocks.com/metadata/polymarket.json"
+        }
+       }
+      ]
+     }
+    }
+   }
+  },
+  "TKALSHI": {
+   "owner": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+   "data": {
+    "parsed": {
+     "info": {
+      "decimals": 9,
+      "extensions": [
+       {
+        "extension": "transferFeeConfig",
+        "state": {
+         "newerTransferFee": {
+          "epoch": 922,
+          "maximumFee": 18446744073709552000,
+          "transferFeeBasisPoints": 20
+         },
+         "olderTransferFee": {
+          "epoch": 922,
+          "maximumFee": 18446744073709552000,
+          "transferFeeBasisPoints": 20
+         },
+         "transferFeeConfigAuthority": "EXvTtxurWBUNNCtLojaN8ZBJFNJPZFSH3szoih9hh7YW",
+         "withdrawWithheldAuthority": "5P6aL1imw2Vi7GptqoRHPu8fowJvXM8eVrs8nWnxVx5h",
+         "withheldAmount": 219225659
+        }
+       },
+       {
+        "extension": "metadataPointer",
+        "state": {
+         "authority": "EXvTtxurWBUNNCtLojaN8ZBJFNJPZFSH3szoih9hh7YW",
+         "metadataAddress": "TKLSidmLVt3cqGaaodG8tyRzoANfQwoh67AccjmubeZ"
+        }
+       },
+       {
+        "extension": "tokenMetadata",
+        "state": {
+         "additionalMetadata": [],
+         "mint": "TKLSidmLVt3cqGaaodG8tyRzoANfQwoh67AccjmubeZ",
+         "name": "T-Kalshi",
+         "symbol": "tKalshi",
+         "updateAuthority": "EXvTtxurWBUNNCtLojaN8ZBJFNJPZFSH3szoih9hh7YW",
+         "uri": "https://cdn.tesseralab.co/tessera/t-kalshi.json"
+        }
+       }
+      ]
+     }
+    }
+   }
+  }
+ },
+ "simulations": {
+  "ok_TSLAX_usdc_buy": {
+   "err": null,
+   "logs": [
+    "Program CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK consumed 52722 of 91204 compute units",
+    "Program CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK success",
+    "Program JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4 invoke [2]",
+    "Program JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4 consumed 90 of 36414 compute units",
+    "Program JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4 success",
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [2]",
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 76 of 35179 compute units",
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA success",
+    "Program JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4 consumed 105538 of 140220 compute units",
+    "Program return: JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4 BT4EAAAAAAA=",
+    "Program JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4 success",
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [1]",
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 118 of 34682 compute units",
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA success"
+   ],
+   "note": "Jupiter  USDC->TSLAx transaction, simulated with the test buyer"
+  },
+  "ok_XAUT0_usdc_buy": {
+   "err": null,
+   "logs": [
+    "Program REALQqNEomY6cQGZJUGwywTBD2UmDT32rZcNnfxQ5N2 consumed 54621 of 94914 compute units",
+    "Program REALQqNEomY6cQGZJUGwywTBD2UmDT32rZcNnfxQ5N2 success",
+    "Program JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4 invoke [2]",
+    "Program JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4 consumed 90 of 38229 compute units",
+    "Program JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4 success",
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [2]",
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 76 of 36984 compute units",
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA success",
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [2]",
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 76 of 35496 compute units",
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA success",
+    "Program JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4 consumed 124242 of 159535 compute units",
+    "Program return: JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4 CQEAAAAAAAA=",
+    "Program JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4 success"
+   ]
+  },
+  "ok_TSLAON_rfq_buy": {
+   "err": null,
+   "logs": [
+    "Program jupeiUmn818Jg1ekPURTpr4mFo29p46vygyykFJ3wZC consumed 4385 of 417051 compute units",
+    "Program jupeiUmn818Jg1ekPURTpr4mFo29p46vygyykFJ3wZC success",
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [2]",
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 107 of 409972 compute units",
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA success",
+    "Program jupeiUmn818Jg1ekPURTpr4mFo29p46vygyykFJ3wZC invoke [2]",
+    "Program log: Instruction: Operate",
+    "Program data: tAhRRxOErQiKubi8A9XiCxFAx4t15UeudUkWFSJ/lIEmi+AOw3Qz8cb6evO+2606PWXzaqvJdDGxu+TC0vbg5HymAgNFL11hAAAAAAAAAAAAAAAAAAAAAMC98P////////////////9l9d/9fISvdail973OoWIuKzq/h/xTqHG5CFYaOosb3mX13/18hK91qKX3vc6hYi4rOr+H/FOocbkIVho6ixve53Mf3vQAAADAWXAC+QAAAA==",
+    "Program jupeiUmn818Jg1ekPURTpr4mFo29p46vygyykFJ3wZC consumed 11732 of 402838 compute units",
+    "Program return: jupeiUmn818Jg1ekPURTpr4mFo29p46vygyykFJ3wZC 53Mf3vQAAADAWXAC+QAAAA==",
+    "Program jupeiUmn818Jg1ekPURTpr4mFo29p46vygyykFJ3wZC success",
+    "Program jupgfSgfuAXv4B6R2Uxu85Z1qdzgju79s6MfZekN6XS consumed 38308 of 427751 compute units",
+    "Program return: jupgfSgfuAXv4B6R2Uxu85Z1qdzgju79s6MfZekN6XS 53Mf3vQAAADAWXAC+QAAAA==",
+    "Program jupgfSgfuAXv4B6R2Uxu85Z1qdzgju79s6MfZekN6XS success"
+   ],
+   "note": "Ondo via JupiterZ market makers"
+  },
+  "frozen_account_PAXG": {
+   "err": {
+    "InstructionError": [
+     0,
+     {
+      "Custom": 17
+     }
+    ]
+   },
+   "logs": [
+    "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [1]",
+    "Program log: Instruction: TransferChecked",
+    "Program log: Error: Account is frozen",
+    "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 1277 of 200000 compute units",
+    "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb failed: custom program error: 0x11"
+   ],
+   "note": "TransferChecked from a PAXG (Token-2022) token account the issuer froze: 2Ji6oZdpjjuFV7TWoZEGoVFS9hqjHDkBYz5dJ4SpwLwF"
+  },
+  "insufficient_funds_USDC": {
+   "err": {
+    "InstructionError": [
+     0,
+     {
+      "Custom": 1
+     }
+    ]
+   },
+   "logs": [
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [1]",
+    "Program log: Error: insufficient funds",
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 241 of 200000 compute units",
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA failed: custom program error: 0x1"
+   ],
+   "note": "TransferChecked of more USDC than the account holds"
+  }
+ },
+ "orders": {
+  "TSLAX_usdc_200": {
+   "status": 200,
+   "router": "metis",
+   "outAmount": "278021",
+   "priceImpact": -1.1320005248287783,
+   "hasTransaction": true
+  },
+  "TSLAON_usdc_200": {
+   "status": 200,
+   "router": "jupiterz",
+   "outAmount": "2777801",
+   "hasTransaction": true
+  },
+  "TSLAON_sol_400": {
+   "status": 400,
+   "error": "Only USDC is available for swapping with Ondo tokens"
+  },
+  "ACNON_usdc_400": {
+   "status": 400,
+   "error": "Ondo swaps have a minimum size of $1 USD"
+  },
+  "unfunded_taker_200": {
+   "status": 200,
+   "router": "metis",
+   "outAmount": "276920",
+   "error": "Insufficient funds",
+   "errorCode": 1,
+   "hasTransaction": false,
+   "note": "freshly generated empty wallet as taker"
+  }
+ }
+}

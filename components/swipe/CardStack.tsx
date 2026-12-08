@@ -61,8 +61,10 @@ export function CardStack({
               transition={{ duration: reduced ? 0 : 0.2 }}
             >
               <CardFace card={card} isTop={false} />
-              {/* Dim with an opaque overlay (not opacity) so cards never show through each other. */}
+              {/* Dim with an opaque overlay (not opacity) so cards never show through each other, and go
+                  fully solid at the bottom, where this card peeks out under the top one. */}
               <div className="absolute inset-0 bg-background" style={{ opacity: 0.35 + i * 0.15 }} />
+              <div className="from-background absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-35% to-transparent" />
             </m.div>
           );
         })

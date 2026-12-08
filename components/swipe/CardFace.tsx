@@ -28,6 +28,7 @@ import { cardReasons } from "@/lib/safety/display";
 import type { ReasonTone } from "@/lib/safety/score";
 import { cn } from "@/lib/utils";
 import { SummaryReader } from "./SummaryReader";
+import { useCardFit } from "./useCardFit";
 
 const TONE: Record<ReasonTone, { Icon: typeof Check; className: string; sr: string }> = {
   good: { Icon: Check, className: "text-safe", sr: "Good:" },
@@ -214,6 +215,8 @@ export function CardFace({ card, isTop }: { card: FeedCard; isTop: boolean }) {
   const rwa = card.rwa;
   const { defaultBuyUsd } = useSettings();
   const units = rwa && card.priceUsd ? defaultBuyUsd / card.priceUsd : null;
+  // Summary + reasons share whatever height is left: whole lines only, never cut or spilling out.
+  const { regionRef, summaryRef, reasons: fitReasons, summaryLines } = useCardFit(reasons.length);
 
   return (
     <div className="relative flex h-full flex-col overflow-hidden">
@@ -331,37 +334,36 @@ export function CardFace({ card, isTop }: { card: FeedCard; isTop: boolean }) {
           </dl>
         )}
 
-        <SummaryReader text={t(card.summary)} active={isTop} source={card.summarySource} />
+        <div ref={regionRef} className="flex min-h-0 flex-1 flex-col gap-2 overflow-hidden">
+          <div ref={summaryRef} className="shrink-0">
+            <SummaryReader
+              text={t(card.summary)}
+              active={isTop}
+              source={card.summarySource}
+              maxLines={summaryLines}
+            />
+          </div>
 
-        {reasons.length > 0 && (
-          <ul
-            className="space-y-1 [@media(max-height:600px)]:hidden"
-            aria-label={rwa ? "Top quality reasons" : "Top safety reasons"}
-          >
-            {reasons.map((r, i) => {
-              const tone = TONE[r.tone];
-              return (
-                // Short screens keep the first line: it is the risk the summary names.
-                <li
-                  key={r.text}
-                  className={cn(
-                    "flex items-center gap-2 text-[13px] leading-snug",
-                    i === 1 && "[@media(max-height:740px)]:hidden",
-                    i === 2 && "[@media(max-height:860px)]:hidden",
-                  )}
-                >
-                  <tone.Icon aria-hidden className={cn("size-4 shrink-0", tone.className)} />
-                  <span className="truncate">
-                    <span className="sr-only">{tone.sr} </span>
-                    {t(r.text)}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        )}
+          {fitReasons > 0 && (
+            <ul className="space-y-1" aria-label={rwa ? "Top quality reasons" : "Top safety reasons"}>
+              {/* The first reason is kept first: it is the risk the summary names. */}
+              {reasons.slice(0, fitReasons).map((r) => {
+                const tone = TONE[r.tone];
+                return (
+                  <li key={r.text} className="flex h-5 items-center gap-2 text-[13px] leading-5">
+                    <tone.Icon aria-hidden className={cn("size-4 shrink-0", tone.className)} />
+                    <span className="truncate">
+                      <span className="sr-only">{tone.sr} </span>
+                      {t(r.text)}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
 
-        <CoinGeckoAttribution className="mt-auto self-center [@media(max-height:700px)]:hidden" />
+        <CoinGeckoAttribution className="shrink-0 self-center [@media(max-height:700px)]:hidden" />
       </div>
     </div>
   );

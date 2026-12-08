@@ -596,3 +596,11 @@ without Anthropic.
 - **For the same voice everywhere:** use recorded audio clips for the six
   lines. Those would need a recording, or audio made with a text-to-speech
   service by the owner. They were not added.
+
+## Dvm's look: lashes and earrings
+
+- Dvm now has long curled lashes with eyeliner, which blink with her eyes.
+- She also wears gold hoop earrings with a pink gem that sway gently (still
+  when the visitor prefers reduced motion).
+- Both are on the TV anchor and on her round profile picture, at the owner's
+  request.

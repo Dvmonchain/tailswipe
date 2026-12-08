@@ -3,8 +3,8 @@ import { cn } from "@/lib/utils";
 
 /*
  * Dvm, Tailswipe's news anchor: an original cartoon gecko (wide head, big
- * golden slit-pupil eyes, sticky toe pads, curly striped tail) in a navy
- * blazer with a honey tie, holding a TSN mic. Drawn in code; not based on
+ * golden slit-pupil eyes with long lashes, gold hoop earrings, sticky toe
+ * pads, curly striped tail) in a navy blazer with a honey tie, holding a TSN mic. Drawn in code; not based on
  * any existing mascot or logo.
  */
 
@@ -13,6 +13,39 @@ const GREEN = "#4cc37a";
 const GREEN_DEEP = "#228a5c";
 const LINE = "#185c40";
 const NAVY = "#1b2342";
+const GOLD = "#ffd23f";
+const GOLD_DEEP = "#c98a00";
+
+/** Three curled lashes on the outer top edge of an eye centred at (cx, cy). */
+function lashes(cx: number, cy: number, side: 1 | -1) {
+  return [22, 48, 74].map((deg, i) => {
+    const a = (deg * Math.PI) / 180;
+    const at = (r: number, turn = 0) => {
+      const t = a + turn;
+      return `${(cx + side * Math.sin(t) * r).toFixed(2)} ${(cy - Math.cos(t) * r).toFixed(2)}`;
+    };
+    const len = i === 1 ? 15.6 : 14.6;
+    return `M${at(8.9)} Q${at(12.6, -0.05)} ${at(len, 0.32)}`;
+  });
+}
+
+/** A gold hoop with a pink gem, hanging from the side of the head at (x, y). */
+function Earring({ x, y }: { x: number; y: number }) {
+  return (
+    <g className="ts-sway">
+      <circle cx={x} cy={y} r="1.3" fill={GOLD} stroke={GOLD_DEEP} strokeWidth="0.5" />
+      <circle cx={x} cy={y + 4.6} r="3.6" fill="none" stroke={GOLD} strokeWidth="1.3" />
+      <circle cx={x} cy={y + 4.6} r="3.6" fill="none" stroke={GOLD_DEEP} strokeWidth="0.35" opacity="0.7" />
+      <path
+        d={`M${x} ${y + 7.6} l1.9 2.3 l-1.9 2.6 l-1.9 -2.6 Z`}
+        fill="#ff7a9c"
+        stroke="#c2385e"
+        strokeWidth="0.5"
+      />
+      <circle cx={x - 0.5} cy={y + 9.6} r="0.45" fill="#fff" opacity="0.9" />
+    </g>
+  );
+}
 
 function Defs({ id }: { id: string }) {
   return (
@@ -63,6 +96,17 @@ function Head({ id, talkKey, talking = false }: { id: string; talkKey?: number; 
             <ellipse cx={cx + (cx < 50 ? 1.2 : -1.2)} cy="31.5" rx="2" ry="6.4" fill="#141414" />
             <circle cx={cx + 3} cy="27.6" r="2" fill="#fff" />
             <circle cx={cx - 2.6} cy="35" r="0.9" fill="#fff" opacity="0.8" />
+            {/* eyeliner and long lashes */}
+            <path
+              d={cx < 50 ? `M${cx + 3} ${31 - 8.3} A8.8 8.8 0 0 0 ${cx - 8.7} 29.6` : `M${cx - 3} ${31 - 8.3} A8.8 8.8 0 0 1 ${cx + 8.7} 29.6`}
+              fill="none"
+              stroke="#141414"
+              strokeWidth="1.7"
+              strokeLinecap="round"
+            />
+            {lashes(cx, 31, cx < 50 ? -1 : 1).map((d) => (
+              <path key={d} d={d} fill="none" stroke="#141414" strokeWidth="1.3" strokeLinecap="round" />
+            ))}
           </g>
         ))}
       </g>
@@ -73,6 +117,8 @@ function Head({ id, talkKey, talking = false }: { id: string; talkKey?: number; 
       <ellipse cx="27.5" cy="51" rx="4.6" ry="2.6" fill="#ff7f66" opacity="0.6" />
       <ellipse cx="72.5" cy="51" rx="4.6" ry="2.6" fill="#ff7f66" opacity="0.6" />
       <path d="M31 51 Q50 61 69 51" fill="none" stroke={LINE} strokeWidth="2.2" strokeLinecap="round" />
+      <Earring x={20.4} y={50} />
+      <Earring x={79.6} y={50} />
       {talkKey !== undefined && (
         <g key={talkKey} className="ts-talk" style={{ animationIterationCount: talking ? "infinite" : 7 }}>
           <ellipse cx="50" cy="57.2" rx="6.4" ry="3.6" fill="#5a1f2b" />

@@ -403,6 +403,27 @@
   }
 }
 
+/* Dvm's earrings sway gently. */
+@keyframes ts-sway {
+  0%,
+  100% {
+    transform: rotate(-7deg);
+  }
+  50% {
+    transform: rotate(7deg);
+  }
+}
+.ts-sway {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+  animation: ts-sway 2.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ts-sway {
+    animation: none;
+  }
+}
+
 /* Sound-on equaliser bars while Dvm is speaking. */
 @keyframes ts-eq {
   0%,

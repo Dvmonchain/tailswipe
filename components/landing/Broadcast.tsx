@@ -130,8 +130,8 @@ const subscribeClock = (cb: () => void) => {
 const clockNow = () =>
   new Date().toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", hour12: false });
 
-/** Recorded studio clips of Dvm's six lines (public/voice/dvm-1.mp3 … dvm-6.mp3), if added. */
-const clipFor = (i: number) => `/voice/dvm-${i + 1}.mp3`;
+/** Recorded studio clips of Dvm's six lines (public/voice/dvm-1.m4a … dvm-6.m4a), if added. */
+const clipFor = (i: number) => `/voice/dvm-${i + 1}.m4a`;
 
 /** What Dvm reads out: only her own line (the quote in her post), not the article text. */
 export function spokenScript(seg: Segment) {

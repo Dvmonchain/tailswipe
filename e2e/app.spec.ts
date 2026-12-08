@@ -37,17 +37,17 @@ test.describe("landing & info pages", () => {
       };
       HTMLMediaElement.prototype.pause = function () {};
     });
-    await page.route("**/voice/dvm-*.mp3", (route) =>
-      route.fulfill({ status: 200, contentType: "audio/mpeg", body: "" }),
+    await page.route("**/voice/dvm-*.m4a", (route) =>
+      route.fulfill({ status: 200, contentType: "audio/mp4", body: "" }),
     );
     await mockApi(page);
     await page.goto("/");
     await page.getByRole("button", { name: "Tap to hear Dvm read the broadcast" }).click();
     const played = () => page.evaluate(() => (window as unknown as { __played: string[] }).__played);
-    await expect.poll(played).toContain("/voice/dvm-1.mp3");
+    await expect.poll(played).toContain("/voice/dvm-1.m4a");
     const segments = page.getByRole("navigation", { name: "Broadcast segments" });
     await segments.getByRole("button", { name: /^Markets: jump to segment 5/ }).click();
-    await expect.poll(played).toContain("/voice/dvm-5.mp3");
+    await expect.poll(played).toContain("/voice/dvm-5.m4a");
   });
 
   test("Dvm reads the broadcast aloud after one tap, following the scroll", async ({ page }) => {

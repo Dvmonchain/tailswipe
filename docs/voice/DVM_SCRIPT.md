@@ -19,16 +19,16 @@ a robot reading text.
 
 | File | Segment | Line |
 | --- | --- | --- |
-| `dvm-1.mp3` | Breaking | Good evening, swipers! Fresh pools just dropped. Let's see what's hot. |
-| `dvm-2.mp3` | Safety desk | Our safety desk checks six things before you can even blink. I blinked. They were done. |
-| `dvm-3.mp3` | Red flag alert | Honeypot? Freeze authority? Red card. Hidden. You'll never even see it. |
-| `dvm-4.mp3` | Field report | Too busy for charts? I'll give you fifteen seconds. Tops. Starting... now. |
-| `dvm-5.mp3` | Markets | Like what you see? Swipe right. One dollar. Your wallet, your call. |
-| `dvm-6.mp3` | Going viral | And that's the news! Swipe up, tap Share, and your friends get a Blink link to buy with their own wallet. Good night! |
+| `dvm-1.m4a` | Breaking | Good evening, swipers! Fresh pools just dropped. Let's see what's hot. |
+| `dvm-2.m4a` | Safety desk | Our safety desk checks six things before you can even blink. I blinked. They were done. |
+| `dvm-3.m4a` | Red flag alert | Honeypot? Freeze authority? Red card. Hidden. You'll never even see it. |
+| `dvm-4.m4a` | Field report | Too busy for charts? I'll give you fifteen seconds. Tops. Starting... now. |
+| `dvm-5.m4a` | Markets | Like what you see? Swipe right. One dollar. Your wallet, your call. |
+| `dvm-6.m4a` | Going viral | And that's the news! Swipe up, tap Share, and your friends get a Blink link to buy with their own wallet. Good night! |
 
 ## File format
 
-- MP3, ideally under 300 KB each. Any length that fits the line is fine.
+- AAC (.m4a), ideally under 300 KB each. Any length that fits the line is fine.
 - Put the six files in `public/voice/`, using exactly the file names above.
 - The page detects them automatically. It plays the recordings on every
   device and keeps the browser's own voice as a backup.

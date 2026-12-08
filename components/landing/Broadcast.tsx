@@ -130,6 +130,9 @@ const subscribeClock = (cb: () => void) => {
 const clockNow = () =>
   new Date().toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", hour12: false });
 
+/** Recorded studio clips of Dvm's six lines (public/voice/dvm-1.mp3 … dvm-6.mp3), if added. */
+const clipFor = (i: number) => `/voice/dvm-${i + 1}.mp3`;
+
 /** What Dvm reads out: only her own line (the quote in her post), not the article text. */
 export function spokenScript(seg: Segment) {
   return seg.anchor.replace(/CoinGecko/g, "Coin Gecko").replace(/\bSOL\b/g, "sol");
@@ -143,7 +146,7 @@ export function Broadcast() {
   const seg = SEGMENTS[active]!;
 
   // Dvm reads each segment aloud once the visitor turns sound on (browsers need that tap).
-  const { supported, on, setOn, speaking, say, stop } = useAnchorVoice();
+  const { supported, on, setOn, speaking, say, stop } = useAnchorVoice({ probe: clipFor(0) });
   const soundOn = useRef(false);
   const [inView, setInView] = useState(false);
   useEffect(() => {
@@ -155,7 +158,7 @@ export function Broadcast() {
   }, []);
   useEffect(() => {
     if (!soundOn.current) return;
-    if (inView) say(spokenScript(SEGMENTS[active]!));
+    if (inView) say(spokenScript(SEGMENTS[active]!), clipFor(active));
     else stop();
   }, [active, inView, say, stop]);
   const toggleSound = () => {
@@ -166,7 +169,7 @@ export function Broadcast() {
     } else {
       soundOn.current = true;
       setOn(true);
-      say(spokenScript(SEGMENTS[active]!)); // inside the tap, so every browser allows it
+      say(spokenScript(SEGMENTS[active]!), clipFor(active)); // inside the tap, so every browser allows it
     }
   };
 

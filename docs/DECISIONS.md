@@ -604,3 +604,20 @@ without Anthropic.
   when the visitor prefers reduced motion).
 - Both are on the TV anchor and on her round profile picture, at the owner's
   request.
+
+## Dvm's voice v3: recorded clips first
+
+- **Why:** the owner rejected the browser voice as not good enough for a TV
+  reporter. Browsers can only use voices installed on the device, and no code
+  setting can make the basic voices sound like a professional anchor. A
+  consistent, broadcast-quality voice needs recordings.
+- **How it works:**
+  - The broadcast plays `public/voice/dvm-1.mp3` … `dvm-6.mp3` when they
+    exist. On page load, one small HEAD request checks for `dvm-1.mp3`.
+  - If the clips are missing, the browser's speech is the backup. Its delivery
+    is now natural pitch at a steady pace (1.0 / 0.98); a raised pitch made the
+    basic voices sound thin.
+  - The clips are static files, so the app still runs with only
+    COINGECKO_API_KEY. No voice-service key is ever in the app.
+- **Script:** the owner chooses the voice (a voice service they use, or a
+  person). The script and voice direction are in `docs/voice/DVM_SCRIPT.md`.

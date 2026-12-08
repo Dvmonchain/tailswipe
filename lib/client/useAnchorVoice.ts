@@ -86,15 +86,32 @@ export function toSentences(text: string): string[] {
 const noop = () => () => {};
 const isSupported = () => "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
 
-export function useAnchorVoice() {
-  const supported = useSyncExternalStore(noop, isSupported, () => false);
+/**
+ * Dvm's voice. If recorded clips exist (`probe` is one of them, checked once), she plays those:
+ * the same studio voice on every device. Otherwise the browser's own speech is the backup.
+ */
+export function useAnchorVoice({ probe }: { probe?: string } = {}) {
+  const speech = useSyncExternalStore(noop, isSupported, () => false);
+  const [clips, setClips] = useState(false);
+  const supported = speech || clips;
   const [on, setOn] = useState(false);
   const [speaking, setSpeaking] = useState(false);
   const voice = useRef<SpeechSynthesisVoice | null>(null);
+  const audio = useRef<HTMLAudioElement | null>(null);
   const run = useRef(0);
 
+  // Are the recorded clips there? One small request; a missing file just means "use speech".
   useEffect(() => {
-    if (!supported) return;
+    if (!probe) return;
+    const ctrl = new AbortController();
+    fetch(probe, { method: "HEAD", signal: ctrl.signal })
+      .then((r) => setClips(r.ok && (r.headers.get("content-type") ?? "").startsWith("audio")))
+      .catch(() => {});
+    return () => ctrl.abort();
+  }, [probe]);
+
+  useEffect(() => {
+    if (!speech) return;
     const synth = window.speechSynthesis;
     const update = () => (voice.current = pickVoice());
     update();
@@ -103,21 +120,36 @@ export function useAnchorVoice() {
       synth.removeEventListener("voiceschanged", update);
       synth.cancel();
     };
-  }, [supported]);
+  }, [speech]);
+
+  useEffect(() => () => audio.current?.pause(), []);
 
   const stop = useCallback(() => {
-    if (!supported) return;
     run.current++;
-    window.speechSynthesis.cancel();
+    audio.current?.pause();
+    if (speech) window.speechSynthesis.cancel();
     setSpeaking(false);
-  }, [supported]);
+  }, [speech]);
 
+  /** Speak `text`; when recorded clips exist and `clip` is given, play the clip instead. */
   const say = useCallback(
-    (text: string) => {
-      if (!supported) return;
-      const synth = window.speechSynthesis;
+    (text: string, clip?: string) => {
       const id = ++run.current;
-      synth.cancel();
+      audio.current?.pause();
+      if (speech) window.speechSynthesis.cancel();
+
+      if (clips && clip) {
+        // One element, reused: once a tap has started it, later plays are allowed too.
+        const el = (audio.current ??= new Audio());
+        el.onplaying = () => id === run.current && setSpeaking(true);
+        el.onended = el.onerror = () => id === run.current && setSpeaking(false);
+        el.src = clip;
+        el.play().catch(() => id === run.current && setSpeaking(false));
+        return;
+      }
+      if (!speech) return;
+
+      const synth = window.speechSynthesis;
       const parts = toSentences(text);
       parts.forEach((part, i) => {
         const u = new SpeechSynthesisUtterance(part);
@@ -125,16 +157,16 @@ export function useAnchorVoice() {
           u.voice = voice.current;
           u.lang = voice.current.lang;
         } else u.lang = "en-US";
-        // A touch slower and slightly lifted: warm, confident, easy to listen to.
-        u.rate = 0.94;
-        u.pitch = 1.08;
+        // Newsroom delivery: natural pitch, steady pace (a raised pitch makes basic voices thin).
+        u.rate = 0.98;
+        u.pitch = 1;
         if (i === 0) u.onstart = () => id === run.current && setSpeaking(true);
         if (i === parts.length - 1) u.onend = () => id === run.current && setSpeaking(false);
         u.onerror = () => id === run.current && setSpeaking(false);
         synth.speak(u);
       });
     },
-    [supported],
+    [speech, clips],
   );
 
   // Never talk from a hidden tab.
@@ -144,5 +176,5 @@ export function useAnchorVoice() {
     return () => document.removeEventListener("visibilitychange", onHide);
   }, [stop]);
 
-  return { supported, on, setOn, speaking, say, stop };
+  return { supported, clips, on, setOn, speaking, say, stop };
 }

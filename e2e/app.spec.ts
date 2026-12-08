@@ -26,6 +26,30 @@ test.describe("landing & info pages", () => {
     await expect(page.getByRole("heading", { name: "Swipe right to snipe $1" })).toBeInViewport();
   });
 
+  test("Dvm plays her recorded clips when they exist", async ({ page }) => {
+    await page.addInitScript(() => {
+      const played: string[] = [];
+      (window as unknown as { __played: string[] }).__played = played;
+      HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {
+        played.push(new URL(this.src).pathname);
+        this.dispatchEvent(new Event("playing"));
+        return Promise.resolve();
+      };
+      HTMLMediaElement.prototype.pause = function () {};
+    });
+    await page.route("**/voice/dvm-*.mp3", (route) =>
+      route.fulfill({ status: 200, contentType: "audio/mpeg", body: "" }),
+    );
+    await mockApi(page);
+    await page.goto("/");
+    await page.getByRole("button", { name: "Tap to hear Dvm read the broadcast" }).click();
+    const played = () => page.evaluate(() => (window as unknown as { __played: string[] }).__played);
+    await expect.poll(played).toContain("/voice/dvm-1.mp3");
+    const segments = page.getByRole("navigation", { name: "Broadcast segments" });
+    await segments.getByRole("button", { name: /^Markets: jump to segment 5/ }).click();
+    await expect.poll(played).toContain("/voice/dvm-5.mp3");
+  });
+
   test("Dvm reads the broadcast aloud after one tap, following the scroll", async ({ page }) => {
     // A stand-in speech engine that records what would be said.
     await page.addInitScript(() => {

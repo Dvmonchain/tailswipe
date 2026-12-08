@@ -918,3 +918,38 @@ changes.
 - The Playwright tests still use recorded fixtures, so they stay fast and
   repeatable. The fixtures were recorded from the live API. The live check
   is the proof that the app works on real data.
+
+## Expansion E4: Analyst P1 (8 Dec 2026, three days early)
+
+- **Compare (up to 3):**
+  - Lines show % change from the start of the range, so a $0.01 meme and a
+    $5,000 gold token share one readable axis (never two y-scales).
+  - Colours are categorical slots 1–3 (blue, orange, aqua), checked with
+    the palette validator for colour-blind separation on our dark surface.
+    Each line also has its own dash style and a direct label.
+  - It has a keyboard and touch readout and a side-by-side table of 14
+    figures. The picks live in a tray on the screener (kept per browser
+    tab). Trying to add a fourth shows "Compare up to 3".
+- **CSV export:**
+  - Exports every row matching the current filters, not just the page
+    showing. The first line is the required CoinGecko attribution with a
+    UTC timestamp.
+  - Text that starts with = + - @ gets a leading apostrophe so a spreadsheet
+    never runs it as a formula.
+- **Category heatmap:**
+  - Three groups: Tokenized assets (default, our RWA theme), Memecoins and
+    Top sectors.
+  - Red/green follows the price-change colours used everywhere in the app,
+    with a grey midpoint. Every labelled cell prints its signed % too, so
+    colour is never the only cue.
+  - It has a "Show as table" view, a readout for the hovered, focused or
+    tapped cell, and dashed outlines where CoinGecko has no 24h change.
+  - **Data fix found live:** CoinGecko's category figure said "Real World
+    Assets +71.6%" and "Tokenized Assets +131%" in 24h. The categories' own
+    top 250 coins moved +0.3% and +0.5%, checked with real calls. The jump
+    comes from coins joining or leaving a category. Any category figure above
+    25% is now recomputed from its coins and marked "(from its coins)".
+- **Regression (8 Dec):** typecheck and lint clean; 212 unit tests pass;
+  65 end-to-end tests pass (3 skipped by design: desktop-only and
+  mobile-only); production build passes; live check 34/34 on our Analyst
+  key, including the new heatmap, compare and CSV routes.

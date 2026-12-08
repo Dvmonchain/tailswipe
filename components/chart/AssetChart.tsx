@@ -29,7 +29,7 @@ const pathOf = (s: [number, number][], x: (t: number) => number, y: (v: number) 
 
 /**
  * Price chart for a tokenized asset: this token's price (CoinGecko /coins/{id}/market_chart) and,
- * on paid plans, the average across all tokenized versions (/rwas/{id}/market_chart) as a dashed line.
+ * the average across all tokenized versions (/rwas/{id}/market_chart) as a dashed line.
  */
 export function AssetChart({ id, rwaId, symbol }: { id: string; rwaId: string; symbol: string }) {
   const [tf, setTf] = useState<AssetChartTf>("7d");

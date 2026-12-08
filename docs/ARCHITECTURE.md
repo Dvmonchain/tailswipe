@@ -265,7 +265,26 @@ Built in E3 (Analyst mode P0):
 - Nav: a Swipe | Analyst toggle in the header (desktop), in the asset-class
   row (phones), and in the sidebar.
 
-Planned for E4 (P1): `/api/market/heatmap`, `/api/export.csv`, compare.
+Built in E4 (Analyst P1):
+- `/api/compare?ids=a,b,c&tf=1d|7d|30d`: up to 3 screener rows plus a
+  price line for each, indexed to % change from the start of the range (one
+  axis, never two scales). Tokenized assets use `/coins/{id}/market_chart`
+  (or the RWA average for view-only ones). Memes use pool OHLCV. Page:
+  `/analyst/compare`. Assets are picked in the screener with the compare
+  button and collected in a tray; the picks are kept per browser tab.
+- `/api/export.csv?<screener filters>`: every row that matches the filters,
+  not just the visible page (up to 5,000), as CSV. The first line is always
+  `# Data by CoinGecko API — exported <YYYY-MM-DD HH:MM:SS> UTC`. Cells that
+  look like spreadsheet formulas are defused.
+- `/api/market/heatmap?group=tokenized|memes|sectors`: one
+  `/coins/categories` call (cached 10 min) drawn as a squarified treemap:
+  area = market cap, colour = 24h change.
+  - When a category's own 24h figure is above 25%, it's recomputed from its
+    coins (`/coins/markets?category=`, market-cap weighted), because
+    CoinGecko's category figure jumps when coins join or leave.
+  - Cells for stocks, ETFs, commodities, pre-IPO and Solana memes open the
+    matching screener tab.
+
 
 ## Call budget (Analyst plan: 500 calls/min)
 

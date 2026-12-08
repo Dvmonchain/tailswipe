@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { Heatmap } from "@/components/analyst/Heatmap";
 import { MarketStrip } from "@/components/analyst/MarketStrip";
 import { Screener } from "@/components/analyst/Screener";
 import { CoinGeckoAttribution } from "@/components/CoinGeckoAttribution";
@@ -10,7 +11,7 @@ export const metadata: Metadata = {
   description: "Screen every Solana asset, from memecoins to tokenized stocks, ETFs and commodities.",
 };
 
-/** Analyst mode: market strip + screener. Desktop-first tables, cards on phones. */
+/** Analyst mode: market strip, screener (with compare and CSV export) and category heatmap. Desktop-first tables, cards on phones. */
 export default function AnalystPage() {
   return (
     <AppShell>
@@ -27,6 +28,7 @@ export default function AnalystPage() {
         <Suspense fallback={<div className="bg-muted/40 h-96 animate-pulse rounded-2xl" aria-hidden />}>
           <Screener />
         </Suspense>
+        <Heatmap />
         <footer className="text-muted-foreground flex flex-wrap items-center justify-between gap-2 text-[11px]">
           <span>
             Not financial advice. Tokenized stocks are tokens from their issuer, not the shares themselves.

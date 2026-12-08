@@ -1,7 +1,7 @@
 "use client";
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Search, ShieldOff, Star } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Download, GitCompareArrows, Search, ShieldOff, Star, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -15,6 +15,8 @@ import { SORT_KEYS, type SortKey } from "@/lib/assets/query";
 import type { ScreenerResult } from "@/lib/assets/screener";
 import { ASSET_TABS, type AssetRow, type AssetTab } from "@/lib/assets/types";
 import { fetchJson } from "@/lib/client/api";
+import { clearCompare, toggleCompare, useComparePicks } from "@/lib/client/compare";
+import { MAX_COMPARE } from "@/lib/compare/series";
 import { useCurrency, useMoney } from "@/lib/client/rates";
 import { updateSettings, useSettings } from "@/lib/client/settings";
 import { toggleWatchRow, useWatchlist } from "@/lib/client/watchlist";
@@ -122,6 +124,10 @@ export function Screener() {
   if (s.minLiq) apiQs.set("minLiquidity", String(s.minLiq));
   if (s.minVol) apiQs.set("minVolume", String(s.minVol));
   if (s.q) apiQs.set("q", s.q);
+
+  const exportQs = new URLSearchParams(apiQs);
+  exportQs.delete("cursor");
+  exportQs.delete("limit");
 
   const query = useQuery({
     queryKey: ["assets", apiQs.toString()],
@@ -234,15 +240,25 @@ export function Screener() {
               : `${from.toLocaleString("en-US")}–${to.toLocaleString("en-US")} of ${(d?.total ?? 0).toLocaleString("en-US")} assets`}
           {query.isFetching && !query.isPending && " · updating"}
         </span>
-        {!showRisky && (d?.hiddenRisky ?? 0) > 0 && (
-          <button
-            type="button"
-            onClick={() => updateSettings({ showRisky: true })}
-            className="text-danger flex items-center gap-1 hover:underline"
+        <span className="flex flex-wrap items-center gap-3">
+          {!showRisky && (d?.hiddenRisky ?? 0) > 0 && (
+            <button
+              type="button"
+              onClick={() => updateSettings({ showRisky: true })}
+              className="text-danger flex items-center gap-1 hover:underline"
+            >
+              <ShieldOff className="size-3.5" aria-hidden /> {d!.hiddenRisky} high-risk hidden · show
+            </button>
+          )}
+          <a
+            href={`/api/export.csv?${exportQs}`}
+            download
+            className="text-foreground hover:bg-muted inline-flex items-center gap-1 rounded-full px-2.5 py-1 ring-1 ring-white/10"
+            title="Download every row matching these filters (not just this page)"
           >
-            <ShieldOff className="size-3.5" aria-hidden /> {d!.hiddenRisky} high-risk hidden · show
-          </button>
-        )}
+            <Download className="size-3.5" aria-hidden /> Export CSV
+          </a>
+        </span>
       </div>
 
       {query.isError ? (
@@ -267,8 +283,13 @@ export function Screener() {
         </>
       )}
 
-      <div className="flex items-center justify-between gap-2">
-        <ApiTag section="analyst.screener" />
+      <CompareTray />
+
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="flex flex-wrap items-center gap-2">
+          <ApiTag section="analyst.screener" />
+          <ApiTag section="analyst.export" />
+        </span>
         <nav aria-label="Pages" className="flex items-center gap-1">
           <button
             type="button"
@@ -350,6 +371,81 @@ function StarButton({ row }: { row: AssetRow }) {
   );
 }
 
+function CompareButton({ row }: { row: AssetRow }) {
+  const picks = useComparePicks();
+  const on = picks.some((p) => p.id === row.id);
+  const full = !on && picks.length >= MAX_COMPARE;
+  return (
+    <button
+      type="button"
+      onClick={(e) => {
+        e.stopPropagation();
+        const r = toggleCompare({ id: row.id, symbol: row.symbol });
+        if (r === "full") toast(`Compare up to ${MAX_COMPARE} assets. Remove one first.`);
+      }}
+      aria-pressed={on}
+      aria-label={on ? `Remove ${row.symbol} from compare` : `Add ${row.symbol} to compare`}
+      title={full ? `Compare up to ${MAX_COMPARE}` : "Compare"}
+      className={cn(
+        "hover:bg-muted grid size-8 place-items-center rounded-full",
+        on ? "bg-honey/15 text-honey" : "text-muted-foreground",
+        full && "opacity-40",
+      )}
+    >
+      <GitCompareArrows className="size-4" aria-hidden />
+    </button>
+  );
+}
+
+/** Sticky bar with the assets picked for comparison. */
+function CompareTray() {
+  const picks = useComparePicks();
+  if (!picks.length) return null;
+  const href = `/analyst/compare?ids=${picks.map((p) => encodeURIComponent(p.id)).join(",")}`;
+  return (
+    <div
+      role="region"
+      aria-label="Compare tray"
+      className="bg-card/95 sticky bottom-3 z-20 flex flex-wrap items-center gap-2 rounded-2xl px-3 py-2 shadow-lg ring-1 ring-white/10 backdrop-blur"
+    >
+      <GitCompareArrows className="text-primary size-4" aria-hidden />
+      <span className="text-sm font-semibold">Compare</span>
+      <ul className="flex flex-wrap gap-1.5" aria-label="Picked assets">
+        {picks.map((p) => (
+          <li key={p.id}>
+            <button
+              type="button"
+              onClick={() => toggleCompare(p)}
+              className="bg-muted hover:bg-muted/70 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium"
+              aria-label={`Remove ${p.symbol} from compare`}
+            >
+              {p.symbol} <X className="size-3" aria-hidden />
+            </button>
+          </li>
+        ))}
+      </ul>
+      <span className="text-muted-foreground text-xs">
+        {picks.length}/{MAX_COMPARE}
+      </span>
+      <span className="ml-auto flex items-center gap-2">
+        <button type="button" onClick={clearCompare} className="text-muted-foreground text-xs hover:underline">
+          Clear
+        </button>
+        {picks.length >= 2 ? (
+          <Link
+            href={href}
+            className="bg-primary text-primary-foreground rounded-full px-4 py-1.5 text-sm font-semibold"
+          >
+            Compare {picks.length}
+          </Link>
+        ) : (
+          <span className="text-muted-foreground text-xs">Pick one more to compare</span>
+        )}
+      </span>
+    </div>
+  );
+}
+
 function PctCell({ v }: { v: number | null }) {
   if (v === null) return <span className="text-muted-foreground">—</span>;
   return (
@@ -426,8 +522,8 @@ function ScreenerTable({
         <caption className="sr-only">Screener results</caption>
         <thead className="bg-white/[0.03] text-left text-[11px] tracking-wide uppercase">
           <tr>
-            <th scope="col" className="w-10 px-2 py-2">
-              <span className="sr-only">Watchlist</span>
+            <th scope="col" className="w-[76px] px-2 py-2">
+              <span className="sr-only">Watchlist and compare</span>
             </th>
             {COLS.map((c) => (
               <th
@@ -471,7 +567,10 @@ function ScreenerTable({
                 className={cn("cursor-pointer hover:bg-white/[0.03]", !r.solanaMint && "opacity-75")}
               >
                 <td className="px-2 py-1.5">
-                  <StarButton row={r} />
+                  <span className="flex items-center">
+                    <StarButton row={r} />
+                    <CompareButton row={r} />
+                  </span>
                 </td>
                 <td className="max-w-[240px] px-2 py-1.5">
                   <Link
@@ -562,6 +661,7 @@ function ScreenerCards({ rows }: { rows: AssetRow[] }) {
               </Link>
               <PriceCell row={r} />
               <StarButton row={r} />
+              <CompareButton row={r} />
             </div>
             <dl className="mt-2 grid grid-cols-4 gap-1 text-[11px]">
               <div>

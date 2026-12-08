@@ -8,6 +8,9 @@ import assetChart from "./fixtures/asset-chart.json" with { type: "json" };
 import assetDetail from "./fixtures/asset-detail.json" with { type: "json" };
 import assetVenues from "./fixtures/asset-venues.json" with { type: "json" };
 import assetsStocksGreen from "./fixtures/assets-stocks-green.json" with { type: "json" };
+import compare from "./fixtures/compare.json" with { type: "json" };
+import heatmapMemes from "./fixtures/heatmap-memes.json" with { type: "json" };
+import heatmapTokenized from "./fixtures/heatmap-tokenized.json" with { type: "json" };
 import marketOverview from "./fixtures/market-overview.json" with { type: "json" };
 import rates from "./fixtures/rates.json" with { type: "json" };
 import token from "./fixtures/token.json" with { type: "json" };
@@ -17,6 +20,8 @@ export const FEED = feed;
 export const FEED_RWA = feedRwa;
 export const ASSETS = assetsStocksGreen;
 export const ASSET_DETAIL = assetDetail;
+export const COMPARE = compare;
+export const HEATMAP = heatmapTokenized;
 export const TOKEN = token;
 
 type Card = (typeof feed.cards)[number];
@@ -48,6 +53,19 @@ export async function mockApi(page: Page, o: MockOptions = {}) {
     r.fulfill({ json: { ...assetsStocksGreen, generatedAt: new Date().toISOString() } }),
   );
   await page.route("**/api/market/overview", (r) => r.fulfill({ json: marketOverview }));
+  await page.route("**/api/market/heatmap?*", (r) =>
+    r.fulfill({ json: new URL(r.request().url()).searchParams.get("group") === "memes" ? heatmapMemes : heatmapTokenized }),
+  );
+  await page.route("**/api/compare?*", (r) => {
+    const tf = new URL(r.request().url()).searchParams.get("tf") ?? "7d";
+    return r.fulfill({ json: { ...compare, tf } });
+  });
+  await page.route("**/api/export.csv?*", (r) =>
+    r.fulfill({
+      body: "# Data by CoinGecko API — exported 2026-12-11 09:00:00 UTC\r\nAsset,Symbol\r\nTesla xStock,TSLAX\r\n",
+      headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": 'attachment; filename="tailswipe-stock.csv"' },
+    }),
+  );
   await page.route(/\/api\/asset\/[^/?]+(\?.*)?$/, (r) => r.fulfill({ json: assetDetail }));
   await page.route("**/api/asset/*/chart?*", (r) => r.fulfill({ json: assetChart }));
   await page.route("**/api/asset/*/venues?*", (r) => r.fulfill({ json: assetVenues }));

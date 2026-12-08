@@ -1,0 +1,100 @@
+{
+  "_note": "GET /coins/categories?order=market_cap_desc (Pro API, 8 Dec 2026). 784 categories; 5 shown, content trimmed.",
+  "data": [
+    {
+      "id": "smart-contract-platform",
+      "name": "Smart Contract Platform",
+      "market_cap": 1416699913284.5796,
+      "market_cap_change_24h": -0.11112453135109629,
+      "content": "Smart contract platforms are usually blockchains that host smart contracts or decentralized applications. Users can inte\u2026",
+      "top_3_coins_id": [
+        "bitcoin",
+        "ethereum",
+        "binancecoin"
+      ],
+      "top_3_coins": [
+        "https://coin-images.coingecko.com/coins/images/1/small/bitcoin.png",
+        "https://coin-images.coingecko.com/coins/images/279/small/ethereum.png",
+        "https://coin-images.coingecko.com/coins/images/825/small/bnb-icon2_2x.png"
+      ],
+      "volume_24h": 61750665043.22082,
+      "updated_at": "2026-12-08T12:07:40.000Z"
+    },
+    {
+      "id": "real-world-assets-rwa",
+      "name": "Real World Assets (RWA)",
+      "market_cap": 68190892396.54467,
+      "market_cap_change_24h": 71.63443283467097,
+      "content": "Real World Assets (RWAs) refer to tangible or physical assets that have value in the real world. The tokenization of RWA\u2026",
+      "top_3_coins_id": [
+        "figure-heloc",
+        "chainlink",
+        "stellar"
+      ],
+      "top_3_coins": [
+        "https://coin-images.coingecko.com/coins/images/68480/small/figure.png",
+        "https://coin-images.coingecko.com/coins/images/877/small/Chainlink_Logo_500.png",
+        "https://coin-images.coingecko.com/coins/images/100/small/fmpFRHHQ_400x400.jpg"
+      ],
+      "volume_24h": 2443261502.2365155,
+      "updated_at": "2026-12-08T12:07:40.000Z"
+    },
+    {
+      "id": "tokenized-gold",
+      "name": "Tokenized Gold",
+      "market_cap": 5229562547.929908,
+      "market_cap_change_24h": 0.6983574616896226,
+      "content": "Tokenized gold refers to digital representation of physical gold on a blockchain platform. These tokens are backed by an\u2026",
+      "top_3_coins_id": [
+        "tether-gold",
+        "pax-gold",
+        "kinesis-gold"
+      ],
+      "top_3_coins": [
+        "https://coin-images.coingecko.com/coins/images/10481/small/logo.png",
+        "https://coin-images.coingecko.com/coins/images/9519/small/asset-paxg.png",
+        "https://coin-images.coingecko.com/coins/images/29788/small/kau-currency-ticker.png"
+      ],
+      "volume_24h": 402022957.5164125,
+      "updated_at": "2026-12-08T12:07:40.000Z"
+    },
+    {
+      "id": "tokenized-stock",
+      "name": "Tokenized Stocks",
+      "market_cap": 2601424058.1840515,
+      "market_cap_change_24h": 1.1997931479007293,
+      "content": "Tokenized stocks refer to digital representation of stock on a blockchain platform.\u2026",
+      "top_3_coins_id": [
+        "nvidia-bstocks",
+        "nvidia-xstock",
+        "circle-internet-group-bstock"
+      ],
+      "top_3_coins": [
+        "https://coin-images.coingecko.com/coins/images/102173743/small/nvidia-tokenized-bStocks-nvdab.png",
+        "https://coin-images.coingecko.com/coins/images/55633/small/Ticker_NVDA__Company_Name_NVIDIA_Corp__size_200x200_2x.png",
+        "https://coin-images.coingecko.com/coins/images/102173742/small/circle-internet-group-tokenized-bStocks-crclb.png"
+      ],
+      "volume_24h": 779922249.6089534,
+      "updated_at": "2026-12-08T12:07:40.000Z"
+    },
+    {
+      "id": "solana-meme-coins",
+      "name": "Solana Meme",
+      "market_cap": 1679626216.209637,
+      "market_cap_change_24h": 0.2842621551914744,
+      "content": "Meme coins native to the Solana network.\u2026",
+      "top_3_coins_id": [
+        "official-trump",
+        "pudgy-penguins",
+        "bonk"
+      ],
+      "top_3_coins": [
+        "https://coin-images.coingecko.com/coins/images/53746/small/trump.png",
+        "https://coin-images.coingecko.com/coins/images/52622/small/PUDGY_PENGUINS_PENGU_PFP.png",
+        "https://coin-images.coingecko.com/coins/images/28600/small/bonk.jpg"
+      ],
+      "volume_24h": 291925936.3829678,
+      "updated_at": "2026-12-08T12:07:40.000Z"
+    }
+  ]
+}

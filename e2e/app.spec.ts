@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test";
 import {
   ASSET_DETAIL,
+  COMPARE,
+  HEATMAP,
   ASSETS,
   FEED,
   FEED_RWA,
@@ -454,6 +456,115 @@ test.describe("Analyst mode", () => {
     await mockApi(page);
     await page.goto("/analyst");
     await expect(page.getByText(/of \d+ assets/)).toBeVisible();
+    await expectAccessible(page);
+  });
+});
+
+test.describe("Analyst P1: compare, CSV export, heatmap", () => {
+  const [a, b] = [ASSETS.rows[0]!, ASSETS.rows[1]!];
+
+  async function pickTwo(page: import("@playwright/test").Page, isMobile: boolean) {
+    await page.goto("/analyst?class=stock&level=green");
+    const scope = isMobile ? page.getByRole("list", { name: "Screener results" }) : page.getByRole("table");
+    await scope.getByRole("button", { name: `Add ${a.symbol} to compare` }).click();
+    await scope.getByRole("button", { name: `Add ${b.symbol} to compare` }).click();
+    await expect(scope.getByRole("button", { name: `Remove ${a.symbol} from compare` })).toHaveAttribute("aria-pressed", "true");
+    const tray = page.getByRole("region", { name: "Compare tray" });
+    await expect(tray.getByRole("list", { name: "Picked assets" }).getByRole("listitem")).toHaveCount(2);
+    await tray.getByRole("link", { name: "Compare 2" }).click();
+  }
+
+  test("compare 2 assets: chart with readout, range switch, side-by-side table", async ({ page, isMobile }) => {
+    await mockApi(page);
+    const tfs: string[] = [];
+    page.on("request", (r) => {
+      if (r.url().includes("/api/compare?")) tfs.push(new URL(r.url()).searchParams.get("tf") ?? "");
+    });
+    await pickTwo(page, isMobile);
+    await expect(page).toHaveURL(new RegExp(`/analyst/compare\\?ids=${a.id},${b.id}`));
+    await expect(page.getByRole("heading", { level: 1, name: "Compare" })).toBeVisible();
+
+    const legend = page.getByRole("list", { name: "Legend" });
+    await expect(legend).toContainText(COMPARE.rows[0]!.symbol);
+    await expect(legend).toContainText(COMPARE.rows[1]!.symbol);
+
+    // Keyboard readout on the chart.
+    const chart = page.getByRole("img", { name: /% change over 7D/ });
+    await chart.focus();
+    await page.keyboard.press("ArrowLeft");
+    const readout = page.getByRole("region", { name: "Price change chart" }).getByRole("status");
+    await expect(readout).toContainText(COMPARE.rows[0]!.symbol);
+    await expect(readout).toContainText("%");
+
+    await page.getByRole("button", { name: "30D" }).click();
+    await expect(page.getByRole("button", { name: "30D" })).toHaveAttribute("aria-pressed", "true");
+    await expect.poll(() => tfs.includes("30d")).toBe(true);
+    await expect(page).toHaveURL(/tf=30d/);
+
+    const table = page.getByRole("table", { name: "Side-by-side figures" });
+    await expect(table.getByRole("rowheader", { name: "Solana liquidity" })).toBeVisible();
+    await expect(table.getByRole("columnheader", { name: new RegExp(COMPARE.rows[1]!.symbol) })).toBeVisible();
+
+    // Removing one leaves a single asset: the page asks for another pick.
+    await table.getByRole("button", { name: `Remove ${COMPARE.rows[1]!.symbol} from compare` }).click();
+    await expect(page.getByText("Pick 2 or 3 assets")).toBeVisible();
+  });
+
+  test("compare allows at most 3", async ({ page, isMobile }) => {
+    await mockApi(page);
+    await page.goto("/analyst?class=stock&level=green");
+    const scope = isMobile ? page.getByRole("list", { name: "Screener results" }) : page.getByRole("table");
+    for (const r of ASSETS.rows.slice(0, 3)) await scope.getByRole("button", { name: `Add ${r.symbol} to compare` }).click();
+    await scope.getByRole("button", { name: `Add ${ASSETS.rows[3]!.symbol} to compare` }).click();
+    await expect(page.getByText("Compare up to 3 assets")).toBeVisible();
+    await expect(page.getByRole("region", { name: "Compare tray" })).toContainText("3/3");
+  });
+
+  test("CSV export uses the current filters and starts with the CoinGecko line", async ({ page }) => {
+    await mockApi(page);
+    await page.goto("/analyst?class=stock&level=green");
+    const link = page.getByRole("link", { name: "Export CSV" });
+    const href = new URL((await link.getAttribute("href"))!, "http://x");
+    expect(href.pathname).toBe("/api/export.csv");
+    expect(href.searchParams.get("class")).toBe("stock");
+    expect(href.searchParams.get("level")).toBe("green");
+    expect(href.searchParams.has("cursor")).toBe(false);
+    const [download] = await Promise.all([page.waitForEvent("download"), link.click()]);
+    const text = await (await import("node:fs/promises")).readFile((await download.path())!, "utf8");
+    expect(text.split("\r\n")[0]).toMatch(/^# Data by CoinGecko API — exported \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} UTC$/);
+  });
+
+  test("category heatmap: cells, readout, groups, table view, link to screener", async ({ page }) => {
+    await mockApi(page);
+    const groups: string[] = [];
+    page.on("request", (r) => {
+      if (r.url().includes("/api/market/heatmap?")) groups.push(new URL(r.url()).searchParams.get("group") ?? "");
+    });
+    await page.goto("/analyst");
+    const section = page.getByRole("region", { name: "Category heatmap" });
+    await section.scrollIntoViewIfNeeded();
+    const map = section.getByRole("list", { name: /size is market cap/ });
+    await expect(map.getByRole("link").first()).toBeVisible();
+
+    const stock = HEATMAP.cells.find((c) => c.id === "tokenized-stock")!;
+    const cell = map.getByRole("link", { name: new RegExp(`^${stock.name}:`) });
+    await cell.focus();
+    await expect(section.getByRole("status")).toContainText(stock.name);
+    await expect(cell).toHaveAttribute("href", "/analyst?class=stock");
+
+    await section.getByRole("button", { name: "Show as table" }).click();
+    await expect(section.getByRole("table")).toContainText(HEATMAP.cells[0]!.name);
+    await section.getByRole("button", { name: "Show as map" }).click();
+
+    await section.getByRole("button", { name: "Memecoins" }).click();
+    await expect.poll(() => groups.includes("memes")).toBe(true);
+    await expect(section.getByRole("button", { name: "Memecoins" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  test("compare page is accessible", async ({ page }) => {
+    await mockApi(page);
+    await page.goto(`/analyst/compare?ids=${a.id},${b.id}&tf=7d`);
+    await expect(page.getByRole("list", { name: "Legend" })).toBeVisible();
     await expectAccessible(page);
   });
 });

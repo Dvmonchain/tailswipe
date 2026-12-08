@@ -31,7 +31,8 @@ export type EndpointId =
   | "global"
   | "global_defi"
   | "global_market_cap_chart"
-  | "fear_greed_chart";
+  | "fear_greed_chart"
+  | "coins_categories";
 
 export interface EndpointMeta {
   id: EndpointId;
@@ -211,6 +212,13 @@ export const ENDPOINTS: Record<EndpointId, EndpointMeta> = {
     purpose: "Solana liquidity for a token",
     docs: `${DOCS}/top-pools-contract-address`,
   },
+  coins_categories: {
+    id: "coins_categories",
+    path: "/coins/categories",
+    ttlSeconds: 600,
+    purpose: "Analyst heatmap: market cap and 24h change of each category",
+    docs: `${DOCS}/coins-categories`,
+  },
   global: {
     id: "global",
     path: "/global",
@@ -257,6 +265,9 @@ export const UI_SECTIONS = {
   "rwa.venues": ["rwa_tickers"],
   "analyst.screener": ["rwa_markets", "rwa_detail", "coins_markets", "tokens_multi", "trending_pools", "megafilter", "token_info"],
   "analyst.market": ["global", "global_defi", "global_market_cap_chart", "rwa_markets"],
+  "analyst.heatmap": ["coins_categories", "coins_markets"],
+  "analyst.compare": ["rwa_markets", "rwa_detail", "tokens_multi", "coin_market_chart", "rwa_market_chart", "ohlcv"],
+  "analyst.export": ["rwa_markets", "rwa_detail", "coins_markets", "tokens_multi", "trending_pools", "megafilter"],
   "card.price": ["trending_pools", "exchange_rates"],
   "card.safety": ["token_info"],
   "card.sparkline": ["ohlcv"],

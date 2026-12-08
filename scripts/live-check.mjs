@@ -158,6 +158,32 @@ if (assetRow) {
   results.push({ ok: false, name: "Asset detail", ms: 0, note: "no tokenized Solana row found" });
 }
 
+// --- Analyst P1: heatmap, compare, CSV export
+for (const group of ["tokenized", "memes", "sectors"]) {
+  await step(`Heatmap ${group}`, `/api/market/heatmap?group=${group}`, (b) => {
+    must(b.cells.length > 5, "too few categories");
+    must(b.cells.every((c) => c.marketCapUsd > 0), "category without market cap");
+    must(b.cells.every((c) => c.change24hPct === null || Math.abs(c.change24hPct) <= 25 || c.changeSource === "coins"), "suspect change not recomputed");
+    return `${b.cells.length} categories`;
+  });
+}
+const cmpIds = [assetRow?.id, all?.rows?.find((r) => r.assetClass !== "meme" && r.solanaMint && r.id !== assetRow?.id)?.id, meme?.mint].filter(Boolean);
+for (const tf of ["1d", "7d", "30d"]) {
+  await step(`Compare ${cmpIds.length} assets ${tf}`, `/api/compare?ids=${cmpIds.join(",")}&tf=${tf}`, (b) => {
+    must(b.rows.length >= 2, `only ${b.rows.length} rows`);
+    const drawn = b.series.filter((x) => x.points.length > 1);
+    must(drawn.length >= 2, "fewer than 2 price lines");
+    return b.series.map((x) => `${b.rows.find((r) => r.id === x.id)?.symbol} ${x.points.length}pts`).join(", ");
+  });
+}
+await step("CSV export (stocks, green)", "/api/export.csv?class=stock&level=green", (b) => {
+  const lines = String(b).trim().split(/\r?\n/);
+  must(/^# Data by CoinGecko API — exported \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} UTC$/.test(lines[0]), "missing attribution line");
+  must(lines[1].startsWith("Asset,Symbol,Class"), "missing header");
+  must(lines.length > 10, "too few rows");
+  return `${lines.length - 2} rows`;
+});
+
 // --- Report
 const pad = (s, w) => String(s).padEnd(w);
 console.log(`\nLive check against ${BASE}\n`);

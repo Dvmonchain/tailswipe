@@ -28,11 +28,11 @@ export function RightRail({ top, cards }: { top: FeedCard | null; cards: FeedCar
   const [view, setView] = useState<View>("token");
   return (
     <aside
-      className="bg-card hidden w-[360px] shrink-0 flex-col self-stretch overflow-hidden rounded-[28px] ring-1 ring-white/[0.06] md:flex"
+      className="bg-card hidden w-[clamp(320px,28vw,400px)] min-w-0 shrink-0 flex-col self-stretch overflow-hidden rounded-[28px] ring-1 ring-white/[0.06] lg:flex"
       aria-label="What's happening"
     >
       <div
-        className="flex items-center gap-1 border-b border-white/[0.06] px-3 pt-3"
+        className="flex flex-wrap items-center gap-1 border-b border-white/[0.06] px-3 pt-3"
         role="tablist"
         aria-label="Side panel"
       >
@@ -87,7 +87,7 @@ export function RightRail({ top, cards }: { top: FeedCard | null; cards: FeedCar
         <CoinGeckoAttribution />
       </div>
       <p className="text-muted-foreground border-t border-white/[0.06] px-4 py-3 text-xs">
-        Keys: <kbd>←</kbd> skip · <kbd>→</kbd> snipe · <kbd>↑</kbd> details · <kbd>S</kbd> save · <kbd>/</kbd>{" "}
+        Keys: <kbd>←</kbd> skip · <kbd>→</kbd> {top?.rwa ? "buy" : "snipe"} · <kbd>↑</kbd> details · <kbd>S</kbd> save · <kbd>/</kbd>{" "}
         search
       </p>
     </aside>

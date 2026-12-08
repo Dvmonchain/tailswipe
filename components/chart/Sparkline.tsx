@@ -102,11 +102,16 @@ function SparkDraw({
 }) {
   const gradId = useId();
   const width = 320;
+  // The timeframe and change sit in their own row above the line (never on top of it); the whole
+  // block keeps the height it was given, so the card layout doesn't move.
+  const ROW = 18;
+  const plotH = Math.max(24, height - ROW);
 
   // Colour and label come from the same window the line draws (first vs last close).
+  // 6px of padding top and bottom: the line never touches the edges.
   const { path, pct } = useMemo(
-    () => ({ path: sparklinePath(closes, width, height), pct: sparklineChange(closes) }),
-    [closes, height],
+    () => ({ path: sparklinePath(closes, width, plotH, 6), pct: sparklineChange(closes) }),
+    [closes, plotH],
   );
   const trend = pct === null || Math.abs(pct) < 0.05 ? "flat" : pct > 0 ? "up" : "down";
 
@@ -134,21 +139,22 @@ function SparkDraw({
       ? ""
       : `${pct >= 0 ? "+" : ""}${Math.abs(pct) >= 1000 ? Math.round(pct).toLocaleString("en-US") : pct.toFixed(1)}%`;
   return (
-    <div className={cn("relative w-full shrink-0", className)} style={{ height }}>
-      <span
+    <div className={cn("flex w-full shrink-0 flex-col", className)} style={{ height }}>
+      <div
         aria-hidden
-        className={cn(
-          "absolute top-0 right-0 rounded-md bg-black/40 px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums",
-          trend === "up" ? "text-safe" : trend === "down" ? "text-danger" : "text-muted-foreground",
-        )}
+        className="flex items-center justify-between font-mono text-[10px] leading-none font-semibold tabular-nums"
+        style={{ height: ROW }}
       >
-        chart {window} {label}
-      </span>
+        <span className="text-muted-foreground tracking-wider uppercase">{window}</span>
+        <span className={trend === "up" ? "text-safe" : trend === "down" ? "text-danger" : "text-muted-foreground"}>
+          {label}
+        </span>
+      </div>
       <svg
-        viewBox={`0 0 ${width} ${height}`}
+        viewBox={`0 0 ${width} ${plotH}`}
         preserveAspectRatio="none"
         className="w-full"
-        style={{ height }}
+        style={{ height: plotH }}
         role="img"
         aria-label={`${window === "7d" ? "7 day" : "24 hour"} price chart, ${trend === "flat" ? "flat" : `${trend} ${label}`}`}
       >
@@ -158,7 +164,7 @@ function SparkDraw({
             <stop offset="100%" stopColor={stroke} stopOpacity="0" />
           </linearGradient>
         </defs>
-        <path d={`${path} L${width - 2},${height} L2,${height} Z`} fill={`url(#${gradId})`} />
+        <path d={`${path} L${width - 6},${plotH} L6,${plotH} Z`} fill={`url(#${gradId})`} />
         <path
           d={path}
           fill="none"

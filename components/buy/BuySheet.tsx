@@ -132,6 +132,7 @@ export function BuySheet({
         {state.step === "success" ? (
           <SuccessView
             symbol={card.symbol}
+            rwa={isRwa}
             tokens={
               state.outAmount && card.decimals != null ? Number(state.outAmount) / 10 ** card.decimals : null
             }
@@ -414,11 +415,14 @@ function FundingHelp({ problem, address }: { problem: BuyProblem; address: strin
 
 function SuccessView({
   symbol,
+  rwa,
   tokens,
   signature,
   onDone,
 }: {
   symbol: string;
+  /** Tokenized stocks are bought, memecoins are sniped. */
+  rwa: boolean;
   tokens: number | null;
   signature: string;
   onDone: () => void;
@@ -427,7 +431,7 @@ function SuccessView({
     <div className="space-y-4 px-4 pb-6 text-center" role="status">
       <CheckCircle2 className="text-safe mx-auto size-12" aria-hidden />
       <div>
-        <p className="text-lg font-semibold">You sniped {symbol}!</p>
+        <p className="text-lg font-semibold">{rwa ? `You bought ${symbol}!` : `You sniped ${symbol}!`}</p>
         {tokens !== null && (
           <p className="text-muted-foreground">
             ≈ {fmtTokens(tokens)} {symbol} is in your wallet.

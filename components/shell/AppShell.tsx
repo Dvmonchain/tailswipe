@@ -11,6 +11,7 @@ import { useWatchlist } from "@/lib/client/watchlist";
 import { cn } from "@/lib/utils";
 import { AppSidebar } from "./AppSidebar";
 import { LiveTicker } from "./LiveTicker";
+import type { AssetTab } from "@/lib/assets/types";
 import { ModeToggle } from "./ModeToggle";
 import { SearchBox } from "./SearchBox";
 
@@ -22,10 +23,13 @@ export function AppShell({
   children,
   fill = false,
   ticker = true,
+  tickerClass = "all",
 }: {
   children: React.ReactNode;
   fill?: boolean;
   ticker?: boolean;
+  /** The asset class the ticker follows (the swipe deck passes its active tab). */
+  tickerClass?: AssetTab;
 }) {
   const saved = useWatchlist().length;
   return (
@@ -34,7 +38,7 @@ export function AppShell({
       <div className={cn("flex min-w-0 flex-1 flex-col", fill && "h-dvh overflow-hidden")}>
         <header className="flex items-center gap-2 px-3 py-2.5 sm:px-4">
           <Logo compact className="lg:hidden" />
-          <div className="flex flex-1 items-center justify-end gap-2 md:justify-start">
+          <div className="flex min-w-0 flex-1 items-center justify-end gap-2 md:justify-start">
             <SearchBox />
           </div>
           <ModeToggle className="max-md:hidden" />
@@ -52,7 +56,7 @@ export function AppShell({
             <WalletButton />
           </div>
         </header>
-        {ticker && <LiveTicker />}
+        {ticker && <LiveTicker assetClass={tickerClass} />}
         {children}
       </div>
     </div>

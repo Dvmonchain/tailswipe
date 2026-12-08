@@ -7,30 +7,51 @@ import { TokenAvatar } from "@/components/token/TokenAvatar";
 import { fetchJson } from "@/lib/client/api";
 import { useMoney } from "@/lib/client/rates";
 import { useSettings } from "@/lib/client/settings";
-import type { FeedResponse } from "@/lib/feed/types";
+import type { AssetTab } from "@/lib/assets/types";
+import { mixTicker, tickerItems, tickerSources } from "@/lib/feed/ticker";
+import type { FeedCard, FeedResponse } from "@/lib/feed/types";
 import { cn } from "@/lib/utils";
 
 const DOT = { green: "bg-safe", yellow: "bg-warn", red: "bg-danger" } as const;
 const DOT_LABEL = { green: "Safer", yellow: "Caution", red: "High risk" } as const;
 
+const LABEL: Record<AssetTab, string> = {
+  all: "Moving on Solana",
+  meme: "Trending memecoins on Solana",
+  stock: "Tokenized stocks on Solana",
+  etf: "Tokenized ETFs on Solana",
+  commodity: "Tokenized commodities on Solana",
+  pre_ipo: "Pre-IPO tokens on Solana",
+};
+
 /**
- * A scrolling strip of what's moving on Solana right now (CoinGecko trending
- * pools, same server cache as the feed). Pauses on hover; static for reduced motion.
+ * A scrolling strip of what's moving on Solana right now, following the active asset class:
+ * memes (CoinGecko trending pools), one class of real-world assets (most liquid first), or both on
+ * "All". Same server cache as the feed. Red tokens never appear (see lib/feed/ticker.ts).
+ * Pauses on hover; static for reduced motion.
  */
-export function LiveTicker({ className }: { className?: string }) {
+export function LiveTicker({ className, assetClass = "all" }: { className?: string; assetClass?: AssetTab }) {
   const money = useMoney();
-  // Same safety engine and rule as the feed: red tokens stay hidden unless you chose to see them.
   const { showRisky } = useSettings();
-  const { data } = useQuery({
-    queryKey: ["ticker", showRisky],
+  const src = tickerSources(assetClass);
+  const memes = useQuery({
+    queryKey: ["ticker", "meme", showRisky],
     queryFn: () => fetchJson<FeedResponse>(`/api/feed?mode=trending&cursor=1&showRisky=${showRisky}`),
     staleTime: 60_000,
     refetchInterval: 60_000,
+    enabled: src.meme,
   });
-  const items = [...(data?.cards ?? [])]
-    .filter((c) => showRisky || c.safety.level !== "red")
-    .sort((a, b) => Math.abs(b.change24hPct ?? 0) - Math.abs(a.change24hPct ?? 0))
-    .slice(0, 14);
+  const rwas = useQuery({
+    queryKey: ["ticker", src.rwaClass],
+    queryFn: () => fetchJson<FeedResponse>(`/api/feed?assetClass=${src.rwaClass}&mode=liquid`),
+    staleTime: 60_000,
+    refetchInterval: (q) => (q.state.data?.loading ? 5_000 : 120_000),
+    enabled: src.rwaClass !== null,
+  });
+  const memeItems = src.meme ? tickerItems(memes.data?.cards ?? [], showRisky) : [];
+  const rwaItems = src.rwaClass ? tickerItems(rwas.data?.cards ?? [], showRisky) : [];
+  const items: FeedCard[] =
+    assetClass === "all" ? mixTicker(rwaItems, memeItems) : src.meme ? memeItems : rwaItems;
 
   return (
     <div
@@ -38,7 +59,7 @@ export function LiveTicker({ className }: { className?: string }) {
         "relative flex h-9 items-center overflow-hidden border-y border-white/[0.06] bg-black/30 text-[13px]",
         className,
       )}
-      aria-label="Trending on Solana"
+      aria-label={LABEL[assetClass]}
     >
       <span className="bg-background/95 text-honey z-10 flex h-full shrink-0 items-center gap-1.5 pr-3 pl-4 text-[11px] font-bold tracking-wider uppercase">
         <span className="relative flex size-2">
@@ -60,7 +81,7 @@ export function LiveTicker({ className }: { className?: string }) {
               return (
                 <li key={`${c.mint}-${i}`} aria-hidden={i >= items.length || undefined}>
                   <Link
-                    href={`/token/${c.mint}?pool=${c.poolAddress}`}
+                    href={c.rwa ? `/asset/${c.rwa.assetId}` : `/token/${c.mint}?pool=${c.poolAddress}`}
                     tabIndex={i >= items.length ? -1 : undefined}
                     className="hover:text-honey flex items-center gap-1.5 whitespace-nowrap"
                   >
@@ -71,7 +92,7 @@ export function LiveTicker({ className }: { className?: string }) {
                       <span className="sr-only">{DOT_LABEL[c.safety.level]}: </span>
                     </span>
                     <TokenAvatar src={c.imageUrl} symbol={c.symbol} size={18} />
-                    <span className="font-semibold">${c.symbol}</span>
+                    <span className="font-semibold">{c.rwa ? c.symbol : `$${c.symbol}`}</span>
                     <span className="text-muted-foreground font-mono tabular-nums">
                       {money(c.priceUsd, { subscript: true })}
                     </span>

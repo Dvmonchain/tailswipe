@@ -99,7 +99,38 @@ describe("Asset Quality Score", () => {
     it("very low volume warns and scores low", () => {
       const r = computeRwaQuality({ ...good, solanaVolume24hUsd: 200 });
       expect(factor({ ...good, solanaVolume24hUsd: 200 }, "volume").score).toBeLessThan(25);
-      expect(r.reasonDetails.some((x) => x.text.startsWith("Little trading in Solana pools"))).toBe(true);
+      expect(r.reasonDetails.some((x) => x.text.startsWith("Low trading activity") && x.tone === "warn")).toBe(true);
+    });
+  });
+
+  describe("thin markets (v2)", () => {
+    // Real FLWS case (8 Dec 2026): recognised issuer, tight tracking, $31K liquidity, $8.5K volume.
+    const flws: RwaQualityInput = {
+      ...good,
+      issuerName: "Backpack Securities",
+      solanaLiquidityUsd: 31_300,
+      solanaVolume24hUsd: 8_520,
+      venueCount: 5,
+      holderCount: 900,
+    };
+    it("Solana liquidity under $50K caps the score at yellow (max 69)", () => {
+      const r = computeRwaQuality(flws);
+      expect(r.score).toBeLessThanOrEqual(69);
+      expect(r.level).toBe("yellow");
+      expect(r.reasonDetails.some((x) => x.text.startsWith("Solana liquidity under {{usd:50000}}") && x.tone === "warn")).toBe(true);
+    });
+    it("24h volume under $10K adds a Low trading activity reason", () => {
+      const r = computeRwaQuality(flws);
+      const low = r.reasonDetails.find((x) => x.text.startsWith("Low trading activity"));
+      expect(low?.tone).toBe("warn");
+      expect(low?.text).toContain("{{usd:8520}}");
+      expect(computeRwaQuality({ ...good, solanaVolume24hUsd: 10_000 }).reasonDetails.some((x) => x.text.startsWith("Low trading"))).toBe(false);
+    });
+    it("$50K and above is not capped; unknown liquidity (RFQ) is not treated as thin", () => {
+      expect(computeRwaQuality({ ...good, solanaLiquidityUsd: 50_000 }).level).toBe("green");
+      const rfq = computeRwaQuality({ ...good, solanaLiquidityUsd: null, solanaVolume24hUsd: null });
+      expect(rfq.level).toBe("green");
+      expect(rfq.reasonDetails.some((x) => /Low trading|Solana liquidity under/.test(x.text))).toBe(false);
     });
     it("venue count scales on a log curve and is unknown when missing", () => {
       expect(factor({ ...good, venueCount: 1 }, "venues").score).toBe(20);

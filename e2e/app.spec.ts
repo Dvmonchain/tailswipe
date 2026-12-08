@@ -219,8 +219,12 @@ test.describe("swipe deck", () => {
   test("currency switch re-renders prices", async ({ page }) => {
     await mockApi(page);
     await page.goto("/swipe");
-    await page.getByRole("combobox", { name: /Display currency/ }).click();
+    // Under 380px the currency picker lives in Settings; wider screens have it in the top bar.
+    const picker = page.getByRole("combobox", { name: /Display currency/ }).locator("visible=true").first();
+    if (!(await picker.isVisible())) await page.getByRole("button", { name: "Settings" }).click();
+    await page.getByRole("combobox", { name: /Display currency/ }).locator("visible=true").first().click();
     await page.getByRole("option", { name: /Kenyan shilling/ }).click();
+    await page.keyboard.press("Escape");
     await expect(page.locator("section[aria-label$='tokens']").getByText(/KES/).first()).toBeVisible();
   });
 
@@ -308,6 +312,8 @@ test.describe("buying (fake wallet, mocked Jupiter)", () => {
 
 test.describe("tokenized stocks (RWA)", () => {
   const [spcx, nvdax] = FEED_RWA.cards;
+  // Cards show "SpaceX", not "SpaceX (Backpack Securities)": the issuer has its own chip.
+  const shown = (c: typeof spcx) => c!.name.replace(` (${c!.rwa.issuerName})`, "");
 
   test("switch to Stocks → RWA card → swipe → buy sheet pays with USDC", async ({ page }) => {
     await installTestWallet(page);
@@ -323,19 +329,22 @@ test.describe("tokenized stocks (RWA)", () => {
     await expect(notice).toBeHidden();
 
     // The RWA card: Quality (not Safety) score, issuer, fractional framing.
-    const card = page.getByRole("heading", { name: spcx!.name });
+    const card = page.getByRole("heading", { name: shown(spcx), exact: true });
     await expect(card).toBeVisible();
     await expect(page.getByRole("img", { name: /^Quality Score \d+ out of 100/ }).first()).toBeVisible();
     await expect(page.getByText(spcx!.rwa.issuerName!, { exact: true }).first()).toBeVisible();
     await expect(page.getByText(/buys$/i).first()).toBeVisible();
+    // "$1 buys 0.0077 SPCX": the amount always carries the symbol; stocks are bought, not sniped.
+    await expect(page.getByText(new RegExp(`^[\\d.]+ ${spcx!.symbol}$`)).first()).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Buy \$1/ })).toBeVisible();
 
     // Swipe left (skip) → the next tokenized stock.
     await page.getByRole("button", { name: /^Skip/ }).click();
-    await expect(page.getByRole("heading", { name: nvdax!.name })).toBeVisible();
+    await expect(page.getByRole("heading", { name: shown(nvdax), exact: true })).toBeVisible();
 
     await connectTestWallet(page);
     await page
-      .getByRole("button", { name: /^Snipe /, exact: false })
+      .getByRole("button", { name: /^Buy /, exact: false })
       .first()
       .click();
     const sheet = page.getByRole("dialog", { name: `Buy ${nvdax!.symbol}` });
@@ -354,7 +363,7 @@ test.describe("tokenized stocks (RWA)", () => {
     await page.getByRole("button", { name: "Stocks", exact: true }).click();
     await connectTestWallet(page);
     await page
-      .getByRole("button", { name: /^Snipe /, exact: false })
+      .getByRole("button", { name: /^Buy /, exact: false })
       .first()
       .click();
     const sheet = page.getByRole("dialog", { name: `Buy ${spcx!.symbol}` });
@@ -364,19 +373,45 @@ test.describe("tokenized stocks (RWA)", () => {
     await expect(sheet.getByText("In SOL")).toBeVisible();
   });
 
+  test("the ticker follows the asset class: stocks only on the Stocks tab", async ({ page }) => {
+    await mockApi(page, { settings: { rwaNoticeSeen: true } });
+    await page.goto("/swipe?class=stock");
+    const ticker = page.locator("[aria-label='Tokenized stocks on Solana']");
+    await expect(ticker.getByRole("link").first()).toBeVisible();
+    // Stock symbols (no "$" meme prefix), linking to asset pages.
+    await expect(ticker.getByRole("link").first()).toHaveAttribute("href", /^\/asset\//);
+    await expect(ticker.getByText(/^\$[A-Za-z]/)).toHaveCount(0);
+  });
+
+  test("Read all shows the whole 15-second read when it doesn't fit", async ({ page, isMobile }) => {
+    test.skip(!isMobile, "the summary is clamped only on short phone cards");
+    await mockApi(page, { settings: { rwaNoticeSeen: true } });
+    await page.goto("/swipe?class=stock");
+    await expect(page.getByRole("heading", { name: shown(spcx), exact: true })).toBeVisible();
+    await page.getByRole("button", { name: /^Read all/ }).first().click();
+    const read = page.getByRole("dialog", { name: /15-second read|AI summary/ });
+    await expect(read).toBeVisible();
+    // The full text, no "…".
+    const text = await read.locator("p").first().innerText();
+    expect(text.length).toBeGreaterThan(40);
+    expect(text).not.toContain("…");
+    await read.getByRole("button", { name: "Close" }).click();
+    await expect(read).toBeHidden();
+  });
+
   test("market-hours-only tokens can't be bought while the US market is closed", async ({ page }) => {
     await installTestWallet(page);
     await mockApi(page, { settings: { rwaNoticeSeen: true } });
     await page.goto("/swipe");
     await page.getByRole("button", { name: "Stocks", exact: true }).click();
-    await expect(page.getByRole("heading", { name: spcx!.name })).toBeVisible();
+    await expect(page.getByRole("heading", { name: shown(spcx), exact: true })).toBeVisible();
     await page.getByRole("button", { name: /^Skip/ }).click();
-    await expect(page.getByRole("heading", { name: nvdax!.name })).toBeVisible();
+    await expect(page.getByRole("heading", { name: shown(nvdax), exact: true })).toBeVisible();
     await page.getByRole("button", { name: /^Skip/ }).click();
     await expect(page.getByRole("heading", { name: "Closed Market xStock" })).toBeVisible();
     await connectTestWallet(page);
     await page
-      .getByRole("button", { name: /^Snipe /, exact: false })
+      .getByRole("button", { name: /^Buy /, exact: false })
       .first()
       .click();
     const sheet = page.getByRole("dialog", { name: "Buy CLOSEDX" });

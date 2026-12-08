@@ -322,6 +322,10 @@ the breakdown on every asset).
 - "Market average" is CoinGecko's average across tokenized versions of the
   asset. The app never calls it "the underlying price".
 - Unknown factors share their weight out among the known ones.
+- **Thin markets can't be green:** known Solana liquidity under $50K caps the
+  score at 69 (yellow), and 24h volume under $10K adds a "Low trading
+  activity" warning. Tokens filled by Jupiter's market makers (RFQ) have
+  unknown pool liquidity, so these rules don't apply to them.
 - **Hard red:** no Solana liquidity at all (no pool *and* no Jupiter route),
   tracking off by more than 5%, or an unknown issuer. A token with no pool
   but a working Jupiter route (often an issuer's RFQ market maker) is not
@@ -345,8 +349,8 @@ the breakdown on every asset).
 
 | Suite | What it covers |
 |---|---|
-| `pnpm check` | Strict typecheck, lint, 212 unit tests: scores, feeds, screener query, compare maths, CSV, treemap, heatmap recompute, watchlist merge and signature check, market hours |
-| `pnpm test:e2e` | 65 Playwright tests at 375px and 1440px. Swipe and buy flow with a fake Wallet Standard wallet; RWA cards and market hours; Analyst flow (Stocks → green only → sort by volume → open detail → chart readout); compare, CSV, heatmap; watchlist; axe accessibility on every main page |
+| `pnpm check` | Strict typecheck, lint, 219 unit tests: scores, feeds, ticker rules, screener query, compare maths, CSV, treemap, heatmap recompute, watchlist merge and signature check, market hours |
+| `pnpm test:e2e` | 72 Playwright tests at 375px and 1440px. Swipe and buy flow with a fake Wallet Standard wallet; RWA cards and market hours; Analyst flow (Stocks → green only → sort by volume → open detail → chart readout); compare, CSV, heatmap; watchlist; axe accessibility on every main page |
 | `pnpm test:live` | 34 live steps against the real CoinGecko API through the running app: all 6 Swipe feeds, token and asset pages and charts, holders, prices, wallet PnL, search, rates, screener filters and sort, market strip, heatmap, compare and CSV |
 
 ## Architecture

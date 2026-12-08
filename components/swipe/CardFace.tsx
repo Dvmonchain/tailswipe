@@ -13,6 +13,7 @@ import {
   Scale,
   X,
 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { Sparkline, StaticSparkline } from "@/components/chart/Sparkline";
 import { CoinGeckoAttribution } from "@/components/CoinGeckoAttribution";
 import { SafetyGauge } from "@/components/safety/SafetyGauge";
@@ -103,18 +104,21 @@ function VerifiedBadge() {
 }
 
 function Chip({ icon: Icon, label, value }: { icon: typeof Clock; label: string; value: string }) {
+  // The value's font shrinks to the chip's real width (container query units), never cut off.
+  const chars = Math.max(4, [...value].length);
   return (
-    <div className="min-w-0 rounded-xl bg-white/[0.04] px-2 py-1.5 ring-1 ring-white/[0.06] ring-inset">
-      <dt className="text-muted-foreground flex items-center gap-1 text-[10px] font-medium tracking-wider uppercase">
-        <Icon className="size-3" aria-hidden />
+    <div className="@container min-w-0 rounded-xl bg-white/[0.04] px-2 py-1.5 ring-1 ring-white/[0.06] ring-inset">
+      <dt
+        className="text-muted-foreground flex items-center gap-1 font-medium tracking-wider whitespace-nowrap uppercase"
+        style={{ fontSize: `clamp(8px, calc((100cqw - 16px) / ${(Math.max(4, [...label].length) * 0.74).toFixed(2)}), 10px)` }}
+      >
+        <Icon className="size-3 shrink-0" aria-hidden />
         {label}
       </dt>
       {/* Long values shrink instead of being cut off. */}
       <dd
-        className={cn(
-          "font-mono font-semibold tracking-tight whitespace-nowrap tabular-nums",
-          [...value].length > 6 ? "text-[11px]" : "text-[13px]",
-        )}
+        className="font-mono leading-tight font-semibold tracking-tight whitespace-nowrap tabular-nums"
+        style={{ fontSize: `clamp(8px, calc(100cqw / ${(chars * 0.62).toFixed(2)}), 13px)` }}
       >
         {value}
       </dd>
@@ -129,6 +133,14 @@ function priceSize(text: string) {
   if (n <= 9) return "text-[30px]";
   if (n <= 11) return "text-[26px]";
   if (n <= 13) return "text-[22px]";
+  return "text-[19px]";
+}
+
+/** Long names step down one size, then wrap to two balanced lines (full name in the tooltip). */
+function nameSize(name: string) {
+  const n = [...name].length;
+  if (n <= 14) return "text-[26px]";
+  if (n <= 20) return "text-[22px]";
   return "text-[19px]";
 }
 
@@ -148,7 +160,7 @@ function RwaIdentity({ card }: { card: FeedCard }) {
       {rwa.issuerName && (
         <span
           className={cn(
-            "flex min-w-0 items-center gap-1 truncate rounded-md px-1.5 py-0.5 text-[10px] font-semibold ring-1 ring-inset",
+            "flex min-w-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-semibold ring-1 ring-inset",
             rwa.issuerRecognized
               ? "bg-sky-400/10 text-sky-300 ring-sky-400/25"
               : "bg-warn/10 text-warn ring-warn/30",
@@ -160,7 +172,7 @@ function RwaIdentity({ card }: { card: FeedCard }) {
           ) : (
             <AlertTriangle className="size-3 shrink-0" aria-hidden />
           )}
-          <span className="truncate">{rwa.issuerName}</span>
+          <span className="break-words">{rwa.issuerName}</span>
         </span>
       )}
     </div>
@@ -191,12 +203,7 @@ function MarketHours({ card }: { card: FeedCard }) {
         {line.text}
       </p>
       {line.note && (
-        <p
-          className="text-muted-foreground mt-0.5 line-clamp-2 [@media(max-height:900px)]:line-clamp-1"
-          title={line.note}
-        >
-          {line.note}
-        </p>
+        <p className="text-muted-foreground mt-0.5 text-pretty [@media(max-height:700px)]:sr-only">{line.note}</p>
       )}
     </div>
   );
@@ -213,10 +220,24 @@ export function CardFace({ card, isTop }: { card: FeedCard; isTop: boolean }) {
   const showUsd = currency !== "USD" && usd !== null && usd !== price;
   const reasons = cardReasons(card.safety.reasons, 3);
   const rwa = card.rwa;
+  // "SpaceX (Backpack Securities)" → "SpaceX": the issuer has its own chip right underneath.
+  const suffix = rwa?.issuerName ? ` (${rwa.issuerName})` : null;
+  const name = suffix && card.name.endsWith(suffix) ? card.name.slice(0, -suffix.length) : card.name;
   const { defaultBuyUsd } = useSettings();
   const units = rwa && card.priceUsd ? defaultBuyUsd / card.priceUsd : null;
   // Summary + reasons share whatever height is left: whole lines only, never cut or spilling out.
-  const { regionRef, summaryRef, reasons: fitReasons, summaryLines } = useCardFit(reasons.length);
+  // Very short cards give up the chart, then the stat chips (both are in Details) for the read.
+  const {
+    regionRef,
+    summaryRef,
+    chartRef,
+    chipsRef,
+    reasons: fitReasons,
+    summaryLines,
+    hide,
+  } = useCardFit(reasons.length);
+  // "Read all": the full 15-second read (and every reason) over the lower card, when it didn't fit.
+  const [readAll, setReadAll] = useState(false);
 
   return (
     <div className="relative flex h-full flex-col overflow-hidden">
@@ -241,8 +262,14 @@ export function CardFace({ card, isTop }: { card: FeedCard; isTop: boolean }) {
           />
           <div className="min-w-0 flex-1 pt-0.5">
             <div className="flex min-w-0 items-center gap-1.5">
-              <h2 className="truncate text-[26px] leading-tight font-extrabold tracking-tight">
-                {card.name}
+              <h2
+                className={cn(
+                  "line-clamp-2 leading-[1.1] font-extrabold tracking-tight text-balance break-words",
+                  nameSize(name),
+                )}
+                title={card.name}
+              >
+                {name}
               </h2>
               {card.gtVerified && <VerifiedBadge />}
             </div>
@@ -293,7 +320,11 @@ export function CardFace({ card, isTop }: { card: FeedCard; isTop: boolean }) {
         {rwa && <MarketHours card={card} />}
 
         {/* Short phone screens: the chart moves to Details so the 15-second read stays whole. */}
-        <div className="[@media(max-height:700px)]:hidden">
+        <div
+          className="[@media(max-height:700px)]:hidden"
+          hidden={hide >= 1}
+          ref={chartRef}
+        >
           {rwa ? (
             <StaticSparkline points={card.sparkline7d} height={48} />
           ) : (
@@ -302,7 +333,11 @@ export function CardFace({ card, isTop }: { card: FeedCard; isTop: boolean }) {
         </div>
 
         {rwa ? (
-          <dl className="grid grid-cols-4 gap-1.5">
+          <dl
+            className="grid grid-cols-[repeat(3,minmax(0,1fr))_minmax(0,1.45fr)] gap-1.5"
+            hidden={hide >= 2}
+            ref={chipsRef}
+          >
             <Chip
               icon={Droplets}
               label="Sol liq"
@@ -314,11 +349,15 @@ export function CardFace({ card, isTop }: { card: FeedCard; isTop: boolean }) {
             <Chip
               icon={Landmark}
               label={`${money(defaultBuyUsd, { whole: true, compact: true })} buys`}
-              value={units === null ? "?" : formatUnits(units)}
+              value={units === null ? "?" : `${formatUnits(units)} ${card.symbol}`}
             />
           </dl>
         ) : (
-          <dl className="grid grid-cols-4 gap-1.5">
+          <dl
+            className="grid grid-cols-4 gap-1.5"
+            hidden={hide >= 2}
+            ref={chipsRef}
+          >
             <Chip icon={Droplets} label="Liq" value={money(card.liquidityUsd, { compact: true })} />
             <Chip icon={Activity} label="Vol" value={money(card.volume24hUsd, { compact: true })} />
             <Chip
@@ -341,30 +380,128 @@ export function CardFace({ card, isTop }: { card: FeedCard; isTop: boolean }) {
               active={isTop}
               source={card.summarySource}
               maxLines={summaryLines}
+              onMore={() => setReadAll(true)}
             />
           </div>
 
-          {fitReasons > 0 && (
-            <ul className="space-y-1" aria-label={rwa ? "Top quality reasons" : "Top safety reasons"}>
-              {/* The first reason is kept first: it is the risk the summary names. */}
-              {reasons.slice(0, fitReasons).map((r) => {
-                const tone = TONE[r.tone];
-                return (
-                  <li key={r.text} className="flex h-5 items-center gap-2 text-[13px] leading-5">
-                    <tone.Icon aria-hidden className={cn("size-4 shrink-0", tone.className)} />
-                    <span className="truncate">
-                      <span className="sr-only">{tone.sr} </span>
-                      {t(r.text)}
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
+          {/* Every reason is rendered (measured by useCardFit); those that don't fit are hidden. */}
+          <ul
+            className="space-y-1"
+            aria-label={rwa ? "Top quality reasons" : "Top safety reasons"}
+            hidden={fitReasons === 0}
+          >
+            {/* The first reason is kept first: it is the risk the summary names. */}
+            {reasons.map((r, i) => {
+              const tone = TONE[r.tone];
+              return (
+                <li
+                  key={r.text}
+                  data-reason
+                  hidden={i >= fitReasons}
+                  className="flex items-start gap-2 text-[13px] leading-5 text-pretty"
+                >
+                  <tone.Icon aria-hidden className={cn("mt-0.5 size-4 shrink-0", tone.className)} />
+                  <span>
+                    <span className="sr-only">{tone.sr} </span>
+                    {t(r.text)}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
         </div>
 
+        {/* Tokenized assets: always say what they are, inside the card (never behind the buttons). */}
+        {rwa && (
+          <p className="text-muted-foreground shrink-0 text-center text-[11px] leading-snug text-balance [@media(max-height:700px)]:hidden">
+            A token issued by {rwa.issuerName ?? "its issuer"}, not the share itself.
+          </p>
+        )}
         <CoinGeckoAttribution className="shrink-0 self-center [@media(max-height:700px)]:hidden" />
       </div>
+      {readAll && (
+        <ReadAll
+          title={card.summarySource === "ai" ? "AI summary" : "15-second read"}
+          text={t(card.summary)}
+          reasons={reasons.map((r) => ({ ...r, text: t(r.text) }))}
+          onClose={() => setReadAll(false)}
+        />
+      )}
+    </div>
+  );
+}
+
+/**
+ * The full 15-second read and every reason, over the lower part of the card. Pointer events stop
+ * here (native listener), so reading or scrolling it never swipes the card.
+ */
+function ReadAll({
+  title,
+  text,
+  reasons,
+  onClose,
+}: {
+  title: string;
+  text: string;
+  reasons: { text: string; tone: ReasonTone }[];
+  onClose: () => void;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const stop = (e: Event) => e.stopPropagation();
+    el.addEventListener("pointerdown", stop);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", onKey, true);
+    closeRef.current?.focus({ preventScroll: true });
+    return () => {
+      el.removeEventListener("pointerdown", stop);
+      window.removeEventListener("keydown", onKey, true);
+    };
+  }, [onClose]);
+  return (
+    <div
+      ref={ref}
+      role="dialog"
+      aria-label={title}
+      className="bg-card/97 absolute inset-x-0 top-[96px] bottom-0 z-20 flex flex-col overflow-y-auto overscroll-contain rounded-b-[28px] border-t border-white/10 p-4 backdrop-blur-md sm:p-5"
+    >
+      <div className="flex items-center justify-between">
+        <span className="text-honey text-[11px] font-semibold tracking-wider uppercase">{title}</span>
+        <button
+          ref={closeRef}
+          type="button"
+          onClick={onClose}
+          className="focus-visible:ring-ring rounded-full bg-white/10 px-3 py-1 text-xs font-bold outline-none hover:bg-white/15 focus-visible:ring-2"
+        >
+          Close
+        </button>
+      </div>
+      <p className="mt-2 text-[15px] leading-relaxed text-pretty">{text}</p>
+      {reasons.length > 0 && (
+        <ul className="mt-3 space-y-1.5">
+          {reasons.map((r) => {
+            const tone = TONE[r.tone];
+            return (
+              <li key={r.text} className="flex items-start gap-2 text-[13px] leading-5">
+                <tone.Icon aria-hidden className={cn("mt-0.5 size-4 shrink-0", tone.className)} />
+                <span>
+                  <span className="sr-only">{tone.sr} </span>
+                  {r.text}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <CoinGeckoAttribution className="mt-auto self-center pt-3" />
     </div>
   );
 }

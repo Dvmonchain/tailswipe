@@ -78,7 +78,7 @@ describe("RWA rows", () => {
     expect(q.factors.find((f) => f.key === "liquidity")?.score).toBeNull();
     expect(q.factors.find((f) => f.key === "volume")?.score).toBeNull();
     expect(q.reasons).toContain("Bought through Jupiter's market makers (RFQ), not public pools");
-    expect(q.reasons.join(" ")).not.toMatch(/Thin Solana liquidity|Little trading/);
+    expect(q.reasons.join(" ")).not.toMatch(/Thin Solana liquidity|Low trading activity|Solana liquidity under/);
     expect(q.level).toBe("green");
   });
 

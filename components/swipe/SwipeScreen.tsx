@@ -71,7 +71,7 @@ export function SwipeScreen({
   };
 
   return (
-    <AppShell fill>
+    <AppShell fill tickerClass={assetTab}>
       <AssetClassSwitcher
         value={assetTab}
         onChange={switchAssetTab}
@@ -159,7 +159,7 @@ export function SwipeScreen({
       </Tabs>
 
       <Onboarding />
-      <footer className="text-muted-foreground flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5 px-4 pb-2 text-center text-[11px] sm:justify-between">
+      <footer className="text-muted-foreground flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5 px-4 pb-[max(0.5rem,env(safe-area-inset-bottom))] text-center text-[11px] text-balance sm:justify-between">
         <span>
           Not financial advice. Long-tail tokens are high risk; tokenized stocks are not the shares
           themselves.
@@ -321,6 +321,7 @@ function Deck({
         <ActionBar
           disabled={!top}
           buyLabel={money(defaultBuyUsd, { whole: true })}
+          verb={top?.rwa ? "Buy" : "Snipe"}
           saved={saved}
           onSkip={() => void topRef.current?.skip()}
           onSave={onSave}
@@ -329,8 +330,9 @@ function Deck({
         />
       </section>
 
-      {/* Desktop/tablet: the top card's breakdown, or what's moving in this feed */}
-      <div className="hidden min-h-0 md:flex md:max-h-[820px]">
+      {/* Desktop (1024px+): the top card's breakdown, or what's moving in this feed. Narrower
+          screens get the same breakdown in the swipe-up Details sheet, so the card is never squeezed. */}
+      <div className="hidden min-h-0 lg:flex lg:max-h-[820px]">
         <RightRail top={top} cards={queue} />
       </div>
 

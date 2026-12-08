@@ -115,7 +115,7 @@ export function SwipeCard({
         style={{ opacity: buyOpacity }}
         className="pointer-events-none absolute top-24 left-5 -rotate-12 rounded-xl border-[5px] border-honey bg-honey/10 px-4 py-1 text-4xl font-black tracking-widest text-honey backdrop-blur-sm"
       >
-        SNIPE
+        {card.rwa ? "BUY" : "SNIPE"}
       </m.div>
       <m.div
         aria-hidden

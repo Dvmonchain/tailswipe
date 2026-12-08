@@ -9,6 +9,7 @@ import { useMoney, useRates } from "@/lib/client/rates";
 import { formatMoney, type Currency } from "@/lib/currency";
 import type { AssetRow } from "@/lib/assets/types";
 import { useSettings } from "@/lib/client/settings";
+import { tickerItems } from "@/lib/feed/ticker";
 import type { FeedResponse } from "@/lib/feed/types";
 import { cn } from "@/lib/utils";
 
@@ -184,14 +185,12 @@ export function Billboard() {
   const { showRisky } = useSettings();
   // Same query (and cache) as the site's ticker strip: no extra CoinGecko calls.
   const { data } = useQuery({
-    queryKey: ["ticker", showRisky],
+    queryKey: ["ticker", "meme", showRisky],
     queryFn: () => fetchJson<FeedResponse>(`/api/feed?mode=trending&cursor=1&showRisky=${showRisky}`),
     staleTime: 60_000,
     refetchInterval: 60_000,
   });
-  const ticker: TickerItem[] = (data?.cards ?? [])
-    .filter((c) => showRisky || c.safety.level !== "red")
-    .slice(0, 12)
+  const ticker: TickerItem[] = tickerItems(data?.cards ?? [], showRisky, 12)
     .map((c) => ({
       key: c.mint,
       symbol: c.symbol,

@@ -8,14 +8,22 @@
  * Price tracking compares the Solana token's price with CoinGecko's RWA price. CoinGecko documents
  * that figure as the aggregated onchain tokenized market, not the underlying's spot price, so the
  * factor is labelled "vs. market average", never "vs. underlying".
+ *
+ * Money in reasons is written as {{usd:N}} tokens, so each reader sees their own currency.
  */
 import type { CurvePoint } from "./config";
 import { interpolate, type Reason, type SafetyLevel } from "./score";
-import { formatUsdCompact as formatCompactUsd } from "@/lib/format";
+import { formatUsdCompact as formatCompactUsd, usdToken } from "@/lib/format";
 
 export const RWA_CONFIG = {
-  version: "rwa-v1",
+  version: "rwa-v2",
   levels: { green: 70, yellow: 45 },
+  /**
+   * Thin markets can't be green, however good the issuer and tracking (v2): known Solana liquidity
+   * under $50K caps the score at 69 (yellow), and 24h volume under $10K adds an amber reason.
+   * Unknown liquidity/volume (RFQ market makers) is not "thin" and is left alone.
+   */
+  thinMarket: { liquidityUnderUsd: 50_000, maxScore: 69, lowVolumeUnderUsd: 10_000 },
   weights: {
     issuer: 0.25,
     liquidity: 0.25,
@@ -209,6 +217,8 @@ export function computeRwaQuality(input: RwaQualityInput, cfg: RwaConfig = RWA_C
   }
   const hard = flags.length > 0;
   if (hard) score = Math.min(score, cfg.hardFlagScoreCap);
+  const thin = liq !== null && liq > 0 && liq < cfg.thinMarket.liquidityUnderUsd;
+  if (thin) score = Math.min(score, cfg.thinMarket.maxScore);
   score = Math.round(score);
   const level: SafetyLevel = hard ? "red" : score >= cfg.levels.green ? "green" : score >= cfg.levels.yellow ? "yellow" : "red";
 
@@ -224,11 +234,21 @@ export function computeRwaQuality(input: RwaQualityInput, cfg: RwaConfig = RWA_C
   }
   if (liq !== null && liq > 0) {
     const s = interpolate(liq, cfg.curves.liquidityUsd, true);
-    if (s < 30) reasons.push({ text: `Thin Solana liquidity (${formatCompactUsd(liq)}): big buys move the price`, tone: "warn", priority: 85 });
-    else if (s >= 80) reasons.push({ text: `Deep Solana liquidity (${formatCompactUsd(liq)})`, tone: "good", priority: 50 });
+    if (s < 30) reasons.push({ text: `Thin Solana liquidity (${usdToken(liq)}): big buys move the price`, tone: "warn", priority: 85 });
+    else if (thin)
+      reasons.push({
+        text: `Solana liquidity under ${usdToken(cfg.thinMarket.liquidityUnderUsd)} (${usdToken(liq)}): capped at yellow`,
+        tone: "warn",
+        priority: 84,
+      });
+    else if (s >= 80) reasons.push({ text: `Deep Solana liquidity (${usdToken(liq)})`, tone: "good", priority: 50 });
   }
-  if (input.solanaVolume24hUsd !== null && input.solanaVolume24hUsd < 1_000)
-    reasons.push({ text: "Little trading in Solana pools in the last 24h", tone: "warn", priority: 70 });
+  if (input.solanaVolume24hUsd !== null && input.solanaVolume24hUsd < cfg.thinMarket.lowVolumeUnderUsd)
+    reasons.push({
+      text: `Low trading activity: ${usdToken(Math.max(0, input.solanaVolume24hUsd))} traded on Solana in 24h`,
+      tone: "warn",
+      priority: 70,
+    });
   if (input.mintAuthority || input.freezeAuthority)
     reasons.push({
       text: "Issuer-controlled mint/freeze: normal for regulated tokenized stocks",

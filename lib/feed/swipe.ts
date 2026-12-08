@@ -43,7 +43,7 @@ export async function getSwipeFeed(req: SwipeFeedRequest, schedule: Scheduler): 
       }
     }
   } else {
-    const mode = (req.mode ?? "movers") as RwaFeedMode;
+    const mode = (req.mode ?? "liquid") as RwaFeedMode;
     body = await getRwaFeed({ tab: assetClass, mode, cursor, showRisky });
   }
   const build = currentBuild();

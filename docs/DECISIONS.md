@@ -1004,3 +1004,45 @@ changes.
   streams), so the deck opens on the right tab with no flash.
 - README: the hard-red rule now says "no pool and no Jupiter route", which is
   what the code does.
+
+## Fix round: RWA cards, ticker, responsive layout (8 Dec 2026)
+
+- **Ticker follows the asset class.** Stocks/ETFs/Commodities/Pre-IPO tabs show
+  only that class (most liquid first, linking to asset pages); Memes shows memes;
+  All alternates top stocks with memes. Red tokens are never in the ticker, even
+  with "Show risky tokens" on (it's a teaser, not a feed). Memes down more than
+  40% in 24h are hidden unless risky tokens are shown. Rules in
+  `lib/feed/ticker.ts`, unit-tested; the landing billboard uses the same rules.
+- **Chart label** moved out of the plot into a row above it ("7D" left, change
+  right); the line has 6px padding top and bottom. The block keeps its height.
+- **No "…" cuts.** The 15-second read shows whole lines; when it doesn't fit,
+  the last line fades and "Read all" opens the full text and every reason over
+  the lower card (pointer events stop there, so reading never swipes). On short
+  cards the chart, then the stat chips (both in Details), give way first so at
+  least two lines show. Reasons wrap and are measured, not truncated. The
+  market-closed note wraps fully (on screens under 700px tall it moves to
+  Details and the buy sheet). Long names step down a size, then wrap to two
+  balanced lines, with the full name as a tooltip. RWA names drop the repeated
+  issuer ("SpaceX (Backpack Securities)" → "SpaceX"): the issuer has a chip.
+  Stat chip text auto-sizes to the chip's real width (container query units).
+- **Disclaimer:** each tokenized-asset card says "A token issued by {issuer},
+  not the share itself." above the attribution; the page footer has
+  safe-area padding.
+- **Side panel** only from 1024px (fluid 320 to 400px wide, all text wraps);
+  below that, Details is the swipe-up sheet, so the card is never squeezed.
+  The top bar's search box can now shrink, so the bar fits at 768px.
+- **Local currency:** prices were already local-first (₦ for Africa/Lagos,
+  USD underneath). The Quality Score reasons were the gap: they printed USD.
+  They now use {{usd:N}} tokens like the meme reasons.
+- **"$1 buys 0.0077 SPCX"**: the amount always carries the symbol.
+- **"Buy" for real-world assets** (button, drag stamp, keyboard hint, success
+  message); "Snipe" stays for memes.
+- **Quality Score v2 (`rwa-v2`)**: known Solana liquidity under $50K caps the
+  score at 69 (yellow); 24h volume under $10K adds "Low trading activity"
+  (amber). Unknown liquidity (RFQ market makers) is not treated as thin.
+  Live before → after: TSLAx 99 → 99 green, CYPH 87 → 87 green,
+  FLWS 72 green → 69 yellow ($31.3K liquidity, $8.6K volume).
+- **RWA tabs default to "Most liquid"** (all four classes, for consistency), so
+  well-known names come first; Top movers and Newest are still there.
+- **Playwright viewports** set to exactly 375px and 1440px (were Pixel 7 at
+  412px and 1280px), matching the README. QA screenshots in `docs/qa/`.

@@ -1,4 +1,4 @@
-import { Sparkles } from "lucide-react";
+import { ChevronDown, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /** The "15-second read": the summary lights up word by word, like reading along. */
@@ -15,13 +15,19 @@ export function SummaryReader({
   source,
   className,
   maxLines = 0,
+  onMore,
 }: {
   text: string;
   active: boolean;
   source: "ai" | "template";
   className?: string;
-  /** Clamp to this many lines on short cards (0 = no clamp). The full text is in Details. */
+  /**
+   * Show only this many whole lines on short cards (0 = all). Never cut mid-word with "…": the last
+   * line fades out and a "Read all" button opens the full text.
+   */
   maxLines?: number;
+  /** Opens the full text (shown when the text is clamped). */
+  onMore?: () => void;
 }) {
   const words = text.split(/\s+/).filter(Boolean);
   const step = Math.min(320, Math.floor((READ_MS * 0.85) / Math.max(1, words.length)));
@@ -40,24 +46,36 @@ export function SummaryReader({
           maxLines > 0 ? "mb-1" : "mb-1.5",
         )}
       >
-        <span className="text-honey flex items-center gap-1">
+        <span className="text-honey flex items-center gap-1 whitespace-nowrap">
           <Sparkles aria-hidden className="size-3" />
           {source === "ai" ? "AI summary" : "15-second read"}
         </span>
-        {active && (
-          <span className="relative h-1 w-16 overflow-hidden rounded-full bg-white/10" aria-hidden>
-            <span className="ts-progress bg-honey absolute inset-0 rounded-full" />
-          </span>
-        )}
+        <span className="flex items-center gap-2">
+          {active && (
+            <span className="relative h-1 w-12 overflow-hidden rounded-full bg-white/10 max-[360px]:hidden" aria-hidden>
+              <span className="ts-progress bg-honey absolute inset-0 rounded-full" />
+            </span>
+          )}
+          {maxLines > 0 && onMore && (
+            <button
+              type="button"
+              data-no-drag
+              onClick={onMore}
+              className="text-foreground focus-visible:ring-ring -my-1 flex shrink-0 items-center gap-0.5 rounded-full whitespace-nowrap bg-white/10 px-2 py-1 text-[10px] font-bold tracking-wider normal-case outline-none hover:bg-white/15 focus-visible:ring-2"
+            >
+              Read all <ChevronDown className="size-3" aria-hidden />
+            </button>
+          )}
+        </span>
       </p>
       <p
         data-summary-text
-        className={cn("text-[15px] leading-relaxed text-pretty", maxLines > 0 && "overflow-hidden")}
-        style={
-          maxLines > 0
-            ? { display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: maxLines }
-            : undefined
-        }
+        className={cn(
+          "text-[15px] leading-relaxed text-pretty",
+          // Whole lines only, the last one fading out: no mid-sentence "…".
+          maxLines > 0 && "overflow-hidden [mask-image:linear-gradient(to_bottom,black_calc(100%-1.2em),transparent)]",
+        )}
+        style={maxLines > 0 ? { maxHeight: `${maxLines * 1.625}em` } : undefined}
       >
         {words.map((w, i) => (
           <span

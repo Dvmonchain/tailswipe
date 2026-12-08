@@ -6,7 +6,8 @@ export const FEED_MODES: readonly MemeFeedMode[] = ["trending", "fresh", "safer"
 
 /** Feed modes for tokenized stocks, ETFs, commodities and pre-IPO tokens. */
 export type RwaFeedMode = "movers" | "liquid" | "newest";
-export const RWA_FEED_MODES: readonly RwaFeedMode[] = ["movers", "liquid", "newest"] as const;
+/** First = default tab: "Most liquid" puts well-known names (Tesla, Nvidia, S&P 500) first. */
+export const RWA_FEED_MODES: readonly RwaFeedMode[] = ["liquid", "movers", "newest"] as const;
 
 export type FeedMode = MemeFeedMode | RwaFeedMode;
 export const FEED_MODE_LABEL: Record<FeedMode, string> = {

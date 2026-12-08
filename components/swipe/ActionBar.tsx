@@ -1,12 +1,13 @@
 "use client";
 
-import { ChevronUp, Star, X, Zap } from "lucide-react";
+import { ChevronUp, ShoppingBag, Star, X, Zap } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /** Visible, thumb-reachable equivalents for every swipe gesture. */
 export function ActionBar({
   disabled,
   buyLabel,
+  verb = "Snipe",
   saved,
   onSkip,
   onSave,
@@ -15,6 +16,8 @@ export function ActionBar({
 }: {
   disabled: boolean;
   buyLabel: string;
+  /** "Snipe" for memecoins, "Buy" for tokenized stocks and other real-world assets. */
+  verb?: "Snipe" | "Buy";
   saved: boolean;
   onSkip: () => void;
   onSave: () => void;
@@ -61,15 +64,19 @@ export function ActionBar({
         type="button"
         onClick={onBuy}
         disabled={disabled}
-        aria-label={`Snipe ${buyLabel}: buy (right arrow)`}
+        aria-label={`${verb} ${buyLabel}: buy (right arrow)`}
         className={cn(
           base,
           "h-[60px] w-[172px] max-[380px]:w-[148px] bg-gradient-to-b from-honey to-honey-deep px-5 font-extrabold text-honey-foreground shadow-[0_8px_30px_-6px_var(--honey)] hover:brightness-110",
         )}
       >
         <span className="flex min-w-0 items-center gap-1.5">
-          <Zap className="size-5 fill-current" aria-hidden />
-          <span className="text-[15px] tracking-tight">Snipe</span>
+          {verb === "Buy" ? (
+            <ShoppingBag className="size-5" aria-hidden />
+          ) : (
+            <Zap className="size-5 fill-current" aria-hidden />
+          )}
+          <span className="text-[15px] tracking-tight">{verb}</span>
           <span className="truncate font-mono text-sm tabular-nums opacity-80">{buyLabel}</span>
         </span>
       </button>

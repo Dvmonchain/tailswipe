@@ -29,8 +29,8 @@ const CONFIDENCE_COPY = {
 function Row({ label, value }: { label: string; value: string }) {
   return (
     <div className="border-border/60 flex items-baseline justify-between gap-4 border-b py-2 last:border-0">
-      <dt className="text-muted-foreground text-sm">{label}</dt>
-      <dd className="text-right font-mono text-sm tabular-nums">{value}</dd>
+      <dt className="text-muted-foreground shrink-0 text-sm">{label}</dt>
+      <dd className="min-w-0 text-right font-mono text-sm break-words tabular-nums">{value}</dd>
     </div>
   );
 }
@@ -92,8 +92,10 @@ export function TokenDetails({ card }: { card: FeedCard }) {
       <div className="flex items-center gap-3">
         <TokenAvatar src={card.imageUrl} symbol={card.symbol} size={40} />
         <div className="min-w-0 flex-1">
-          <p className="truncate font-semibold">{card.name}</p>
-          <p className="text-muted-foreground truncate text-sm">
+          <p className="leading-snug font-semibold text-balance break-words" title={card.name}>
+            {card.name}
+          </p>
+          <p className="text-muted-foreground text-sm break-words">
             {card.rwa ? card.symbol : `$${card.symbol}`}
           </p>
         </div>
@@ -113,7 +115,7 @@ export function TokenDetails({ card }: { card: FeedCard }) {
             return (
               <li key={r.text} className="flex items-start gap-2 text-sm">
                 <t.Icon aria-hidden className={cn("mt-0.5 size-4 shrink-0", t.className)} />
-                {text(r.text)}
+                <span className="min-w-0 break-words">{text(r.text)}</span>
               </li>
             );
           })}

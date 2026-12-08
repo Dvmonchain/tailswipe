@@ -139,7 +139,7 @@ You need **Node.js 22+**, **pnpm 9** (`corepack enable` installs it) and a
 **CoinGecko Pro API key** (any paid plan: Basic, Analyst, Lite or Pro).
 
 ```bash
-git clone <repo-url> tailswipe
+git clone https://github.com/Dvmonchain/tailswipe.git
 cd tailswipe
 pnpm install
 cp .env.example .env.local    # open .env.local and paste your CoinGecko key

@@ -29,7 +29,7 @@ Replace the `<…>` placeholders.
 
 **Reply 4 (code)**
 
-> Open source: <GitHub URL>
+> Open source: https://github.com/Dvmonchain/tailswipe
 > Next.js + CoinGecko API + Jupiter + Solana wallet-adapter. Not financial advice 🙏
 
 ---

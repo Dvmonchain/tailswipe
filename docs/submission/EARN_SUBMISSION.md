@@ -16,7 +16,7 @@ category heatmap.
 **Links**
 - Live app: `<Vercel URL>`
 - Demo video (under 3 min): `<YouTube / Loom link>`
-- GitHub: `<repo URL>`
+- GitHub: https://github.com/Dvmonchain/tailswipe
 - X post: `<post URL>`
 
 **What it does**

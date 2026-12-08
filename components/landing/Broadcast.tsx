@@ -9,10 +9,11 @@ import {
   useSpring,
   useTransform,
 } from "framer-motion";
-import { ArrowRight, BadgeCheck, Check, ShieldAlert, TriangleAlert } from "lucide-react";
+import { ArrowRight, BadgeCheck, Check, ShieldAlert, TriangleAlert, Volume2, VolumeX } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { DevemahAnchor, DevemahAvatar } from "@/components/landing/Devemah";
+import { DvmAnchor, DvmAvatar } from "@/components/landing/Dvm";
+import { useAnchorVoice } from "@/lib/client/useAnchorVoice";
 import { SAFETY_CONFIG } from "@/lib/safety/config";
 import { FACTOR_COPY, FLAGS } from "@/lib/safety/copy";
 import { cn } from "@/lib/utils";
@@ -129,11 +130,50 @@ const subscribeClock = (cb: () => void) => {
 const clockNow = () =>
   new Date().toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", hour12: false });
 
+/** What Dvm reads out for a segment, tuned so speech engines pronounce it well. */
+export function spokenScript(seg: Segment) {
+  return `${seg.anchor} ${seg.headline}. ${seg.body}`
+    .replace(/GeckoTerminal/g, "Gecko Terminal")
+    .replace(/CoinGecko/g, "Coin Gecko")
+    .replace(/\$(\d+)K\b/g, "$1 thousand dollars")
+    .replace(/(\d)\+/g, "$1 plus")
+    .replace(/\bSOL\b/g, "sol");
+}
+
 /** "How it works" told as a live news broadcast, driven by scroll. */
 export function Broadcast() {
   const [active, setActive] = useState(0);
   const stepsRef = useRef<HTMLDivElement>(null);
+  const sectionRef = useRef<HTMLElement>(null);
   const seg = SEGMENTS[active]!;
+
+  // Dvm reads each segment aloud once the visitor turns sound on (browsers need that tap).
+  const { supported, on, setOn, speaking, say, stop } = useAnchorVoice();
+  const soundOn = useRef(false);
+  const [inView, setInView] = useState(false);
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => setInView(Boolean(e?.isIntersecting)));
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  useEffect(() => {
+    if (!soundOn.current) return;
+    if (inView) say(spokenScript(SEGMENTS[active]!));
+    else stop();
+  }, [active, inView, say, stop]);
+  const toggleSound = () => {
+    if (soundOn.current) {
+      soundOn.current = false;
+      setOn(false);
+      stop();
+    } else {
+      soundOn.current = true;
+      setOn(true);
+      say(spokenScript(SEGMENTS[active]!)); // inside the tap, so every browser allows it
+    }
+  };
 
   // The segment crossing the reading line becomes the one on air.
   useEffect(() => {
@@ -160,6 +200,7 @@ export function Broadcast() {
   return (
     <MotionConfig reducedMotion="user">
       <section
+        ref={sectionRef}
         id="how-it-works"
         aria-labelledby="how-it-works-title"
         className="mx-auto w-full max-w-6xl scroll-mt-4 px-5 py-14 outline-none"
@@ -171,14 +212,58 @@ export function Broadcast() {
           How it works, <span className="ts-honey-text">live from the newsroom.</span>
         </h2>
         <p className="text-muted-foreground mt-3 max-w-2xl">
-          Scroll to watch tonight&apos;s six-part special. Our anchor, Devemah the gecko, explains everything
-          in under a minute.
+          Scroll to watch tonight&apos;s six-part special. Our anchor, Dvm the gecko, explains everything in
+          under a minute. {supported && "Tap the sound button on the TV to hear him read it to you."}
         </p>
 
         <div className="mt-8 lg:grid lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-12">
           {/* The TV: pinned while the story scrolls */}
           <div className="bg-background sticky top-0 z-20 -mx-5 px-5 pt-2 pb-3 backdrop-blur-md lg:top-20 lg:mx-0 lg:self-start lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
-            <Tv seg={seg} active={active} />
+            <div className="relative">
+              <Tv seg={seg} active={active} talking={speaking} />
+              {supported && (
+                <button
+                  type="button"
+                  onClick={toggleSound}
+                  aria-pressed={on}
+                  className={cn(
+                    "absolute top-2 left-1/2 z-40 flex -translate-x-1/2 items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-black tracking-wide whitespace-nowrap shadow-lg transition sm:top-2.5 sm:text-xs",
+                    "focus-visible:ring-ring focus-visible:ring-offset-background outline-none focus-visible:ring-2 focus-visible:ring-offset-2",
+                    on
+                      ? "ring-honey/60 bg-black/75 text-white ring-1 backdrop-blur hover:bg-black/90"
+                      : "bg-honey text-honey-foreground hover:brightness-110",
+                  )}
+                >
+                  {on ? (
+                    <>
+                      <Volume2 className="text-honey size-4" aria-hidden />
+                      <span>
+                        Sound on<span className="sr-only">: tap to mute Dvm</span>
+                      </span>
+                      <span className="flex h-3 items-end gap-[2px]" aria-hidden>
+                        {[0, 1, 2, 3].map((k) => (
+                          <span
+                            key={k}
+                            className={cn("bg-honey w-[3px] rounded-full", speaking ? "ts-eq" : "h-1")}
+                            style={{ animationDelay: `${k * 0.12}s` }}
+                          />
+                        ))}
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="relative flex size-4 items-center justify-center" aria-hidden>
+                        <span className="bg-honey-foreground/25 absolute inline-flex size-5 animate-ping rounded-full motion-reduce:hidden" />
+                        <VolumeX className="relative size-4" />
+                      </span>
+                      <span>
+                        Tap to hear Dvm<span className="sr-only"> read the broadcast</span>
+                      </span>
+                    </>
+                  )}
+                </button>
+              )}
+            </div>
             <ProgressLine progress={progress} active={active} onJump={jump} />
           </div>
 
@@ -208,10 +293,10 @@ export function Broadcast() {
                 <p className="text-muted-foreground mt-3 text-[17px] leading-relaxed text-pretty">{s.body}</p>
                 {/* The anchor's line, posted like a social update */}
                 <div className="border-honey/60 mt-4 flex gap-3 rounded-2xl border-l-2 bg-white/[0.025] py-2.5 pr-3 pl-3">
-                  <DevemahAvatar className="ring-honey/40 size-10 shrink-0 ring-2" />
+                  <DvmAvatar className="ring-honey/40 size-10 shrink-0 ring-2" />
                   <div className="min-w-0">
                     <p className="flex flex-wrap items-center gap-x-1.5 text-sm leading-tight">
-                      <span className="text-foreground font-bold">Devemah</span>
+                      <span className="text-foreground font-bold">Dvm</span>
                       <BadgeCheck className="fill-honey text-background size-4" aria-hidden />
                       <span className="text-muted-foreground">TSN anchor</span>
                     </p>
@@ -245,7 +330,7 @@ export function Broadcast() {
 /* The TV set                                                           */
 /* ------------------------------------------------------------------ */
 
-function Tv({ seg, active }: { seg: Segment; active: number }) {
+function Tv({ seg, active, talking }: { seg: Segment; active: number; talking: boolean }) {
   const clock = useSyncExternalStore(subscribeClock, clockNow, () => "--:--");
   return (
     <div
@@ -302,8 +387,9 @@ function Tv({ seg, active }: { seg: Segment; active: number }) {
             {seg.anchor}
           </m.p>
         </AnimatePresence>
-        <DevemahAnchor
+        <DvmAnchor
           talkKey={active}
+          talking={talking}
           className="ts-float w-14 shrink-0 drop-shadow-[0_6px_16px_rgba(0,0,0,0.6)] sm:w-20"
         />
       </div>

@@ -2,7 +2,7 @@ import { useId } from "react";
 import { cn } from "@/lib/utils";
 
 /*
- * Devemah, Tailswipe's news anchor: an original cartoon gecko (wide head, big
+ * Dvm, Tailswipe's news anchor: an original cartoon gecko (wide head, big
  * golden slit-pupil eyes, sticky toe pads, curly striped tail) in a navy
  * blazer with a honey tie, holding a TSN mic. Drawn in code; not based on
  * any existing mascot or logo.
@@ -36,7 +36,7 @@ function Defs({ id }: { id: string }) {
 }
 
 /** The head, drawn around (50, 42) in a 100 × 100 box. */
-function Head({ id, talkKey }: { id: string; talkKey?: number }) {
+function Head({ id, talkKey, talking = false }: { id: string; talkKey?: number; talking?: boolean }) {
   const skin = `url(#${id}-skin)`;
   return (
     <g>
@@ -74,7 +74,7 @@ function Head({ id, talkKey }: { id: string; talkKey?: number }) {
       <ellipse cx="72.5" cy="51" rx="4.6" ry="2.6" fill="#ff7f66" opacity="0.6" />
       <path d="M31 51 Q50 61 69 51" fill="none" stroke={LINE} strokeWidth="2.2" strokeLinecap="round" />
       {talkKey !== undefined && (
-        <g key={talkKey} className="ts-talk" style={{ animationIterationCount: 7 }}>
+        <g key={talkKey} className="ts-talk" style={{ animationIterationCount: talking ? "infinite" : 7 }}>
           <ellipse cx="50" cy="57.2" rx="6.4" ry="3.6" fill="#5a1f2b" />
           <ellipse cx="50" cy="58.6" rx="3.6" ry="1.6" fill="#ff7a8a" />
         </g>
@@ -84,7 +84,16 @@ function Head({ id, talkKey }: { id: string; talkKey?: number }) {
 }
 
 /** The anchor at the desk: half-body, blazer, tie, TSN mic, curly tail. */
-export function DevemahAnchor({ talkKey, className }: { talkKey: number; className?: string }) {
+export function DvmAnchor({
+  talkKey,
+  talking = false,
+  className,
+}: {
+  talkKey: number;
+  /** True while his voice is playing: the mouth keeps moving until he stops. */
+  talking?: boolean;
+  className?: string;
+}) {
   const id = useId().replace(/:/g, "");
   const skin = `url(#${id}-skin)`;
   return (
@@ -92,7 +101,7 @@ export function DevemahAnchor({ talkKey, className }: { talkKey: number; classNa
       viewBox="0 0 100 104"
       className={cn("overflow-visible", className)}
       role="img"
-      aria-label="Devemah the gecko, TSN anchor"
+      aria-label="Dvm the gecko, TSN anchor"
     >
       <Defs id={id} />
       {/* curly striped tail, peeking out behind */}
@@ -137,7 +146,7 @@ export function DevemahAnchor({ talkKey, className }: { talkKey: number; classNa
         TSN
       </text>
 
-      <Head id={id} talkKey={talkKey} />
+      <Head id={id} talkKey={talkKey} talking={talking} />
 
       {/* sleeve, sticky-toed hand and the mic */}
       <path d="M66 100 C67 88 70 78 74 70 L81 73 C79 82 76 92 75 101 Z" fill={NAVY} />
@@ -170,8 +179,8 @@ export function DevemahAnchor({ talkKey, className }: { talkKey: number; classNa
   );
 }
 
-/** Round profile picture, like an X avatar: Devemah's head and collar on honey. */
-export function DevemahAvatar({ className }: { className?: string }) {
+/** Round profile picture, like an X avatar: Dvm's head and collar on honey. */
+export function DvmAvatar({ className }: { className?: string }) {
   const id = useId().replace(/:/g, "");
   return (
     <svg viewBox="0 0 100 100" className={cn("rounded-full", className)} aria-hidden>

@@ -26,6 +26,53 @@ test.describe("landing & info pages", () => {
     await expect(page.getByRole("heading", { name: "Swipe right to snipe $1" })).toBeInViewport();
   });
 
+  test("Dvm reads the broadcast aloud after one tap, following the scroll", async ({ page }) => {
+    // A stand-in speech engine that records what would be said.
+    await page.addInitScript(() => {
+      const spoken: string[] = [];
+      (window as unknown as { __spoken: string[] }).__spoken = spoken;
+      class Utterance {
+        text: string;
+        voice: unknown = null;
+        lang = "";
+        rate = 1;
+        pitch = 1;
+        onstart: (() => void) | null = null;
+        onend: (() => void) | null = null;
+        onerror: (() => void) | null = null;
+        constructor(text: string) {
+          this.text = text;
+        }
+      }
+      Object.defineProperty(window, "SpeechSynthesisUtterance", { value: Utterance });
+      Object.defineProperty(window, "speechSynthesis", {
+        value: {
+          speak: (u: Utterance) => {
+            spoken.push(u.text);
+            u.onstart?.();
+          },
+          cancel: () => {},
+          getVoices: () => [],
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        },
+      });
+    });
+    await mockApi(page);
+    await page.goto("/");
+    await page.getByRole("button", { name: "Tap to hear Dvm read the broadcast" }).click();
+    const spoken = () => page.evaluate(() => (window as unknown as { __spoken: string[] }).__spoken.join(" "));
+    await expect.poll(spoken).toContain("Good evening, swipers!");
+    await expect(page.getByRole("button", { name: /^Sound on.*mute Dvm/ })).toHaveAttribute("aria-pressed", "true");
+
+    const segments = page.getByRole("navigation", { name: "Broadcast segments" });
+    await segments.getByRole("button", { name: /^Markets: jump to segment 5/ }).click();
+    await expect.poll(spoken).toContain("Swipe right. One dollar.");
+
+    await page.getByRole("button", { name: /^Sound on.*mute Dvm/ }).click();
+    await expect(page.getByRole("button", { name: "Tap to hear Dvm read the broadcast" })).toBeVisible();
+  });
+
   test("landing nav scrolls to How it works and the Watchlist explainer, every time", async ({ page }) => {
     await mockApi(page);
     await page.goto("/");

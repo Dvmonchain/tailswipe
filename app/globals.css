@@ -403,6 +403,26 @@
   }
 }
 
+/* Sound-on equaliser bars while Dvm is speaking. */
+@keyframes ts-eq {
+  0%,
+  100% {
+    height: 4px;
+  }
+  50% {
+    height: 12px;
+  }
+}
+.ts-eq {
+  animation: ts-eq 0.7s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ts-eq {
+    animation: none;
+    height: 8px;
+  }
+}
+
 /* ---------- Hero: alternating NOPE / SNIPE swipe tease (never both at once) ---------- */
 @keyframes ts-sticker-nope {
   0%,

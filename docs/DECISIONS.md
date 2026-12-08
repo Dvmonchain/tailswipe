@@ -544,3 +544,33 @@ without Anthropic.
   - It fits beside the side panel at 1440 px. On narrower windows Radix moves
     it to where there's room.
   - Phones keep the bottom sheet.
+
+## Live voice broadcast and the Dvm rename
+
+- The "How it works" anchor is now called **Dvm** (it was Devemah), at the
+  owner's request. `Devemah.tsx` was renamed to `Dvm.tsx` with
+  `DvmAnchor`/`DvmAvatar`.
+- **Voice:** Dvm reads each segment aloud using the browser's built-in
+  text-to-speech (Web Speech API).
+  - It's free and needs no key.
+  - Nothing is sent to our server.
+  - We considered a paid TTS API and rejected it: it would need a second key,
+    which breaks the "only COINGECKO_API_KEY" rule.
+- **One tap to start:** browsers block sound until the visitor taps something.
+  The "Tap to hear Dvm" button on the TV turns sound on. After that, scrolling
+  to a new segment makes Dvm read that segment.
+- **When it stops:**
+  - Sound stops when the broadcast scrolls out of view or the tab is hidden.
+  - Tapping again mutes it.
+- **How it reads:**
+  - Each script is split into sentences, because some engines cut off long
+    speech after about 15 seconds.
+  - A few words are respelled so they're pronounced right ("Coin Gecko",
+    "$10K" read as "10 thousand dollars").
+- **Visual cues:** Dvm's mouth moves and equaliser bars pulse while he's
+  speaking.
+- **Device differences:** the voice depends on the device and browser. We pick
+  the best common English voice available (Samantha, Google US English,
+  Microsoft Aria, and others).
+- **No speech support:** if a browser has no speech support, the button is
+  hidden and the page reads as before.

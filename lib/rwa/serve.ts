@@ -4,7 +4,7 @@ import { ensureUniverse, type Universe } from "./resolver";
 import { toAssetRow } from "./rows";
 import { enqueueTradable, peekRoutes } from "./tradable";
 
-export const SORT_KEYS = ["volume", "liquidity", "change24h", "marketCap", "score", "name"] as const;
+export const SORT_KEYS = ["volume", "liquidity", "change24h", "movers", "marketCap", "score", "name"] as const;
 export type SortKey = (typeof SORT_KEYS)[number];
 
 export interface RwaQuery {
@@ -16,6 +16,8 @@ export interface RwaQuery {
   minVolume?: number;
   /** Swipe feed: Solana-only, tradable (or pending with real liquidity), red hidden unless asked. */
   solanaOnly?: boolean;
+  /** Keep only these ids (e.g. newest listings). */
+  ids?: ReadonlySet<string>;
   showRisky?: boolean;
   sort: SortKey;
   dir: "asc" | "desc";
@@ -41,6 +43,8 @@ const sortValue = (r: AssetRow, k: SortKey): number | string => {
       return r.solanaLiquidityUsd ?? -1;
     case "change24h":
       return r.change24hPct ?? -Infinity;
+    case "movers":
+      return Math.abs(r.change24hPct ?? 0);
     case "marketCap":
       return r.marketCapUsd ?? -1;
     case "score":
@@ -73,6 +77,7 @@ export async function getRwaRows(q: RwaQuery): Promise<RwaRowsResult> {
           (r.tradable === "pending" && (r.solanaLiquidityUsd ?? 0) >= 10_000)),
     );
   }
+  if (q.ids) rows = rows.filter((r) => q.ids!.has(r.id));
   let hiddenRisky = 0;
   if (q.solanaOnly && !q.showRisky) {
     const before = rows.length;
@@ -98,7 +103,9 @@ export async function getRwaRows(q: RwaQuery): Promise<RwaRowsResult> {
   rows.sort((a, b) => {
     const x = sortValue(a, q.sort);
     const y = sortValue(b, q.sort);
-    return (typeof x === "string" ? x.localeCompare(y as string) : x - (y as number)) * sign;
+    const primary = (typeof x === "string" ? x.localeCompare(y as string) : x - (y as number)) * sign;
+    // Ties (e.g. market-maker tokens with no pool) fall back to 24h volume, highest first.
+    return primary || (b.volume24hUsd ?? 0) - (a.volume24hUsd ?? 0);
   });
 
   const page = rows.slice(q.offset, q.offset + q.limit);

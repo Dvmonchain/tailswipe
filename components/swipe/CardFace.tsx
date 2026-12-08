@@ -1,14 +1,29 @@
 "use client";
 
-import { AlertTriangle, BadgeCheck, Check, Clock, Droplets, Info, Users, Activity, X } from "lucide-react";
-import { Sparkline } from "@/components/chart/Sparkline";
+import {
+  AlertTriangle,
+  BadgeCheck,
+  Check,
+  Clock,
+  Droplets,
+  Info,
+  Users,
+  Activity,
+  Landmark,
+  Scale,
+  X,
+} from "lucide-react";
+import { Sparkline, StaticSparkline } from "@/components/chart/Sparkline";
 import { CoinGeckoAttribution } from "@/components/CoinGeckoAttribution";
 import { SafetyGauge } from "@/components/safety/SafetyGauge";
 import { TokenAvatar } from "@/components/token/TokenAvatar";
 import { useCurrency, useLocalText, useMoney } from "@/lib/client/rates";
+import { useSettings } from "@/lib/client/settings";
+import { useMinuteClock } from "@/lib/client/useMinuteClock";
 import { formatMoney } from "@/lib/currency";
 import type { FeedCard } from "@/lib/feed/types";
 import { formatAgeHours, formatCountCompact } from "@/lib/format";
+import { CLASS_LABEL, formatUnits, marketLine, trackingText } from "@/lib/rwa/display";
 import { cardReasons } from "@/lib/safety/display";
 import type { ReasonTone } from "@/lib/safety/score";
 import { cn } from "@/lib/utils";
@@ -116,6 +131,76 @@ function priceSize(text: string) {
   return "text-[19px]";
 }
 
+/** Issuer, asset class and underlying ticker under the name of a tokenized-asset card. */
+function RwaIdentity({ card }: { card: FeedCard }) {
+  const rwa = card.rwa!;
+  return (
+    <div className="mt-1 flex min-w-0 flex-wrap items-center gap-1">
+      <span className="bg-foreground/90 text-background rounded-md px-1.5 py-0.5 text-[10px] font-bold tracking-wide uppercase">
+        {CLASS_LABEL[card.assetClass ?? "other"]}
+      </span>
+      {rwa.underlying && rwa.underlying.toUpperCase() !== card.symbol.toUpperCase() && (
+        <span className="rounded-md bg-white/[0.06] px-1.5 py-0.5 font-mono text-[10px] font-semibold ring-1 ring-white/10 ring-inset">
+          {rwa.underlying}
+        </span>
+      )}
+      {rwa.issuerName && (
+        <span
+          className={cn(
+            "flex min-w-0 items-center gap-1 truncate rounded-md px-1.5 py-0.5 text-[10px] font-semibold ring-1 ring-inset",
+            rwa.issuerRecognized
+              ? "bg-sky-400/10 text-sky-300 ring-sky-400/25"
+              : "bg-warn/10 text-warn ring-warn/30",
+          )}
+          title={rwa.issuerRecognized ? "Issuer listed on CoinGecko" : "Issuer not listed on CoinGecko"}
+        >
+          {rwa.issuerRecognized ? (
+            <BadgeCheck className="size-3 shrink-0" aria-hidden />
+          ) : (
+            <AlertTriangle className="size-3 shrink-0" aria-hidden />
+          )}
+          <span className="truncate">{rwa.issuerName}</span>
+        </span>
+      )}
+    </div>
+  );
+}
+
+/** "US market open · closes in 2h 05m" (stocks and ETFs). Client-only: it depends on the time. */
+function MarketHours({ card }: { card: FeedCard }) {
+  const now = useMinuteClock();
+  if (now === null || !card.rwa) return <div className="h-4" aria-hidden />;
+  const line = marketLine(card.assetClass ?? "other", card.rwa.tradable, now);
+  if (!line) return null;
+  return (
+    <div className="text-[12px] leading-snug" role="status">
+      <p
+        className={cn(
+          "flex items-center gap-1.5 font-semibold",
+          line.open ? "text-safe" : "text-muted-foreground",
+        )}
+      >
+        <span
+          aria-hidden
+          className={cn(
+            "inline-block size-2 rounded-full",
+            line.open ? "bg-safe animate-pulse" : "bg-muted-foreground/60",
+          )}
+        />
+        {line.text}
+      </p>
+      {line.note && (
+        <p
+          className="text-muted-foreground mt-0.5 line-clamp-2 [@media(max-height:900px)]:line-clamp-1"
+          title={line.note}
+        >
+          {line.note}
+        </p>
+      )}
+    </div>
+  );
+}
+
 /** The visual content of a token card. Pure display; gestures live in SwipeCard. */
 export function CardFace({ card, isTop }: { card: FeedCard; isTop: boolean }) {
   const money = useMoney();
@@ -126,6 +211,9 @@ export function CardFace({ card, isTop }: { card: FeedCard; isTop: boolean }) {
   const usd = card.priceUsd === null ? null : formatMoney(card.priceUsd, "USD", { subscript: true });
   const showUsd = currency !== "USD" && usd !== null && usd !== price;
   const reasons = cardReasons(card.safety.reasons, 3);
+  const rwa = card.rwa;
+  const { defaultBuyUsd } = useSettings();
+  const units = rwa && card.priceUsd ? defaultBuyUsd / card.priceUsd : null;
 
   return (
     <div className="relative flex h-full flex-col overflow-hidden">
@@ -155,12 +243,26 @@ export function CardFace({ card, isTop }: { card: FeedCard; isTop: boolean }) {
               </h2>
               {card.gtVerified && <VerifiedBadge />}
             </div>
-            <p className="text-muted-foreground truncate text-sm">
-              <span className="text-foreground/90 font-semibold">${card.symbol}</span>
-              {card.dex ? <span> · {card.dex}</span> : null}
-            </p>
+            {rwa ? (
+              <>
+                <p className="text-muted-foreground truncate text-sm">
+                  <span className="text-foreground/90 font-semibold">{card.symbol}</span>
+                </p>
+                <RwaIdentity card={card} />
+              </>
+            ) : (
+              <p className="text-muted-foreground truncate text-sm">
+                <span className="text-foreground/90 font-semibold">${card.symbol}</span>
+                {card.dex ? <span> · {card.dex}</span> : null}
+              </p>
+            )}
           </div>
-          <SafetyGauge level={card.safety.level} score={card.safety.score} size={58} />
+          <SafetyGauge
+            level={card.safety.level}
+            score={card.safety.score}
+            size={58}
+            kind={card.safety.kind}
+          />
         </div>
 
         {/* Price: fixed-height block (server renders USD, the browser may switch currency). Never truncated. */}
@@ -185,30 +287,57 @@ export function CardFace({ card, isTop }: { card: FeedCard; isTop: boolean }) {
           </div>
         </div>
 
+        {rwa && <MarketHours card={card} />}
+
         {/* Short phone screens: the chart moves to Details so the 15-second read stays whole. */}
         <div className="[@media(max-height:700px)]:hidden">
-          <Sparkline mint={card.mint} pool={card.poolAddress} enabled={isTop} height={64} />
+          {rwa ? (
+            <StaticSparkline points={card.sparkline7d} height={48} />
+          ) : (
+            <Sparkline mint={card.mint} pool={card.poolAddress} enabled={isTop} height={64} />
+          )}
         </div>
 
-        <dl className="grid grid-cols-4 gap-1.5">
-          <Chip icon={Droplets} label="Liq" value={money(card.liquidityUsd, { compact: true })} />
-          <Chip icon={Activity} label="Vol" value={money(card.volume24hUsd, { compact: true })} />
-          <Chip
-            icon={Users}
-            label="Holders"
-            value={card.holders === null ? "?" : formatCountCompact(card.holders)}
-          />
-          <Chip
-            icon={Clock}
-            label="Age"
-            value={card.ageHours === null ? "?" : formatAgeHours(card.ageHours, true)}
-          />
-        </dl>
+        {rwa ? (
+          <dl className="grid grid-cols-4 gap-1.5">
+            <Chip
+              icon={Droplets}
+              label="Sol liq"
+              value={rwa.via === "rfq" ? "RFQ" : money(card.liquidityUsd, { compact: true })}
+            />
+            <Chip icon={Activity} label="Vol" value={money(card.volume24hUsd, { compact: true })} />
+            <Chip icon={Scale} label="vs avg" value={trackingText(rwa.trackingPct)} />
+            {/* Fractional framing: what the default buy gets you. */}
+            <Chip
+              icon={Landmark}
+              label={`${money(defaultBuyUsd, { whole: true, compact: true })} buys`}
+              value={units === null ? "?" : formatUnits(units)}
+            />
+          </dl>
+        ) : (
+          <dl className="grid grid-cols-4 gap-1.5">
+            <Chip icon={Droplets} label="Liq" value={money(card.liquidityUsd, { compact: true })} />
+            <Chip icon={Activity} label="Vol" value={money(card.volume24hUsd, { compact: true })} />
+            <Chip
+              icon={Users}
+              label="Holders"
+              value={card.holders === null ? "?" : formatCountCompact(card.holders)}
+            />
+            <Chip
+              icon={Clock}
+              label="Age"
+              value={card.ageHours === null ? "?" : formatAgeHours(card.ageHours, true)}
+            />
+          </dl>
+        )}
 
         <SummaryReader text={t(card.summary)} active={isTop} source={card.summarySource} />
 
         {reasons.length > 0 && (
-          <ul className="space-y-1 [@media(max-height:600px)]:hidden" aria-label="Top safety reasons">
+          <ul
+            className="space-y-1 [@media(max-height:600px)]:hidden"
+            aria-label={rwa ? "Top quality reasons" : "Top safety reasons"}
+          >
             {reasons.map((r, i) => {
               const tone = TONE[r.tone];
               return (

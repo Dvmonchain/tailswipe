@@ -56,15 +56,7 @@ export function Sparkline({
   height?: number;
 }) {
   const { data, isPending, isError } = useChart(mint, pool, "24h", enabled);
-  const gradId = useId();
-  const width = 320;
-
-  // Colour and label come from the same window the line draws (first vs last close).
-  const { path, pct } = useMemo(() => {
-    const closes = data?.candles.map((c) => c[4]) ?? [];
-    return { path: sparklinePath(closes, width, height), pct: sparklineChange(closes) };
-  }, [data, height]);
-  const trend = pct === null || Math.abs(pct) < 0.05 ? "flat" : pct > 0 ? "up" : "down";
+  const closes = useMemo(() => data?.candles.map((c) => c[4]) ?? [], [data]);
 
   if (!enabled || isPending) {
     return (
@@ -75,7 +67,50 @@ export function Sparkline({
       />
     );
   }
-  if (isError || !path) {
+  return <SparkDraw closes={isError ? [] : closes} height={height} className={className} window="24h" />;
+}
+
+/** 7-day line from CoinGecko's sparkline (tokenized stocks/ETFs): no extra request. */
+export function StaticSparkline({
+  points,
+  className,
+  height = 56,
+}: {
+  points: number[] | null | undefined;
+  className?: string;
+  height?: number;
+}) {
+  // Thin the ~168 hourly points so the path stays light.
+  const closes = useMemo(() => {
+    const p = points ?? [];
+    const step = Math.max(1, Math.floor(p.length / 84));
+    return p.filter((_, i) => i % step === 0 || i === p.length - 1);
+  }, [points]);
+  return <SparkDraw closes={closes} height={height} className={className} window="7d" />;
+}
+
+function SparkDraw({
+  closes,
+  height,
+  className,
+  window,
+}: {
+  closes: number[];
+  height: number;
+  className?: string;
+  window: "24h" | "7d";
+}) {
+  const gradId = useId();
+  const width = 320;
+
+  // Colour and label come from the same window the line draws (first vs last close).
+  const { path, pct } = useMemo(
+    () => ({ path: sparklinePath(closes, width, height), pct: sparklineChange(closes) }),
+    [closes, height],
+  );
+  const trend = pct === null || Math.abs(pct) < 0.05 ? "flat" : pct > 0 ? "up" : "down";
+
+  if (!path) {
     return (
       <div
         className={cn(
@@ -107,7 +142,7 @@ export function Sparkline({
           trend === "up" ? "text-safe" : trend === "down" ? "text-danger" : "text-muted-foreground",
         )}
       >
-        chart 24h {label}
+        chart {window} {label}
       </span>
       <svg
         viewBox={`0 0 ${width} ${height}`}
@@ -115,7 +150,7 @@ export function Sparkline({
         className="w-full"
         style={{ height }}
         role="img"
-        aria-label={`24 hour price chart, ${trend === "flat" ? "flat" : `${trend} ${label}`}`}
+        aria-label={`${window === "7d" ? "7 day" : "24 hour"} price chart, ${trend === "flat" ? "flat" : `${trend} ${label}`}`}
       >
         <defs>
           <linearGradient id={gradId} x1="0" x2="0" y1="0" y2="1">

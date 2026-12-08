@@ -758,3 +758,77 @@ changes.
     12/13, PreStocks 8/8, Tessera 3/3, Republic pre-IPO 0/2.
 - **Build time:** a full universe build took 735 s in the background. The
   first stage took 18.8 s cold, with zero 429s while the app was in use.
+
+## Expansion E2: Swipe for stocks, ETFs and commodities (8 Dec 2026)
+
+- **Switcher:** All · Memes & Long Tail · Stocks · ETFs · Commodities ·
+  Pre-IPO, above the feed tabs.
+  - Memes keep Trending / Fresh / Safer picks.
+  - The RWA classes get Top movers / Most liquid / Newest.
+  - **All is the default:** meme-first, with one tokenized asset after every
+    3 memes, so Swipe stays the hero and RWAs are discovered naturally.
+  - The server-rendered first page is All · Trending.
+- **Swipe feed contents:** only Solana tokens that Jupiter can route, that
+  are market-hours-only, or that are still being checked with ≥ $10K
+  liquidity. Red is hidden unless "Show risky" is on.
+- **Newest:** uses `/coins/list/new` (Pro only), so it is short (6 tokenized
+  tokens today). On Demo it shows "Available with CoinGecko Pro".
+- **RWA card:**
+  - Header and identity: class chip, underlying ticker (hidden when it
+    equals the symbol), and an issuer badge (blue if CoinGecko lists the
+    issuer, amber if not).
+  - Gauge: "Quality" under the ring; the level is shown by icon and score,
+    not colour alone.
+  - Price: local price, then USD, then the 1h/24h change.
+  - Chart: a 7-day line from CoinGecko's sparkline, so no extra request.
+  - Chips:
+    - Solana liquidity, or "RFQ" for market-maker tokens;
+    - volume;
+    - "vs avg" (premium/discount against CoinGecko's average across
+      tokenized versions);
+    - fractional framing ("₦1,355 buys 0.66").
+  - Holders moved to Details so the 15-second read fits an 844px phone.
+- **Market-hours line:** stocks and ETFs only. Commodities and pre-IPO
+  tokens have no US session.
+  - Open: "US market open · closes in Xh".
+  - Closed, token trades off-hours: the spec's note, "Token trades 24/7;
+    price may drift…".
+  - Closed, Jupiter only fills in session: "Buys open when the US market
+    opens", not the 24/7 note, which would be untrue for these tokens.
+  - Rendered client-side only, from a once-a-minute clock, so there is no
+    hydration mismatch.
+- **Eligibility notice:** the spec text, verbatim. It appears on the first
+  RWA card, the asset page and the buy sheet until dismissed once
+  (`rwaNoticeSeen` in settings). It never blocks anything.
+- **Buying RWAs:**
+  - Pays with USDC by default when the wallet holds ≥ $1 of it. Otherwise
+    it uses SOL and says so.
+  - The route row shows "· market makers" for RFQ, and the sheet is labelled
+    "Quote by Jupiter".
+  - Market-hours-only tokens can't be confirmed while the market is closed.
+  - Quick mode applies to RWAs only when the token is green, routes now,
+    and the notice was already seen.
+  - The $100 server cap and the red-token checkbox are unchanged.
+- **Asset page `/asset/[id]`:**
+  - Chart with 1d/7d/30d/1y ranges, adding the dashed market-average line
+    on Pro.
+  - Quality reasons, 8 stats, other tokenized versions of the same
+    underlying (from the cached universe, at no API cost), venues (Pro),
+    the Solscan link, and Buy.
+- **Template summaries:** RWAs keep the template summary (≤ 40 words) and
+  are never sent to the meme AI summariser. "Polymarket (Pre-IPO)" is
+  cleaned to "Polymarket".
+- **Demo plan:** Fresh and Safer picks now degrade to free endpoints
+  filtered locally to the same thresholds, so the default Swipe works on a
+  Demo key.
+  - Not yet run end-to-end on a real Demo key: our key is Pro. The unit
+    tests cover the filters.
+- **Decimals:** taken from GeckoTerminal tokens-multi during the resolver
+  build (no extra calls). Until the next build, the buy sheet estimates
+  tokens from the price.
+- **Checks:** a read-only $1 USDC quote for SPYx, QQQx, GLDx and QQQ
+  returned a Jupiter route (metis, about 0.1% impact). New end-to-end tests
+  cover:
+  - Stocks → card → skip → buy sheet with USDC;
+  - the SOL fallback;
+  - the market-closed lock.

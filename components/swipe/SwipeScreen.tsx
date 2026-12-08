@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiTag } from "@/components/api/ApiTag";
 import { CoinGeckoAttribution } from "@/components/CoinGeckoAttribution";
 import { Onboarding } from "@/components/onboarding/Onboarding";
+import { EligibilityNotice } from "@/components/rwa/EligibilityNotice";
 import { AppShell } from "@/components/shell/AppShell";
 import { TokenDetails } from "@/components/token/TokenDetails";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -20,31 +21,49 @@ import { track } from "@/lib/client/track";
 import { recordSwipe, useSwipeStats } from "@/lib/client/swipeStats";
 import { toggleWatch, useWatchlist } from "@/lib/client/watchlist";
 import { haptic } from "@/lib/client/haptics";
-import { FEED_MODES, type FeedCard, type FeedMode, type FeedResponse } from "@/lib/feed/types";
+import { ASSET_TAB_LABEL, ASSET_TABS, type AssetTab } from "@/lib/assets/types";
+import {
+  FEED_MODE_LABEL,
+  FEED_MODES,
+  RWA_FEED_MODES,
+  type FeedCard,
+  type FeedMode,
+  type FeedResponse,
+} from "@/lib/feed/types";
 import { cn } from "@/lib/utils";
 import { ActionBar } from "./ActionBar";
 import { RightRail } from "./RightRail";
 import { CardSkeleton } from "./CardSkeleton";
 import { CardStack } from "./CardStack";
-import { CoolingDown, FeedEmpty, FeedError } from "./FeedStates";
+import { CoolingDown, FeedEmpty, FeedError, PlanRequired, RwaLoading } from "./FeedStates";
 import type { SwipeCardHandle } from "./SwipeCard";
 
 /** Loaded on the first Buy tap, so it stays off the first-paint path. */
 const BuySheet = dynamic(() => import("@/components/buy/BuySheet").then((m) => m.BuySheet), { ssr: false });
 
-const TAB_LABEL: Record<FeedMode, string> = { trending: "Trending", fresh: "Fresh", safer: "Safer picks" };
+const TAB_LABEL = FEED_MODE_LABEL;
+const modesFor = (t: AssetTab): readonly FeedMode[] =>
+  t === "all" || t === "meme" ? FEED_MODES : RWA_FEED_MODES;
 
 function isTypingTarget(t: EventTarget | null) {
   return t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
 }
 
 export function SwipeScreen({ initialFeed = null }: { initialFeed?: FeedResponse | null }) {
+  const [assetTab, setAssetTab] = useState<AssetTab>("all");
   const [mode, setMode] = useState<FeedMode>("trending");
   const [paused, setPaused] = useState(false);
   const { showRisky } = useSettings();
+  const modes = modesFor(assetTab);
+  const switchAssetTab = (t: AssetTab) => {
+    setAssetTab(t);
+    if (!modesFor(t).includes(mode)) setMode(modesFor(t)[0]);
+    track("asset_class_switch");
+  };
 
   return (
     <AppShell fill>
+      <AssetClassSwitcher value={assetTab} onChange={switchAssetTab} />
       {/* Each feed tab controls a real tab panel (ARIA); only the active one renders the deck. */}
       <Tabs
         value={mode}
@@ -52,12 +71,12 @@ export function SwipeScreen({ initialFeed = null }: { initialFeed?: FeedResponse
         className="flex min-h-0 flex-1 flex-col gap-0"
       >
         <div className="flex items-center justify-between gap-2 px-3 pt-3 pb-2 sm:px-4">
-          <TabsList aria-label="Feed" className="h-10 rounded-2xl bg-surface p-1 ring-1 ring-white/[0.06]">
-            {FEED_MODES.map((m) => (
+          <TabsList aria-label="Feed" className="bg-surface h-10 rounded-2xl p-1 ring-1 ring-white/[0.06]">
+            {modes.map((m) => (
               <TabsTrigger
                 key={m}
                 value={m}
-                className="rounded-xl px-3 text-[13px] font-semibold data-active:bg-honey data-active:text-honey-foreground dark:data-active:bg-honey dark:data-active:text-honey-foreground dark:data-active:border-transparent"
+                className="data-active:bg-honey data-active:text-honey-foreground dark:data-active:bg-honey dark:data-active:text-honey-foreground rounded-xl px-3 text-[13px] font-semibold dark:data-active:border-transparent"
               >
                 {TAB_LABEL[m]}
               </TabsTrigger>
@@ -93,9 +112,12 @@ export function SwipeScreen({ initialFeed = null }: { initialFeed?: FeedResponse
           </div>
         </div>
 
-        <ApiTag section={`feed.${mode}`} className="mx-4 mb-2" />
+        <ApiTag
+          section={assetTab === "all" || assetTab === "meme" ? `feed.${mode}` : "rwa.card"}
+          className="mx-4 mb-2"
+        />
 
-        {FEED_MODES.map((m) => (
+        {modes.map((m) => (
           <TabsContent
             key={m}
             value={m}
@@ -106,10 +128,13 @@ export function SwipeScreen({ initialFeed = null }: { initialFeed?: FeedResponse
             {/* Fresh queue per feed (see useDeck). */}
             {m === mode && (
               <Deck
-                key={`${mode}:${showRisky}`}
+                key={`${assetTab}:${mode}:${showRisky}`}
+                assetClass={assetTab}
                 mode={mode}
-                // Server-rendered first page; only valid for the default feed.
-                initialFeed={mode === initialFeed?.mode && !showRisky ? initialFeed : null}
+                // Server-rendered first page; only valid for the default feed (All · Trending).
+                initialFeed={
+                  assetTab === "all" && mode === initialFeed?.mode && !showRisky ? initialFeed : null
+                }
                 paused={paused}
                 setPaused={setPaused}
                 onSwitchMode={setMode}
@@ -121,7 +146,10 @@ export function SwipeScreen({ initialFeed = null }: { initialFeed?: FeedResponse
 
       <Onboarding />
       <footer className="text-muted-foreground flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5 px-4 pb-2 text-center text-[11px] sm:justify-between">
-        <span>Not financial advice. Long-tail tokens are high risk.</span>
+        <span>
+          Not financial advice. Long-tail tokens are high risk; tokenized stocks are not the shares
+          themselves.
+        </span>
         <CoinGeckoAttribution />
       </footer>
     </AppShell>
@@ -134,7 +162,7 @@ function StreakPill() {
   if (stats.swiped === 0) return null;
   return (
     <span
-      className="mr-1 flex h-8 items-center gap-1 rounded-full bg-honey/10 px-2.5 text-xs font-semibold text-honey ring-1 ring-honey/25 ring-inset"
+      className="bg-honey/10 text-honey ring-honey/25 mr-1 flex h-8 items-center gap-1 rounded-full px-2.5 text-xs font-semibold ring-1 ring-inset"
       title={`${stats.swiped} tokens judged · ${stats.dodged} risky tokens dodged`}
     >
       <Flame className="size-3.5" aria-hidden />
@@ -147,20 +175,48 @@ function StreakPill() {
   );
 }
 
+/** All · Memes & Long Tail · Stocks · ETFs · Commodities · Pre-IPO (scrolls sideways on phones). */
+function AssetClassSwitcher({ value, onChange }: { value: AssetTab; onChange: (t: AssetTab) => void }) {
+  return (
+    <nav aria-label="Asset class" className="-mb-1 [scrollbar-width:none] overflow-x-auto px-3 pt-3 sm:px-4">
+      <div className="flex w-max gap-1.5">
+        {ASSET_TABS.map((t) => (
+          <button
+            key={t}
+            type="button"
+            aria-pressed={value === t}
+            onClick={() => onChange(t)}
+            className={cn(
+              "h-8 rounded-full px-3 text-xs font-semibold whitespace-nowrap ring-1 transition-colors ring-inset",
+              value === t
+                ? "bg-foreground text-background ring-transparent"
+                : "text-muted-foreground hover:text-foreground ring-white/10",
+            )}
+          >
+            {ASSET_TAB_LABEL[t]}
+          </button>
+        ))}
+      </div>
+    </nav>
+  );
+}
+
 function Deck({
+  assetClass,
   mode,
   initialFeed,
   paused,
   setPaused,
   onSwitchMode,
 }: {
+  assetClass: AssetTab;
   mode: FeedMode;
   initialFeed: FeedResponse | null;
   paused: boolean;
   setPaused: (fn: (p: boolean) => boolean) => void;
   onSwitchMode: (m: FeedMode) => void;
 }) {
-  const deck = useDeck(mode, paused, initialFeed);
+  const deck = useDeck(assetClass, mode, paused, initialFeed);
   const queue = useAiSummaries(deck.queue);
   const { showRisky, defaultBuyUsd } = useSettings();
   const money = useMoney();
@@ -232,6 +288,8 @@ function Deck({
 
   let stage: React.ReactNode;
   if (deck.coolingDown) stage = <CoolingDown />;
+  else if (deck.planRequired && !top) stage = <PlanRequired />;
+  else if (deck.serverLoading && !top) stage = <RwaLoading />;
   else if (deck.isLoading && !top) stage = <CardSkeleton />;
   else if (deck.isError) stage = <FeedError error={deck.error} onRetry={() => void deck.refetch()} />;
   else if (!top && deck.exhausted)
@@ -264,8 +322,9 @@ function Deck({
     <main className="flex min-h-0 flex-1 justify-center gap-6 px-3 pb-2 md:px-6">
       <section
         className="flex min-h-0 w-full max-w-[430px] flex-col justify-center gap-3"
-        aria-label={`${TAB_LABEL[mode]} tokens`}
+        aria-label={`${ASSET_TAB_LABEL[assetClass]}: ${TAB_LABEL[mode]} tokens`}
       >
+        {top?.rwa && <EligibilityNotice compact />}
         <div className="relative min-h-0 w-full flex-1 md:max-h-[740px]">{stage}</div>
         {paused && (
           <p className="text-muted-foreground text-center text-xs" role="status">

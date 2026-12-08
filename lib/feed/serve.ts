@@ -1,7 +1,7 @@
 import "server-only";
 import { aiEnabled, getCachedSummaries } from "@/lib/summary/ai";
 import { getEnrichedPage, MAX_PAGES, prefetchPage, type Scheduler } from "./pipeline";
-import { feedSource, type FeedCard, type FeedMode, type FeedResponse } from "./types";
+import { feedSource, type FeedCard, type FeedResponse, type MemeFeedMode } from "./types";
 
 /** Keep pulling pages until we have at least this many visible cards. */
 const MIN_VISIBLE = 6;
@@ -9,7 +9,7 @@ const MIN_VISIBLE = 6;
 const MAX_PAGES_PER_REQUEST = 3;
 
 export interface FeedRequest {
-  mode: FeedMode;
+  mode: MemeFeedMode;
   cursor: number;
   showRisky: boolean;
 }

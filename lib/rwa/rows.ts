@@ -63,7 +63,7 @@ export function toAssetRow(a: UniverseAsset, route: RouteInfo): AssetRow {
     symbol: a.symbol,
     imageUrl: a.imageUrl,
     solanaMint: a.solanaMint,
-    decimals: null,
+    decimals: a.decimals ?? null,
     priceUsd: displayPrice(a),
     change1hPct: a.market.change1hPct,
     change24hPct: a.market.change24hPct,
@@ -78,6 +78,7 @@ export function toAssetRow(a: UniverseAsset, route: RouteInfo): AssetRow {
       ? { kind: "quality", version: q.version, score: q.score, level: q.level, flags: q.flags, reasons: q.reasonDetails.slice(0, 3) }
       : null,
     tradable: a.solanaMint ? tradable : false,
+    via: route.via,
     rwa: {
       rwaId: a.rwaId,
       underlying: a.underlying,

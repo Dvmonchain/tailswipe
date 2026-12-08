@@ -94,6 +94,8 @@ export const AssetRowSchema = z.object({
   sparkline7d: z.array(z.number()).nullable(),
   score: ScoreSchema.nullable(),
   tradable: TradableSchema,
+  /** How Jupiter fills it: public pools, or JupiterZ market makers (RFQ). */
+  via: z.enum(["pool", "rfq"]).nullable(),
   rwa: RwaInfoSchema.nullable(),
 });
 export type AssetRow = z.infer<typeof AssetRowSchema>;
@@ -102,3 +104,6 @@ export type AssetRow = z.infer<typeof AssetRowSchema>;
 export function isSolanaMint(id: string) {
   return /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(id);
 }
+
+/** CoinGecko coin / RWA ids: lowercase letters, digits, dashes, dots and underscores. */
+export const CoinIdSchema = z.string().regex(/^[a-z0-9][a-z0-9._-]{0,99}$/);

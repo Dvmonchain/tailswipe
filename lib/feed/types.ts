@@ -1,7 +1,31 @@
+import type { AssetClass, RwaInfo, Tradable } from "@/lib/assets/types";
 import type { Confidence, Reason, SafetyLevel } from "@/lib/safety/score";
 
-export type FeedMode = "trending" | "fresh" | "safer";
-export const FEED_MODES: readonly FeedMode[] = ["trending", "fresh", "safer"] as const;
+export type MemeFeedMode = "trending" | "fresh" | "safer";
+export const FEED_MODES: readonly MemeFeedMode[] = ["trending", "fresh", "safer"] as const;
+
+/** Feed modes for tokenized stocks, ETFs, commodities and pre-IPO tokens. */
+export type RwaFeedMode = "movers" | "liquid" | "newest";
+export const RWA_FEED_MODES: readonly RwaFeedMode[] = ["movers", "liquid", "newest"] as const;
+
+export type FeedMode = MemeFeedMode | RwaFeedMode;
+export const FEED_MODE_LABEL: Record<FeedMode, string> = {
+  trending: "Trending",
+  fresh: "Fresh",
+  safer: "Safer picks",
+  movers: "Top movers",
+  liquid: "Most liquid",
+  newest: "Newest",
+};
+
+/** RWA facts on a card (tokenized stocks, ETFs, commodities, pre-IPO). */
+export interface CardRwa extends RwaInfo {
+  /** CoinGecko coin id of the token, e.g. "nvidia-xstock" (the /asset/[id] route). */
+  assetId: string;
+  tradable: Tradable;
+  /** How Jupiter fills it: public pools, or JupiterZ market makers (RFQ). */
+  via: "pool" | "rfq" | null;
+}
 
 /**
  * Upstream source for a feed. "fresh" uses a filtered megafilter query by
@@ -9,7 +33,7 @@ export const FEED_MODES: readonly FeedMode[] = ["trending", "fresh", "safer"] as
  */
 export type FeedSource = "trending" | "fresh" | "fresh_raw" | "safer";
 
-export function feedSource(mode: FeedMode, showRisky: boolean): FeedSource {
+export function feedSource(mode: MemeFeedMode, showRisky: boolean): FeedSource {
   return mode === "fresh" && showRisky ? "fresh_raw" : mode;
 }
 
@@ -39,7 +63,16 @@ export interface FeedCard {
   sells24h: number | null;
   gtVerified: boolean;
 
+  /** Missing on meme cards (they are "meme"). */
+  assetClass?: AssetClass;
+  /** Present on RWA cards only. */
+  rwa?: CardRwa;
+  /** 7-day prices from CoinGecko (RWA cards draw this instead of a pool chart). */
+  sparkline7d?: number[] | null;
+
   safety: {
+    /** "quality" = Asset Quality Score (RWAs); missing or "safety" = meme Safety Score. */
+    kind?: "safety" | "quality";
     version: string;
     score: number;
     level: SafetyLevel;
@@ -60,4 +93,8 @@ export interface FeedResponse {
   /** Red cards removed because showRisky=false. */
   hiddenRisky: number;
   generatedAt: string;
+  /** RWA feeds: the tokenized-asset list is still being built on the server. */
+  loading?: boolean;
+  /** This mode needs a paid CoinGecko plan (the server runs on Demo). */
+  planRequired?: boolean;
 }

@@ -3,11 +3,13 @@ import { expect, type Page } from "@playwright/test";
 import { Keypair, PublicKey, TransactionMessage, VersionedTransaction } from "@solana/web3.js";
 import chart from "./fixtures/chart.json" with { type: "json" };
 import feed from "./fixtures/feed.json" with { type: "json" };
+import feedRwa from "./fixtures/feed-rwa.json" with { type: "json" };
 import rates from "./fixtures/rates.json" with { type: "json" };
 import token from "./fixtures/token.json" with { type: "json" };
 import walletReport from "./fixtures/wallet-report.json" with { type: "json" };
 
 export const FEED = feed;
+export const FEED_RWA = feedRwa;
 export const TOKEN = token;
 
 type Card = (typeof feed.cards)[number];
@@ -16,6 +18,7 @@ export interface MockOptions {
   cards?: Card[];
   showRisky?: boolean;
   lamports?: number;
+  usdcUnits?: number;
   executeOk?: boolean;
   settings?: Record<string, unknown>;
 }
@@ -26,7 +29,12 @@ export async function mockApi(page: Page, o: MockOptions = {}) {
   await page.addInitScript((s) => localStorage.setItem("tailswipe:settings:v1", JSON.stringify(s)), settings);
 
   const cards = o.cards ?? feed.cards;
-  await page.route("**/api/feed?*", (r) => r.fulfill({ json: { ...feed, cards, nextCursor: null } }));
+  await page.route("**/api/feed?*", (r) => {
+    // Tokenized-asset tabs get the recorded RWA feed; "all" and memes get the meme feed.
+    const cls = new URL(r.request().url()).searchParams.get("assetClass") ?? "meme";
+    if (cls !== "meme" && cls !== "all") return r.fulfill({ json: feedRwa });
+    return r.fulfill({ json: { ...feed, cards, nextCursor: null } });
+  });
   await page.route("**/api/rates", (r) => r.fulfill({ json: rates }));
   await page.route("**/api/token/*/chart?*", (r) => r.fulfill({ json: chart }));
   await page.route(/\/api\/token\/[^/]+(\?.*)?$/, (r) => r.fulfill({ json: token }));
@@ -34,7 +42,7 @@ export async function mockApi(page: Page, o: MockOptions = {}) {
   await page.route("**/api/summary", (r) => r.fulfill({ json: { summaries: {}, enabled: false } }));
   await page.route("**/api/events", (r) => r.fulfill({ status: 204 }));
   await page.route("**/api/wallet/*/report", (r) => r.fulfill({ json: walletReport }));
-  await page.route("**/api/wallet/*/balances", (r) => r.fulfill({ json: { lamports: o.lamports ?? 500_000_000, usdcUnits: 0 } }));
+  await page.route("**/api/wallet/*/balances", (r) => r.fulfill({ json: { lamports: o.lamports ?? 500_000_000, usdcUnits: o.usdcUnits ?? 0 } }));
   await page.route("**/api/prices?*", (r) => {
     const mints = new URL(r.request().url()).searchParams.get("mints")!.split(",");
     const prices = Object.fromEntries(

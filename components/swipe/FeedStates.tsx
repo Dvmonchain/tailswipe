@@ -1,10 +1,10 @@
 "use client";
 
-import { RefreshCw, ShieldOff, Snowflake, Sparkles, WifiOff } from "lucide-react";
+import { Landmark, Lock, RefreshCw, ShieldOff, Snowflake, Sparkles, WifiOff } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/client/api";
-import type { FeedMode } from "@/lib/feed/types";
+import { FEED_MODE_LABEL, type FeedMode } from "@/lib/feed/types";
 
 function Frame({ children }: { children: React.ReactNode }) {
   return (
@@ -56,7 +56,37 @@ export function FeedError({ error, onRetry }: { error: unknown; onRetry: () => v
   );
 }
 
-const MODE_LABEL: Record<FeedMode, string> = { trending: "Trending", fresh: "Fresh", safer: "Safer picks" };
+const MODE_LABEL = FEED_MODE_LABEL;
+
+/** First visit after a deploy: the server is still listing tokenized assets (about 20 seconds). */
+export function RwaLoading() {
+  return (
+    <Frame>
+      <Landmark aria-hidden className="size-10 animate-pulse text-honey" />
+      <div role="status" aria-live="polite">
+        <p className="text-lg font-semibold">Loading tokenized stocks…</p>
+        <p className="mt-1 max-w-xs text-sm text-muted-foreground">
+          Checking every tokenized stock, ETF and commodity on Solana. This takes a few seconds the first time.
+        </p>
+      </div>
+    </Frame>
+  );
+}
+
+/** A feed that needs CoinGecko's paid plan when the server runs on the free Demo key. */
+export function PlanRequired() {
+  return (
+    <Frame>
+      <Lock aria-hidden className="size-10 text-muted-foreground" />
+      <div>
+        <p className="text-lg font-semibold">Available with CoinGecko Pro</p>
+        <p className="mt-1 max-w-xs text-sm text-muted-foreground">
+          This list uses CoinGecko data that needs a paid plan. Try Top movers or Most liquid.
+        </p>
+      </div>
+    </Frame>
+  );
+}
 
 export function FeedEmpty({
   mode,
@@ -85,8 +115,11 @@ export function FeedEmpty({
         </p>
       </div>
       <div className="flex w-full max-w-xs flex-col gap-2">
-        {mode !== "safer" && (
+        {mode !== "safer" && (mode === "trending" || mode === "fresh") && (
           <Button onClick={() => onSwitchMode("safer")}>Browse Safer picks</Button>
+        )}
+        {mode !== "liquid" && (mode === "movers" || mode === "newest") && (
+          <Button onClick={() => onSwitchMode("liquid")}>Browse Most liquid</Button>
         )}
         <Button variant="outline" onClick={onStartOver}>
           Start over

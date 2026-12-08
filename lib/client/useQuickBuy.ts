@@ -18,7 +18,7 @@ import { useBuy } from "./useBuy";
  * other case the full sheet opens (D24).
  */
 export function useQuickBuy(openSheet: (card: FeedCard) => void, onBought?: (card: FeedCard) => void) {
-  const { quickMode, defaultBuyUsd } = useSettings();
+  const { quickMode, defaultBuyUsd, rwaNoticeSeen } = useSettings();
   const { data: balances } = useBalances();
   const { data: rates } = useRates();
   const { buy, connected } = useBuy();
@@ -27,20 +27,41 @@ export function useQuickBuy(openSheet: (card: FeedCard) => void, onBought?: (car
 
   return useCallback(
     (card: FeedCard) => {
-      const plan = planBuy({ amountUsd: defaultBuyUsd, pay: "SOL", solPriceUsd: rates?.sol.priceUsd, balances: balances ?? null });
-      const eligible = quickMode && card.safety.level === "green" && connected && balances && !plan.problem && !busy.current;
+      // Tokenized assets pay with USDC when the wallet has some (SOL otherwise).
+      const pay = card.rwa && (balances?.usdcUnits ?? 0) >= 1_000_000 ? "USDC" : "SOL";
+      const plan = planBuy({
+        amountUsd: defaultBuyUsd,
+        pay,
+        solPriceUsd: rates?.sol.priceUsd,
+        balances: balances ?? null,
+      });
+      // RWAs: the sheet opens until the eligibility notice was seen, and while buys wait for market hours.
+      const rwaReady = !card.rwa || (rwaNoticeSeen && card.rwa.tradable === true);
+      const eligible =
+        quickMode &&
+        card.safety.level === "green" &&
+        rwaReady &&
+        connected &&
+        balances &&
+        !plan.problem &&
+        !busy.current;
       if (!eligible) return openSheet(card);
 
       busy.current = true;
       track("quick_buy");
-      const id = toast.loading(`Quick buy ${money(defaultBuyUsd, { whole: true })} of ${card.symbol}: approve in your wallet…`);
-      void buy(card, plan, { amountUsd: defaultBuyUsd, pay: "SOL" })
+      const id = toast.loading(
+        `Quick buy ${money(defaultBuyUsd, { whole: true })} of ${card.symbol}: approve in your wallet…`,
+      );
+      void buy(card, plan, { amountUsd: defaultBuyUsd, pay })
         .then((r) => {
           if (r.step === "success") {
             onBought?.(card);
             toast.success(`You sniped ${card.symbol}!`, {
               id,
-              action: { label: "Solscan", onClick: () => window.open(solscanTx(r.signature), "_blank", "noopener") },
+              action: {
+                label: "Solscan",
+                onClick: () => window.open(solscanTx(r.signature), "_blank", "noopener"),
+              },
             });
           } else if (r.step === "error") {
             toast.error(r.message, { id });
@@ -52,6 +73,17 @@ export function useQuickBuy(openSheet: (card: FeedCard) => void, onBought?: (car
           busy.current = false;
         });
     },
-    [quickMode, defaultBuyUsd, rates?.sol.priceUsd, balances, connected, buy, money, openSheet, onBought],
+    [
+      quickMode,
+      defaultBuyUsd,
+      rwaNoticeSeen,
+      rates?.sol.priceUsd,
+      balances,
+      connected,
+      buy,
+      money,
+      openSheet,
+      onBought,
+    ],
   );
 }

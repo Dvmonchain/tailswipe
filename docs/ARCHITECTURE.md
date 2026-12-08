@@ -227,11 +227,30 @@ These are the batched steps. The numbers are CoinGecko calls per full refresh.
 
 ## New routes
 
-`/api/feed?assetClass=`, `/api/assets` (screener),
-`/api/asset/[id]` (+ `/chart?tf=`, `/venues`), `/api/market/overview`,
-`/api/market/heatmap` (P1), `/api/export.csv` (P1),
-`/api/admin/rwa/refresh`. The pages are `/analyst` and `/asset/[id]`;
-`/token/[mint]` redirects to `/asset/[id]` for memes.
+Built in E2:
+- `/api/feed?assetClass=all|meme|stock|etf|commodity|pre_ipo&mode=`.
+  - Memes and All take `trending|fresh|safer`; the RWA classes take
+    `movers|liquid|newest`.
+  - All mixes one tokenized-asset card (most liquid) after every 3 meme
+    cards.
+  - Shared with the /swipe first paint through `lib/feed/swipe.ts`.
+- `/api/asset/[id]`: row, swipe card, and other tokenized versions of the
+  same underlying (id = CoinGecko coin id, e.g. `tesla-xstock`).
+  - `/chart?tf=1d|7d|30d|1y&rwa=`: the token's price from
+    `/coins/{id}/market_chart` (Demo and Pro), plus the market-average line
+    from `/rwas/{id}/market_chart` (Pro only).
+  - `/venues?rwa=`: `/rwas/{id}/tickers` (Pro only; 403 on Demo).
+- Page: `/asset/[id]`. Meme tokens keep `/token/[mint]`.
+
+Planned for E3: `/api/assets` (screener, already built),
+`/api/market/overview`, `/api/market/heatmap` (P1), `/api/export.csv` (P1),
+and the `/analyst` page. `/api/admin/rwa/refresh` is already built.
+
+**Demo fallbacks for the meme feeds** (`lib/coingecko/poolRules.ts`):
+Fresh = 24h trending pools filtered to 2–72 h old, ≥ $20K liquidity, ≥ 200
+trades. Safer picks = top Solana pools by 24h volume, filtered to > 72 h old,
+≥ $100K liquidity, ≥ $50K volume. Same thresholds as the paid megafilter
+queries, applied locally.
 
 ## Call budget (Analyst plan: 500 calls/min)
 

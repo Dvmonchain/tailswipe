@@ -17,6 +17,8 @@ export interface Settings {
   showRisky: boolean;
   onboarded: boolean;
   showApi: boolean;
+  /** The one-time tokenized-stock eligibility notice was dismissed. */
+  rwaNoticeSeen: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -27,6 +29,7 @@ export const DEFAULT_SETTINGS: Settings = {
   showRisky: false,
   onboarded: false,
   showApi: false,
+  rwaNoticeSeen: false,
 };
 
 const KEY = "tailswipe:settings:v1";

@@ -1,0 +1,20 @@
+[
+  {
+    "id": "suzy",
+    "symbol": "Suzy",
+    "name": "หมูชาซู",
+    "activated_at": 1796652910
+  },
+  {
+    "id": "mint-desk",
+    "symbol": "mint",
+    "name": "Mint Desk",
+    "activated_at": 1796638572
+  },
+  {
+    "id": "singularity-foundation",
+    "symbol": "sfsi",
+    "name": "Singularity Foundation",
+    "activated_at": 1796635541
+  }
+]

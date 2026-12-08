@@ -33,7 +33,8 @@ export function useAiSummaries(cards: FeedCard[]): FeedCard[] {
 
   const want = cards
     .slice(0, LOOKAHEAD)
-    .filter((c) => c.summarySource === "template" && !current[c.poolAddress])
+    // Tokenized assets keep their template summary (no pool to summarise).
+    .filter((c) => !c.rwa && c.poolAddress && c.summarySource === "template" && !current[c.poolAddress])
     .map((c) => c.poolAddress);
 
   useQuery({

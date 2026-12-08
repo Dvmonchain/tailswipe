@@ -56,6 +56,8 @@ export interface UniverseAsset {
   /** Solana onchain data (pools), null until fetched. */
   sol: { priceUsd: number | null; liquidityUsd: number; volume24hUsd: number } | null;
   holders: number | null;
+  /** Token decimals from GeckoTerminal (paid plans); null when unknown. */
+  decimals?: number | null;
   mintAuthority: boolean | null;
   freezeAuthority: boolean | null;
   venueCount: number | null;
@@ -332,6 +334,7 @@ async function buildUniverse(): Promise<Universe> {
         const map = new Map((res?.data ?? []).map((d) => [d.attributes.address, d.attributes]));
         for (const a of chunk) {
           const at = map.get(a.solanaMint!);
+          a.decimals = at?.decimals ?? null;
           a.sol = {
             priceUsd: num(at?.price_usd),
             liquidityUsd: num(at?.total_reserve_in_usd) ?? 0,

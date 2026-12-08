@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { FEED, TOKEN, connectTestWallet, expectAccessible, installTestWallet, mockApi } from "./helpers";
+import { FEED, FEED_RWA, TOKEN, connectTestWallet, expectAccessible, installTestWallet, mockApi } from "./helpers";
 
 const first = FEED.cards[0]!;
 const second = FEED.cards[1]!;
@@ -243,6 +243,72 @@ test.describe("buying (fake wallet, mocked Jupiter)", () => {
     const sheet = page.getByRole("dialog");
     await sheet.getByRole("button", { name: new RegExp(`^Buy .* of ${first.symbol}`) }).click();
     await expect(sheet.getByText(/Nothing was spent/)).toBeVisible();
+  });
+});
+
+test.describe("tokenized stocks (RWA)", () => {
+  const [spcx, nvdax] = FEED_RWA.cards;
+
+  test("switch to Stocks → RWA card → swipe → buy sheet pays with USDC", async ({ page }) => {
+    await installTestWallet(page);
+    await mockApi(page, { usdcUnits: 25_000_000 });
+    await page.goto("/swipe");
+    await page.getByRole("button", { name: "Stocks", exact: true }).click();
+    await expect(page.getByRole("tab", { name: "Top movers" })).toBeVisible();
+
+    // One-time eligibility notice: informs, never blocks; dismiss it once.
+    const notice = page.getByRole("note", { name: "Eligibility notice" });
+    await expect(notice).toContainText("not for US persons");
+    await notice.getByRole("button", { name: "Dismiss eligibility notice" }).click();
+    await expect(notice).toBeHidden();
+
+    // The RWA card: Quality (not Safety) score, issuer, fractional framing.
+    const card = page.getByRole("heading", { name: spcx!.name });
+    await expect(card).toBeVisible();
+    await expect(page.getByRole("img", { name: /^Quality Score \d+ out of 100/ }).first()).toBeVisible();
+    await expect(page.getByText(spcx!.rwa.issuerName!, { exact: true }).first()).toBeVisible();
+    await expect(page.getByText(/buys$/i).first()).toBeVisible();
+
+    // Swipe left (skip) → the next tokenized stock.
+    await page.getByRole("button", { name: /^Skip/ }).click();
+    await expect(page.getByRole("heading", { name: nvdax!.name })).toBeVisible();
+
+    await connectTestWallet(page);
+    await page.getByRole("button", { name: /^Snipe /, exact: false }).first().click();
+    const sheet = page.getByRole("dialog", { name: `Buy ${nvdax!.symbol}` });
+    await expect(sheet).toBeVisible();
+    await expect(sheet.getByRole("radio", { name: "USDC" })).toHaveAttribute("aria-checked", "true");
+    await expect(sheet.getByText("Quote by Jupiter")).toBeVisible();
+    await expect(sheet.getByRole("button", { name: new RegExp(`^Buy .* of ${nvdax!.symbol}`) })).toBeEnabled();
+  });
+
+  test("without USDC the buy falls back to SOL and says so", async ({ page }) => {
+    await installTestWallet(page);
+    await mockApi(page, { settings: { rwaNoticeSeen: true } });
+    await page.goto("/swipe");
+    await page.getByRole("button", { name: "Stocks", exact: true }).click();
+    await connectTestWallet(page);
+    await page.getByRole("button", { name: /^Snipe /, exact: false }).first().click();
+    const sheet = page.getByRole("dialog", { name: `Buy ${spcx!.symbol}` });
+    await expect(sheet.getByText("No USDC in your wallet, so this buy uses SOL.", { exact: false })).toBeVisible();
+    await expect(sheet.getByText("In SOL")).toBeVisible();
+  });
+
+  test("market-hours-only tokens can't be bought while the US market is closed", async ({ page }) => {
+    await installTestWallet(page);
+    await mockApi(page, { settings: { rwaNoticeSeen: true } });
+    await page.goto("/swipe");
+    await page.getByRole("button", { name: "Stocks", exact: true }).click();
+    await expect(page.getByRole("heading", { name: spcx!.name })).toBeVisible();
+    await page.getByRole("button", { name: /^Skip/ }).click();
+    await expect(page.getByRole("heading", { name: nvdax!.name })).toBeVisible();
+    await page.getByRole("button", { name: /^Skip/ }).click();
+    await expect(page.getByRole("heading", { name: "Closed Market xStock" })).toBeVisible();
+    await connectTestWallet(page);
+    await page.getByRole("button", { name: /^Snipe /, exact: false }).first().click();
+    const sheet = page.getByRole("dialog", { name: "Buy CLOSEDX" });
+    await expect(sheet.getByText("Buys open when the US market opens.", { exact: false })).toBeVisible();
+    await expect(sheet.getByRole("button", { name: "Opens with the US market" })).toBeDisabled();
   });
 });
 

@@ -58,7 +58,7 @@ export function RightRail({ top, cards }: { top: FeedCard | null; cards: FeedCar
           top ? (
             <>
               <TokenDetails card={top} />
-              <ApiTag section="card.safety" className="mt-4" />
+              <ApiTag section={top.rwa ? "rwa.card" : "card.safety"} className="mt-4" />
             </>
           ) : (
             <p className="text-muted-foreground text-sm">Details appear here.</p>

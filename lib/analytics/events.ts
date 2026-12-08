@@ -9,6 +9,8 @@ export const CLIENT_EVENTS = [
   "share",
   "quick_buy",
   "api_overlay_on",
+  "asset_class_switch",
+  "asset_page",
 ] as const;
 
 /** Recorded by the server itself (trustworthy). */
@@ -28,6 +30,8 @@ export const EVENT_LABELS: Record<EventName, string> = {
   share: "Tokens shared",
   quick_buy: "Quick buys started",
   api_overlay_on: "“Show the API” turned on",
+  asset_class_switch: "Asset-class tabs switched",
+  asset_page: "Tokenized-asset pages viewed",
   feed_served: "Feed pages served",
   quote: "Jupiter quotes",
   swap_success: "Swaps completed",

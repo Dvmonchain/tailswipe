@@ -3,6 +3,7 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { mergeQueue } from "@/lib/feed/queue";
+import type { AssetTab } from "@/lib/assets/types";
 import type { FeedCard, FeedMode, FeedResponse } from "@/lib/feed/types";
 import { ApiError, fetchJson } from "./api";
 import { useSettings } from "./settings";
@@ -29,7 +30,12 @@ export type SwipeAction = "skip" | "buy";
  * unless paused. Callers must remount (React `key`) when mode or showRisky
  * changes so the queue starts fresh.
  */
-export function useDeck(mode: FeedMode, paused: boolean, initialFeed: FeedResponse | null = null) {
+export function useDeck(
+  assetClass: AssetTab,
+  mode: FeedMode,
+  paused: boolean,
+  initialFeed: FeedResponse | null = null,
+) {
   const { showRisky } = useSettings();
   const [seen, setSeen] = useState<Set<string>>(() => (typeof window === "undefined" ? new Set() : loadSeen()));
   // Server-rendered cards show immediately; `seen` is applied by the merge effect
@@ -39,16 +45,24 @@ export function useDeck(mode: FeedMode, paused: boolean, initialFeed: FeedRespon
   );
 
   const query = useInfiniteQuery({
-    queryKey: ["feed", mode, showRisky],
+    queryKey: ["feed", assetClass, mode, showRisky],
     queryFn: ({ pageParam }) =>
-      fetchJson<FeedResponse>(`/api/feed?mode=${mode}&cursor=${pageParam}&showRisky=${showRisky}`),
+      fetchJson<FeedResponse>(
+        `/api/feed?assetClass=${assetClass}&mode=${mode}&cursor=${pageParam}&showRisky=${showRisky}`,
+      ),
     initialPageParam: "1",
     ...(initialFeed && {
       initialData: { pages: [initialFeed], pageParams: ["1"] },
       initialDataUpdatedAt: Date.parse(initialFeed.generatedAt),
     }),
     getNextPageParam: (last) => last.nextCursor ?? undefined,
-    refetchInterval: paused ? false : AUTO_REFRESH_MS,
+    // While the server is still building the tokenized-asset list, check back every 5s.
+    refetchInterval: (q) =>
+      q.state.data?.pages[0]?.loading && !q.state.data.pages.some((p) => p.cards.length > 0)
+        ? 5_000
+        : paused
+          ? false
+          : AUTO_REFRESH_MS,
     retry: (count, err) => (err instanceof ApiError && err.isRateLimited ? count < 6 : count < 2),
     retryDelay: (count, err) =>
       err instanceof ApiError && err.retryAfterSeconds
@@ -58,6 +72,8 @@ export function useDeck(mode: FeedMode, paused: boolean, initialFeed: FeedRespon
 
   const incoming = useMemo(() => query.data?.pages.flatMap((p) => p.cards) ?? [], [query.data]);
   const hiddenRisky = query.data?.pages.reduce((a, p) => a + p.hiddenRisky, 0) ?? 0;
+  const serverLoading = query.data?.pages[0]?.loading === true;
+  const planRequired = query.data?.pages[0]?.planRequired === true;
 
   // Merge new data into the stable queue whenever the feed changes.
   useEffect(() => {
@@ -109,7 +125,11 @@ export function useDeck(mode: FeedMode, paused: boolean, initialFeed: FeedRespon
       query.failureReason.isRateLimited,
     refetch: query.refetch,
     isFetching: query.isFetching,
-    exhausted: query.isSuccess && !hasNextPage && queue.length === 0,
+    exhausted: query.isSuccess && !hasNextPage && queue.length === 0 && !serverLoading,
+    /** Tokenized assets are still loading on the server ("Loading tokenized stocks…"). */
+    serverLoading,
+    /** This feed needs a paid CoinGecko plan. */
+    planRequired,
     act,
     resetSeen,
   };

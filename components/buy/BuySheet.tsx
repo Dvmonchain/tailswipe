@@ -1,7 +1,17 @@
 "use client";
 
 import { CoinGeckoAttribution } from "@/components/CoinGeckoAttribution";
-import { CheckCircle2, Copy, ExternalLink, Loader2, ShieldAlert, Wallet, XCircle, Zap } from "lucide-react";
+import {
+  CheckCircle2,
+  Clock,
+  Copy,
+  ExternalLink,
+  Loader2,
+  ShieldAlert,
+  Wallet,
+  XCircle,
+  Zap,
+} from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -26,6 +36,7 @@ import type { FeedCard } from "@/lib/feed/types";
 import { BUY_PRESETS_USD, MAX_BUY_USD, solscanTx, type PayToken } from "@/lib/swap/constants";
 import { planBuy, type BuyProblem } from "@/lib/swap/plan";
 import { cn } from "@/lib/utils";
+import { EligibilityNotice } from "@/components/rwa/EligibilityNotice";
 
 const fmtTokens = (n: number) => n.toLocaleString("en-US", { maximumSignificantDigits: 4 });
 
@@ -52,7 +63,12 @@ export function BuySheet({
 
   const [amountUsd, setAmountUsd] = useState<number>(defaultBuyUsd);
   const [custom, setCustom] = useState("");
-  const [pay, setPay] = useState<PayToken>("SOL");
+  // null = not chosen yet: tokenized assets default to USDC when the wallet has some, else SOL.
+  const [payChoice, setPayChoice] = useState<PayToken | null>(null);
+  const isRwa = !!card?.rwa;
+  const usdcAvailable = (balances?.usdcUnits ?? 0) >= 1_000_000;
+  const pay: PayToken = payChoice ?? (isRwa && usdcAvailable ? "USDC" : "SOL");
+  const setPay = setPayChoice;
   const [riskAck, setRiskAck] = useState(false);
 
   const plan = useMemo(
@@ -73,7 +89,8 @@ export function BuySheet({
 
   if (!card) return null;
 
-  const usdcAvailable = (balances?.usdcUnits ?? 0) >= 1_000_000;
+  // Jupiter only fills some tokenized stocks during US market hours.
+  const marketClosed = card.rwa?.tradable === "market_closed";
   const customValid = custom === "" || (Number(custom) > 0 && Number(custom) <= MAX_BUY_USD);
   const isRed = card.safety.level === "red";
   const q = quote.data && !quote.data.problem ? quote.data : null;
@@ -85,7 +102,8 @@ export function BuySheet({
         : null;
   const impact = q?.priceImpactPct ?? null;
   const solCost = rates ? amountUsd / rates.sol.priceUsd : null;
-  const canConfirm = connected && customValid && !plan.problem && (!isRed || riskAck) && !busy;
+  const canConfirm =
+    connected && customValid && !plan.problem && (!isRed || riskAck) && !busy && !marketClosed;
 
   const onConfirm = () => {
     if (!connected) return openConnect();
@@ -102,7 +120,12 @@ export function BuySheet({
               <SheetTitle className="truncate">Buy {card.symbol}</SheetTitle>
               <SheetDescription className="truncate">{card.name}</SheetDescription>
             </div>
-            <SafetyBadge level={card.safety.level} score={card.safety.score} size="sm" />
+            <SafetyBadge
+              level={card.safety.level}
+              score={card.safety.score}
+              size="sm"
+              kind={card.safety.kind}
+            />
           </div>
         </SheetHeader>
 
@@ -125,6 +148,16 @@ export function BuySheet({
         ) : (
           <>
             <div className="space-y-4 px-4">
+              {isRwa && <EligibilityNotice compact />}
+              {marketClosed && (
+                <p className="bg-muted/60 flex items-start gap-2 rounded-xl p-3 text-sm" role="status">
+                  <Clock aria-hidden className="mt-0.5 size-4 shrink-0" />
+                  <span>
+                    Buys open when the US market opens. Jupiter only fills {card.symbol} during US market
+                    hours.
+                  </span>
+                </p>
+              )}
               {card.safety.level !== "green" && (
                 <p
                   className={cn(
@@ -192,6 +225,11 @@ export function BuySheet({
                 )}
               </fieldset>
 
+              {connected && isRwa && !usdcAvailable && balances && (
+                <p className="text-muted-foreground text-xs">
+                  No USDC in your wallet, so this buy uses SOL. Jupiter swaps it in one step.
+                </p>
+              )}
               {connected && usdcAvailable && (
                 <div className="flex items-center gap-2 text-sm" role="radiogroup" aria-label="Pay with">
                   <span className="text-muted-foreground">Pay with</span>
@@ -247,9 +285,12 @@ export function BuySheet({
                   </Row>
                 )}
                 <Row label="Route">
-                  Jupiter{q?.feeBps != null ? ` · fee ${(q.feeBps / 100).toFixed(2)}%` : " · best price"}
+                  Jupiter
+                  {card.rwa?.via === "rfq" ? " · market makers" : ""}
+                  {q?.feeBps != null ? ` · fee ${(q.feeBps / 100).toFixed(2)}%` : " · best price"}
                 </Row>
               </dl>
+              <p className="text-muted-foreground -mt-2 text-right text-[11px]">Quote by Jupiter</p>
               {quote.data?.problem && <p className="text-warn text-xs">{quote.data.problem.message}</p>}
               {quote.isError && (
                 <p className="text-warn text-xs">
@@ -298,6 +339,10 @@ export function BuySheet({
                         ? "Approve in your wallet…"
                         : "Sending to Solana…"}
                   </>
+                ) : marketClosed ? (
+                  <>
+                    <Clock aria-hidden /> Opens with the US market
+                  </>
                 ) : plan.problem?.kind === "NO_PRICE" ? (
                   <>
                     <Loader2 className="animate-spin" aria-hidden /> Loading SOL price…
@@ -309,7 +354,10 @@ export function BuySheet({
                 )}
               </Button>
               <p className="text-muted-foreground text-center text-[11px]">
-                You&apos;ll approve this in your wallet. Not financial advice. Long-tail tokens are high risk.
+                You&apos;ll approve this in your wallet. Not financial advice.{" "}
+                {isRwa
+                  ? "A tokenized stock is a token from its issuer, not the share itself."
+                  : "Long-tail tokens are high risk."}
               </p>
               <CoinGeckoAttribution className="justify-center" />
             </SheetFooter>

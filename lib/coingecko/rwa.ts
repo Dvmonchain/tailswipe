@@ -114,6 +114,17 @@ export function getRwaTickers(id: string, page = 1) {
   );
 }
 
+const CoinChartSchema = z.object({ prices: Series });
+
+/** Price history of one token (e.g. "tesla-xstock"). Works on Demo and paid plans. */
+export function getCoinChart(id: string, days: string) {
+  return cgGet(
+    `/coins/${enc(id)}/market_chart?vs_currency=usd&days=${enc(days)}`,
+    CoinChartSchema,
+    ENDPOINTS.coin_market_chart.ttlSeconds,
+  );
+}
+
 /** Paid plans only. Aggregated tokenized price history. */
 export function getRwaChart(id: string, days: string) {
   return cgGet(

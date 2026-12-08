@@ -17,6 +17,7 @@ export type EndpointId =
   | "sol_price"
   | "exchange_rates"
   | "search_pools"
+  | "top_pools"
   // Expansion: real-world assets and Analyst mode
   | "rwa_markets"
   | "rwa_detail"
@@ -25,6 +26,7 @@ export type EndpointId =
   | "rwa_issuers"
   | "coins_markets"
   | "coin_detail"
+  | "coin_market_chart"
   | "coins_megafilter"
   | "token_pools"
   | "global"
@@ -49,6 +51,13 @@ export interface EndpointMeta {
 const DOCS = "https://docs.coingecko.com/reference";
 
 export const ENDPOINTS: Record<EndpointId, EndpointMeta> = {
+  top_pools: {
+    id: "top_pools",
+    path: "/onchain/networks/solana/pools?sort=h24_volume_usd_desc",
+    ttlSeconds: 120,
+    purpose: "Safer picks on the free Demo plan (filtered locally)",
+    docs: `${DOCS}/top-pools-network`,
+  },
   trending_pools: {
     id: "trending_pools",
     path: "/onchain/networks/solana/trending_pools",
@@ -188,6 +197,13 @@ export const ENDPOINTS: Record<EndpointId, EndpointMeta> = {
     purpose: "Solana mint and decimals for a token",
     docs: `${DOCS}/coins-id`,
   },
+  coin_market_chart: {
+    id: "coin_market_chart",
+    path: "/coins/{id}/market_chart?days={days}",
+    ttlSeconds: 300,
+    purpose: "Price chart of one tokenized stock, ETF or commodity token",
+    docs: `${DOCS}/coins-id-market-chart`,
+  },
   coins_megafilter: {
     id: "coins_megafilter",
     plan: "paid",
@@ -238,8 +254,17 @@ export const ENDPOINTS: Record<EndpointId, EndpointMeta> = {
 /** UI section → endpoints that power it. */
 export const UI_SECTIONS = {
   "feed.trending": ["trending_pools", "token_info"],
-  "feed.fresh": ["megafilter", "new_pools", "token_info"],
-  "feed.safer": ["megafilter", "token_info"],
+  "feed.fresh": ["megafilter", "new_pools", "trending_pools", "token_info"],
+  "feed.safer": ["megafilter", "top_pools", "token_info"],
+  "feed.movers": ["rwa_markets", "rwa_detail", "coins_markets", "tokens_multi"],
+  "feed.liquid": ["rwa_markets", "rwa_detail", "tokens_multi"],
+  "feed.newest": ["rwa_markets", "rwa_detail", "coins_markets"],
+  "rwa.card": ["rwa_markets", "coins_markets", "tokens_multi", "rwa_issuers"],
+  "rwa.chart": ["coin_market_chart", "rwa_market_chart"],
+  "rwa.detail": ["rwa_detail", "coin_detail", "rwa_issuers", "tokens_multi"],
+  "rwa.venues": ["rwa_tickers"],
+  "analyst.screener": ["rwa_markets", "coins_markets", "trending_pools", "token_info"],
+  "analyst.market": ["global", "global_defi", "global_market_cap_chart", "fear_greed_chart"],
   "card.price": ["trending_pools", "exchange_rates"],
   "card.safety": ["token_info"],
   "card.sparkline": ["ohlcv"],

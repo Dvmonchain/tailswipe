@@ -32,10 +32,10 @@ with tempfile.TemporaryDirectory() as tmp:
     for i, line in enumerate(LINES, 1):
         samples, rate = kokoro.create(line, voice=voice, speed=0.96, lang="en-us")
         wav = pathlib.Path(tmp) / f"dvm-{i}.wav"
-        sf.write(wav, samples, rate)
+        sf.write(wav, samples, rate, subtype="PCM_16")
         out = out_dir / f"dvm-{i}.m4a"
         subprocess.run(
-            ["afconvert", "-f", "m4af", "-d", "aac", "-b", "96000", str(wav), str(out)],
+            ["afconvert", "-f", "m4af", "-d", "aac", "-b", "64000", str(wav), str(out)],
             check=True,
         )
         print(f"{out.name}: {len(samples) / rate:.1f}s")

@@ -51,6 +51,8 @@ test.describe("landing & info pages", () => {
   });
 
   test("Dvm reads the broadcast aloud after one tap, following the scroll", async ({ page }) => {
+    // Without recorded clips, the browser's own speech is the backup.
+    await page.route("**/voice/dvm-*.m4a", (route) => route.fulfill({ status: 404, body: "" }));
     // A stand-in speech engine that records what would be said.
     await page.addInitScript(() => {
       const spoken: string[] = [];

@@ -621,3 +621,27 @@ without Anthropic.
     COINGECKO_API_KEY. No voice-service key is ever in the app.
 - **Script:** the owner chooses the voice (a voice service they use, or a
   person). The script and voice direction are in `docs/voice/DVM_SCRIPT.md`.
+
+## Dvm's voice v4: Kokoro recordings
+
+- **The voice:** the six clips in `public/voice/dvm-1.m4a` … `dvm-6.m4a` were
+  made with Kokoro-82M, voice `af_heart`: a warm American female voice, at
+  speed 0.96. The owner asked for the work to be done for them and approved
+  the install.
+- **Licence:** Kokoro is open source under Apache 2.0, so public and
+  commercial use is allowed. No account or key is needed, and nothing about
+  the user was sent anywhere.
+- **Where the tools live:** Python 3.12, kokoro-onnx and the model files were
+  installed in the session scratch folder, not in the project. The project
+  keeps only the generator script `scripts/make-dvm-voice.py` and the six
+  clips, which total about 260 KB.
+- **Format:** AAC in .m4a at 64 kbps, mono 24 kHz, made with macOS
+  afconvert. ffmpeg isn't installed, and every modern browser plays AAC.
+- **Checks:**
+  - Every clip has normal loudness and speech throughout.
+  - The dev server serves the clips as `audio/mp4`.
+  - Real Chrome plays them.
+- **Tests:** the backup-voice e2e test now hides the clips, so both paths
+  stay covered.
+- **To change the voice:** rerun the script with another Kokoro voice, for
+  example `af_bella` or `bf_emma` (British).

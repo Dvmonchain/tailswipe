@@ -233,7 +233,11 @@ async function buildUniverse(): Promise<Universe> {
   const byId = new Map<string, UniverseAsset>();
   const solanaRwas = new Set<string>();
 
+  let detailsDone = 0;
   const addDetail = async (m: RwaMarket) => {
+    if (++detailsDone % 200 === 0) {
+      console.info(`[rwa] details ${detailsDone}/${markets.length} (${((Date.now() - started) / 1000).toFixed(0)}s)`);
+    }
     const d = await paced(() => getRwaDetail(m.id)).catch((e) => {
       if (e instanceof CoinGeckoError && e.code === "RATE_LIMITED") throw e;
       return null;

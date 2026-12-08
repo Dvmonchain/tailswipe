@@ -725,3 +725,36 @@ changes.
 - **NYSE hours:** holidays and early closes for 2026–2028 were copied from
   nyse.com/markets/hours-calendars, read 8 Dec 2026. It's a published
   schedule, not market data.
+
+### E1 tuning from real data (8 Dec 2026, after showing 10 scored cards)
+
+- **Ondo tokens use RFQ:** Jupiter routes Ondo tokens through **JupiterZ**
+  (`router: "jupiterz"`, professional market makers, RFQ) with about 0.1–0.2%
+  price impact, while their public pools hold about $2K.
+  - The route type is now recorded ("rfq" or "pool").
+  - For RFQ tokens, pool liquidity and pool volume are unknown (their weight
+    is shared out), not "thin".
+  - The card says "Bought through Jupiter's market makers (RFQ), not public
+    pools".
+  - Result: TSLAon went from 57 (yellow) to 98 (green).
+- **Stale prices in small pools:** NVDAon looked −5.3% off because its
+  $1.6K pool price was stale; its Jupiter quote was about $133, on target.
+  Below a $10K pool, the price shown and used for tracking is CoinGecko's
+  all-venue token price (`/coins/markets`). That is still CoinGecko data, and
+  Jupiter's quote is never used as a market price.
+- **Market-hours-only tokens:** Jupiter refused one quote with "Trading is
+  not available outside of market hours". That reply is now its own state,
+  `market_closed`: it is not a hard red, it is re-checked every 15 min, and
+  the card says "Buys open during US market hours only". The spec's "Token
+  trades 24/7" note can't be shown on these tokens; E2 will word the card by
+  state.
+- **Volume wording:** the reason now says "Little trading in Solana pools",
+  because the 24h volume shown on the card covers every venue and chain.
+- **Counts:**
+  - 1,092 tokenized assets; 783 have a Solana version (1,100 Solana tokens);
+    251 have a visible public pool.
+  - Jupiter route check, read-only, 675 checked so far: 552 routed (82%).
+    By issuer: Ondo 277/313, xStocks 181/254, Backpack 66/76, Securitize
+    12/13, PreStocks 8/8, Tessera 3/3, Republic pre-IPO 0/2.
+- **Build time:** a full universe build took 735 s in the background. The
+  first stage took 18.8 s cold, with zero 429s while the app was in use.

@@ -28,8 +28,11 @@ export const ASSET_TAB_LABEL: Record<AssetTab, string> = {
 
 export const isRwaClass = (c: AssetClass) => c === "stock" || c === "etf" || c === "commodity" || c === "pre_ipo";
 
-/** Jupiter $1 route check: true/false once checked, "pending" while queued. */
-export const TradableSchema = z.union([z.boolean(), z.literal("pending")]);
+/**
+ * Jupiter $1 route check: true/false once checked, "pending" while queued, "market_closed" when
+ * Jupiter only fills it during US market hours (e.g. "Trading is not available outside of market hours").
+ */
+export const TradableSchema = z.union([z.boolean(), z.literal("pending"), z.literal("market_closed")]);
 export type Tradable = z.infer<typeof TradableSchema>;
 
 const ReasonSchema = z.object({

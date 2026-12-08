@@ -2,7 +2,7 @@ import "server-only";
 import type { AssetRow, AssetTab } from "@/lib/assets/types";
 import { ensureUniverse, type Universe } from "./resolver";
 import { toAssetRow } from "./rows";
-import { enqueueTradable, peekTradable } from "./tradable";
+import { enqueueTradable, peekRoutes } from "./tradable";
 
 export const SORT_KEYS = ["volume", "liquidity", "change24h", "marketCap", "score", "name"] as const;
 export type SortKey = (typeof SORT_KEYS)[number];
@@ -54,14 +54,23 @@ export async function getRwaRows(q: RwaQuery): Promise<RwaRowsResult> {
   const u = await ensureUniverse();
   if (!u) return { rows: [], total: 0, loading: true, stage: "starting", counts: null, hiddenRisky: 0 };
 
-  const tradable = await peekTradable(u.assets.filter((a) => a.solanaMint).map((a) => a.solanaMint!));
+  const routes = await peekRoutes(u.assets.filter((a) => a.solanaMint).map((a) => a.solanaMint!));
   let rows = u.assets
     .filter((a) => q.tab === "all" || a.assetClass === q.tab)
-    .map((a) => toAssetRow(a, a.solanaMint ? (tradable.get(a.solanaMint) ?? "pending") : false));
+    .map((a) =>
+      toAssetRow(
+        a,
+        a.solanaMint ? (routes.get(a.solanaMint) ?? { tradable: "pending", via: null }) : { tradable: false, via: null },
+      ),
+    );
 
   if (q.solanaOnly) {
     rows = rows.filter(
-      (r) => r.solanaMint && (r.tradable === true || (r.tradable === "pending" && (r.solanaLiquidityUsd ?? 0) >= 10_000)),
+      (r) =>
+        r.solanaMint &&
+        (r.tradable === true ||
+          r.tradable === "market_closed" ||
+          (r.tradable === "pending" && (r.solanaLiquidityUsd ?? 0) >= 10_000)),
     );
   }
   let hiddenRisky = 0;

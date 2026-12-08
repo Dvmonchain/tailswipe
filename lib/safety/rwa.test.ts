@@ -99,7 +99,7 @@ describe("Asset Quality Score", () => {
     it("very low volume warns and scores low", () => {
       const r = computeRwaQuality({ ...good, solanaVolume24hUsd: 200 });
       expect(factor({ ...good, solanaVolume24hUsd: 200 }, "volume").score).toBeLessThan(25);
-      expect(r.reasonDetails.some((x) => x.text.startsWith("Very little trading"))).toBe(true);
+      expect(r.reasonDetails.some((x) => x.text.startsWith("Little trading in Solana pools"))).toBe(true);
     });
     it("venue count scales on a log curve and is unknown on Demo", () => {
       expect(factor({ ...good, venueCount: 1 }, "venues").score).toBe(20);

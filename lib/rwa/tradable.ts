@@ -16,29 +16,42 @@ import type { Tradable } from "@/lib/assets/types";
 
 const TTL_SECONDS = 30 * 60;
 const GAP_MS = env.JUPITER_API_KEY ? 1_100 : 2_200;
-const key = (mint: string) => `rwa:tradable:${mint}`;
+const key = (mint: string) => `rwa:route:v2:${mint}`;
+
+/** How Jupiter fills the order: "rfq" = JupiterZ market makers (e.g. Ondo), "pool" = public AMM pools. */
+export type RouteVia = "rfq" | "pool" | null;
+export interface RouteInfo {
+  tradable: Tradable;
+  via: RouteVia;
+}
+type Cached = { ok: boolean; via: RouteVia; closed?: boolean };
+const toInfo = (v: Cached): RouteInfo => ({ tradable: v.closed ? "market_closed" : v.ok, via: v.via });
+/** "Outside market hours" answers are re-checked sooner, so buys reopen promptly at 09:30 New York. */
+const CLOSED_TTL_SECONDS = 15 * 60;
 
 type Job = { mint: string; priority: number };
 const queue = new Map<string, Job>();
 const retries = new Map<string, number>();
 let running = false;
 
+const PENDING: RouteInfo = { tradable: "pending", via: null };
+
 /** Cached result, or "pending" (and the mint is queued). */
-export async function getTradable(mint: string, priority = 0): Promise<Tradable> {
-  const hit = await getCache().get<boolean>(key(mint));
-  if (hit !== undefined) return hit;
+export async function getRoute(mint: string, priority = 0): Promise<RouteInfo> {
+  const hit = await getCache().get<Cached>(key(mint));
+  if (hit !== undefined) return toInfo(hit);
   enqueueTradable([{ mint, priority }]);
-  return "pending";
+  return PENDING;
 }
 
 /** Batch lookup without queueing; missing entries come back "pending". */
-export async function peekTradable(mints: string[]): Promise<Map<string, Tradable>> {
+export async function peekRoutes(mints: string[]): Promise<Map<string, RouteInfo>> {
   const cache = getCache();
-  const out = new Map<string, Tradable>();
+  const out = new Map<string, RouteInfo>();
   await Promise.all(
     mints.map(async (m) => {
-      const v = await cache.get<boolean>(key(m));
-      out.set(m, v === undefined ? "pending" : v);
+      const v = await cache.get<Cached>(key(m));
+      out.set(m, v === undefined ? PENDING : toInfo(v));
     }),
   );
   return out;
@@ -57,15 +70,20 @@ export function tradableQueueSize() {
 }
 
 /**
- * One quote. true = routed, false = Jupiter says no route (HTTP 400), null = couldn't tell
+ * One quote. ok = routed; ok false = Jupiter says no route (HTTP 400); null = couldn't tell
  * (busy, timeout, network): not cached, retried later.
  */
-export async function checkRoute(mint: string): Promise<boolean | null> {
+export async function checkRoute(mint: string): Promise<Cached | null> {
   try {
     const o = await jupOrder({ inputMint: USDC_MINT, outputMint: mint, amount: "1000000" });
-    return Number(o.outAmount ?? 0) > 0;
+    const ok = Number(o.outAmount ?? 0) > 0;
+    return { ok, via: !ok ? null : o.router === "jupiterz" ? "rfq" : "pool" };
   } catch (e) {
-    if (e instanceof JupiterError && e.code === "BAD_REQUEST") return false;
+    if (e instanceof JupiterError && e.code === "BAD_REQUEST") {
+      // Some tokenized stocks only fill during US market hours: that's "closed now", not "no route".
+      if (/market hours/i.test(e.message)) return { ok: false, via: null, closed: true };
+      return { ok: false, via: null };
+    }
     return null;
   }
 }
@@ -77,7 +95,7 @@ async function drain() {
     while (queue.size) {
       const next = [...queue.values()].sort((a, b) => b.priority - a.priority)[0]!;
       queue.delete(next.mint);
-      if ((await cache.get<boolean>(key(next.mint))) !== undefined) continue;
+      if ((await cache.get<Cached>(key(next.mint))) !== undefined) continue;
       const ok = await checkRoute(next.mint);
       if (ok === null) {
         // Busy or unreachable: back off and try this mint again later, at lower priority.
@@ -87,7 +105,7 @@ async function drain() {
         continue;
       }
       retries.delete(next.mint);
-      await cache.set(key(next.mint), ok, TTL_SECONDS);
+      await cache.set(key(next.mint), ok, ok.closed ? CLOSED_TTL_SECONDS : TTL_SECONDS);
       await new Promise((r) => setTimeout(r, GAP_MS));
     }
   } finally {

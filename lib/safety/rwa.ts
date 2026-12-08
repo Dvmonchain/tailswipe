@@ -228,7 +228,7 @@ export function computeRwaQuality(input: RwaQualityInput, cfg: RwaConfig = RWA_C
     else if (s >= 80) reasons.push({ text: `Deep Solana liquidity (${formatCompactUsd(liq)})`, tone: "good", priority: 50 });
   }
   if (input.solanaVolume24hUsd !== null && input.solanaVolume24hUsd < 1_000)
-    reasons.push({ text: "Very little trading on Solana in the last 24h", tone: "warn", priority: 70 });
+    reasons.push({ text: "Little trading in Solana pools in the last 24h", tone: "warn", priority: 70 });
   if (input.mintAuthority || input.freezeAuthority)
     reasons.push({
       text: "Issuer-controlled mint/freeze: normal for regulated tokenized stocks",

@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { cgGet } from "@/lib/coingecko/client";
+import { ENDPOINTS } from "@/lib/coingecko/registry";
 import type { AssetRow, AssetTab } from "@/lib/assets/types";
 import type { FeedCard, FeedResponse, RwaFeedMode } from "@/lib/feed/types";
 import { rwaTemplateSummary } from "@/lib/summary/rwaTemplate";
@@ -21,7 +22,7 @@ export const RWA_PAGE_SIZE = 20;
 const NewCoinsSchema = z.array(z.object({ id: z.string(), activated_at: z.number().nullable().optional() }));
 
 async function newestIds(): Promise<Map<string, number>> {
-  const list = await cgGet("/coins/list/new", NewCoinsSchema, 1_800);
+  const list = await cgGet("/coins/list/new", NewCoinsSchema, ENDPOINTS.coins_list_new.ttlSeconds);
   return new Map(list.map((c) => [c.id, c.activated_at ?? 0]));
 }
 

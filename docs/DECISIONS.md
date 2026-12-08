@@ -953,3 +953,19 @@ changes.
   65 end-to-end tests pass (3 skipped by design: desktop-only and
   mobile-only); production build passes; live check 34/34 on our Analyst
   key, including the new heatmap, compare and CSV routes.
+
+## Expansion E5: docs and deploy prep (8 Dec 2026)
+
+- **README rewritten** for the expanded app: both modes, the full endpoint
+  table (25 endpoints, with Paid marks), both score methods, eligibility and
+  market hours, the environment table, and the three test suites.
+- **Endpoint registry made honest:** it listed three endpoints the app never
+  calls (`/coins/megafilter`, `/global/fear_and_greed_chart`,
+  `/tokens/{mint}/pools`). They were removed, so "Show the API" and the
+  README only show real calls. `/coins/list/new` (Newest tab) was called but
+  missing, and was added.
+- **Demo script** now covers a $1 meme buy, a $1 tokenized-stock buy (record
+  in US market hours) and the Analyst flow, in 2:45.
+- **Deploy:** Vercel Hobby works with Fluid Compute (routes may run up to
+  300 s while the tokenized-asset data builds). Upstash Redis is now
+  recommended, so that data is built once and shared by every instance.

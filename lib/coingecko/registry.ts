@@ -26,13 +26,11 @@ export type EndpointId =
   | "coins_markets"
   | "coin_detail"
   | "coin_market_chart"
-  | "coins_megafilter"
-  | "token_pools"
   | "global"
   | "global_defi"
   | "global_market_cap_chart"
-  | "fear_greed_chart"
-  | "coins_categories";
+  | "coins_categories"
+  | "coins_list_new";
 
 export interface EndpointMeta {
   id: EndpointId;
@@ -197,20 +195,13 @@ export const ENDPOINTS: Record<EndpointId, EndpointMeta> = {
     purpose: "Price chart of one tokenized stock, ETF or commodity token",
     docs: `${DOCS}/coins-id-market-chart`,
   },
-  coins_megafilter: {
-    id: "coins_megafilter",
+  coins_list_new: {
+    id: "coins_list_new",
     plan: "paid",
-    path: "/coins/megafilter?asset_platform_id=solana",
-    ttlSeconds: 300,
-    purpose: "Analyst screener: Solana coins by category and metrics",
-    docs: `${DOCS}/coins-megafilter`,
-  },
-  token_pools: {
-    id: "token_pools",
-    path: "/onchain/networks/solana/tokens/{mint}/pools",
-    ttlSeconds: 300,
-    purpose: "Solana liquidity for a token",
-    docs: `${DOCS}/top-pools-contract-address`,
+    path: "/coins/list/new",
+    ttlSeconds: 1800,
+    purpose: "Newest tab: recently listed coins",
+    docs: `${DOCS}/coins-list-new`,
   },
   coins_categories: {
     id: "coins_categories",
@@ -241,14 +232,6 @@ export const ENDPOINTS: Record<EndpointId, EndpointMeta> = {
     purpose: "Market strip: market cap trend",
     docs: `${DOCS}/global-market-cap-chart`,
   },
-  fear_greed_chart: {
-    id: "fear_greed_chart",
-    plan: "paid",
-    path: "/global/fear_and_greed_chart",
-    ttlSeconds: 900,
-    purpose: "Market strip: fear & greed history",
-    docs: `${DOCS}/global-fear-and-greed-chart`,
-  },
 };
 
 /** UI section → endpoints that power it. */
@@ -258,7 +241,7 @@ export const UI_SECTIONS = {
   "feed.safer": ["megafilter", "token_info"],
   "feed.movers": ["rwa_markets", "rwa_detail", "coins_markets", "tokens_multi"],
   "feed.liquid": ["rwa_markets", "rwa_detail", "tokens_multi"],
-  "feed.newest": ["rwa_markets", "rwa_detail", "coins_markets"],
+  "feed.newest": ["coins_list_new", "rwa_markets", "rwa_detail", "coins_markets"],
   "rwa.card": ["rwa_markets", "coins_markets", "tokens_multi", "rwa_issuers"],
   "rwa.chart": ["coin_market_chart", "rwa_market_chart"],
   "rwa.detail": ["rwa_detail", "coin_detail", "rwa_issuers", "tokens_multi"],

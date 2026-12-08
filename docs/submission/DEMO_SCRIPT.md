@@ -1,30 +1,37 @@
-# Tailswipe demo video script (target 2:40, hard limit 3:00)
+# Tailswipe demo video script (target 2:45, hard limit 3:00)
 
 **Setup before recording**
-- Record on a phone (or Chrome DevTools in phone mode, 390×844) using the
-  deployed URL.
-- Use Phantom with about $3 of SOL.
-- Start with a fresh browser profile so the intro shows. Set the currency to
-  your own (for example NGN).
-- Turn off notifications. Do one practice run first, so CoinGecko caches are
-  warm and cards load instantly.
+- Use the **deployed URL**.
+  - Phone parts: a real phone, or Chrome DevTools in phone mode at 390×844.
+  - Analyst parts: a desktop window at 1440 wide.
+- Use Phantom with about **$4 of SOL and $2 of USDC**: $1 for the meme buy
+  and $1 for the tokenized-stock buy.
+- Do a practice run 10 minutes before recording, so the RWA universe and
+  CoinGecko caches are warm and everything loads instantly.
+- Start the phone part in a fresh browser profile so the intro shows. Set the
+  currency to your own (for example NGN).
+- **Record during US market hours** (14:30–21:00 UTC, Monday to Friday) so the
+  tokenized-stock buy has live routes. Outside those hours the app correctly
+  pauses some stock buys.
+- Turn off notifications. Add captions: many judges watch muted.
 
 | Time | Screen | Voiceover |
 |---|---|---|
-| 0:00–0:12 | Landing page, live card preview animating | "There are thousands of new Solana tokens every day. Most people can't tell which ones are dangerous. Tailswipe makes the long tail swipeable, and safer." |
-| 0:12–0:30 | Tap **Start swiping** → 3-slide intro → deck | "Every card is built from CoinGecko onchain data: a plain-English summary, a green, yellow or red Safety Score, and prices in my own currency, naira here." |
-| 0:30–0:55 | Swipe left twice. Tap the safety badge / swipe up for details | "Swipe left to skip. Swipe up for the full breakdown. The score isn't a black box: six factors with their weights, like GeckoTerminal score, liquidity, age and holder concentration. Hard red flags like a mint authority or a honeypot pattern cap it at 30." |
-| 0:55–1:10 | Toggle **Show the API** (`</>`) | "Show the API labels each part of the screen with the CoinGecko endpoint behind it: trending pools, megafilter, token info, OHLCV, exchange rates." |
-| 1:10–1:20 | Switch tabs: Fresh → Safer picks. Show "Risky hidden" | "Fresh shows brand-new pools, filtered. Safer picks only shows green tokens. Red tokens are hidden by default." |
-| 1:20–1:55 | Connect Phantom → swipe right on a green card → buy sheet → **Buy $1** → approve in Phantom → confetti → Solscan link | "Swipe right to buy. I connect Phantom, check the live Jupiter quote, price impact and fee, and approve in my wallet. Tailswipe never holds my keys. That's a real one-dollar buy on mainnet, confirmed." |
-| 1:55–2:05 | Tap **My Snipes** | "My Snipes tracks what I bought, with live value from CoinGecko." |
-| 2:05–2:20 | Wallet page → **Check a wallet** → paste an address | "I can also check any wallet: CoinGecko P&L plus a risk check of what it holds." |
-| 2:20–2:35 | Token page → **Copy Blink link** → show the Blink on dial.to (or an X post) | "And any token can be shared as a Blink, so friends can buy from a post with the same safety checks." |
-| 2:35–2:45 | Back to the deck, swipe. End card: logo, URL, "Data by CoinGecko API" | "Tailswipe: swipe the long tail, safer. Built on the CoinGecko API and Solana." |
+| 0:00–0:10 | Landing page, live card preview | "Thousands of new Solana tokens appear every day, and now real stocks are on Solana too. Tailswipe makes that whole long tail swipeable, and safer." |
+| 0:10–0:25 | **Start swiping** → intro → Memes deck | "Every card is built from CoinGecko's Pro API: a plain-English summary, a green, yellow or red Safety Score, and prices in my currency, naira here." |
+| 0:25–0:45 | Swipe left once; swipe up for details | "Swipe left to skip, up for the breakdown. Six weighted factors, like GeckoTerminal score, liquidity, age and holder concentration. Hard red flags cap the score at 30." |
+| 0:45–1:05 | Connect Phantom → swipe right on a green meme → **Buy $1** → approve → confetti → Solscan | "Swipe right to buy. Live Jupiter quote, price impact and fee, and I approve in my own wallet. Tailswipe never holds my keys. That's a real one-dollar buy on mainnet." |
+| 1:05–1:30 | Tap **Stocks** → a Tesla xStock card (issuer, tracking, market open) → swipe right → USDC preselected → **Buy $1** → approve | "Now tokenized stocks. This is Tesla from xStocks: the issuer, how closely it tracks the market average, Solana liquidity and US market hours, with a Quality Score instead of Safety. One dollar in USDC, and I own a slice of a Tesla token." |
+| 1:30–1:40 | Toggle **Show the API** (`</>`) | "Show the API labels each part of the screen with its CoinGecko endpoint: RWA markets, megafilter, tokens multi, OHLCV." |
+| 1:40–2:00 | Desktop: **Analyst**. Market strip → **Stocks**, **Green only**, sort by **24h vol** | "Analyst mode is a screener of every Solana asset, about 1,450 of them: market cap, Solana liquidity, holders, score, issuer, and whether it's tradable. Above it, the market strip: global and DeFi market cap, fear and greed, and the tokenized-stock total." |
+| 2:00–2:15 | Compare TSLAX + COINX → **Compare 2** → move across the chart | "Pick up to three assets to compare on one percentage scale, with every figure side by side." |
+| 2:15–2:25 | Back → **Export CSV** → open the file, first line visible | "Export any filtered view to CSV, credited to CoinGecko with a timestamp." |
+| 2:25–2:37 | Scroll to the **heatmap**; hover Tokenized Stock; click it → screener | "And a category heatmap. We even caught CoinGecko's category figure jumping 131% when coins joined a category, so we recompute it from the coins themselves." |
+| 2:37–2:45 | End card: logo, URL, "Data by CoinGecko API" | "Tailswipe: swipe the long tail of Solana. Built on the CoinGecko API, Jupiter and Solana." |
 
 **Tips**
-- Keep the real buy at $1, and show the wallet approval screen clearly. Judges
-  want to see a real onchain transaction.
-- If a card loads slowly, cut it in editing. Never speed up the wallet
-  approval step.
-- Add captions; many judges watch muted.
+- Keep both real buys at $1, and show the wallet approval screens clearly.
+  Judges want to see real onchain transactions.
+- If a card loads slowly, cut it in editing. Never speed up a wallet approval.
+- If the stock buy shows "Market hours", pick another stock card marked
+  "Jupiter" or record later in market hours. Don't fake it.

@@ -1,153 +1,258 @@
 # Tailswipe
 
-**Swipe the long tail of Solana.** Tailswipe turns trending and brand-new Solana
-tokens into swipeable cards. Each card shows a plain-English summary, a
-transparent green / yellow / red **Safety Score** built from CoinGecko onchain
-data, and prices in your local currency.
+**Swipe the long tail of Solana: memecoins and tokenized stocks, ETFs and
+commodities.** Tailswipe has two modes:
 
-- **Swipe left** to skip.
-- **Swipe right** to micro-buy ($1 by default) through Jupiter. You approve
-  every buy in your own wallet.
-- **Swipe up** for the full breakdown: chart, holder distribution, and every
-  score factor with its weight.
+- **Swipe:** trending and brand-new Solana tokens become swipeable cards. Each
+  card has a plain-English summary, a transparent green / yellow / red score,
+  and prices in your local currency.
+  - Memecoins get a **Safety Score**.
+  - Tokenized assets (xStocks, Ondo, Backpack, Securitize, Paxos…) get an **Asset Quality
+    Score**.
+  - Swipe right to micro-buy ($1 by default) through Jupiter, approved in your
+    own wallet.
+- **Analyst:** a desktop-first screener of every Solana asset across classes,
+  with:
+  - a market strip
+  - side-by-side compare
+  - CSV export
+  - a category heatmap
+  - a watchlist shared with Swipe
 
-Built for the **Long Tail Solana Hackathon** (CoinGecko API × Superteam),
-Consumer Apps track.
+Built for the **Long Tail Solana Hackathon** (CoinGecko API × Superteam).
+Everything runs live on the **CoinGecko Pro API**: there is no mock or demo
+data in the app.
 
 > Not financial advice. Long-tail tokens are high risk. Red (high-risk) tokens
-> are hidden by default and need an extra confirmation to buy.
+> are hidden by default and need an extra confirmation to buy. Tokenized stocks
+> are tokens from their issuer, not the shares themselves, and may not be
+> available in your country.
 
-**Live demo:** `<your Vercel URL>` · **Demo video:** `<video link>`
+**Live app:** `<your Vercel URL>` · **Demo video:** `<video link>`
 
 ---
 
+## Contents
+
+- [Features](#features)
+- [Quick start](#quick-start)
+- [Environment variables](#environment-variables)
+- [How CoinGecko API is used](#how-coingecko-api-is-used)
+- [How Solana is used](#how-solana-is-used)
+- [Scores: how they work](#scores-how-they-work)
+- [Eligibility and market hours](#eligibility-and-market-hours)
+- [Testing](#testing)
+- [Architecture](#architecture)
+
 ## Features
 
-- **Three feeds:** Trending, Fresh (new pools, filtered) and Safer picks.
-  Swipe with touch, mouse or keyboard (← skip, → buy, ↑ details, Space pause).
-- **Safety Score v1 (0–100):** six weighted factors (GeckoTerminal score 30%,
-  liquidity 20%, age 15%, holders and concentration 15%, buy/sell health 10%,
-  volatility 10%).
-  - **Hard flags** (honeypot pattern, freeze or mint authority, very low
-    liquidity) cap the score at 30.
-  - **Missing data** lowers confidence, and a low-confidence token can't be
-    green.
-  - Every factor and threshold is shown in the app ("How it works", and the
-    breakdown on each token).
-- **Plain-English summaries** (≤ 40 words) built from the same data. Optional
-  AI rewrite if an Anthropic key is set; the built-in template is the default.
-- **Local currency:** 15 currencies, auto-detected (₦ NGN, KES, GHS, R ZAR, ₹ INR,
-  € EUR, £ GBP, BRL, PHP, IDR, TRY, MXN, CAD, AUD, $ USD), converted with
+### Swipe mode
+
+- **Asset classes:** All · Memes · Stocks · ETFs · Commodities · Pre-IPO.
+  - All mixes one tokenized-asset card after every three meme cards.
+  - 13 issuers today, including xStocks, Ondo Finance, Backpack Securities,
+    Securitize, PreStocks, Paxos and Tether.
+- **Feeds:**
+  - Memes: Trending, Fresh (filtered new pools) and Safer picks.
+  - Tokenized assets: Top movers, Most liquid and Newest.
+  - Swipe with touch, mouse or keyboard (← skip, → buy, ↑ details, Space
+    pause, S save).
+- **Tokenized-asset cards** show:
+  - the issuer
+  - the underlying (e.g. TSLA)
+  - how closely the token tracks the market average
+  - Solana liquidity
+  - "Market open / closed" for US stocks, with a countdown
+- **Plain-English summaries** (≤ 40 words) built from the same data. Built-in
+  templates are the default; an optional AI rewrite is used if an Anthropic key
+  is set.
+- **Local currency:** 15 currencies, auto-detected (₦ NGN, KES, GHS, R ZAR, ₹
+  INR, € EUR, £ GBP, BRL, PHP, IDR, TRY, MXN, CAD, AUD, $ USD), converted with
   CoinGecko exchange rates.
 - **Micro-buys:**
-  - $1 / $5 / $10 presets, capped at $100. Pay with SOL or USDC.
-  - Live quote showing price impact and fees.
+  - $1 / $5 / $10 presets, capped at $100.
+  - Memes default to paying with SOL; tokenized assets default to USDC.
+  - A live Jupiter quote shows price impact and fees.
   - The buy is blocked, with "Add SOL" help, if the wallet can't cover the
     amount plus fees.
-  - Quick mode (green tokens only; the wallet still asks).
-- **My Snipes:** your Tailswipe buys with live value and P&L. **Check a
-  wallet:** CoinGecko PnL plus a risk check of any wallet's holdings.
-- **Blinks:** swipe up on a card (or open a token page) and tap Share to get a
-  Blink link (a Solana Action). Friends open it, connect their own wallet and
-  buy $1, $5 or $10, with the same guardrails. Red tokens can't be shared as
-  Blinks. Buy buttons inside an X post need the app deployed and registered
-  with Dialect (see below).
-- **Landing page "news broadcast":** How it works is explained on the home
-  page as a scroll-driven live show, with a Shield Score box and a green/yellow
-  safety ticker. An animated WebGL ocean-sunset footer closes the page.
-- **"Show the API"** toggle: labels every section with the CoinGecko endpoint
-  that powers it.
-- **Search and live ticker:** search any token by name or paste a mint address
-  (press `/`), plus a live ticker of the feed's biggest movers.
-- **Watchlist and streaks:** star a card (or press `S`) to track it without
-  buying, with the move since you saved it. A daily streak counts tokens judged
-  and risky tokens dodged (this browser only).
-- **Subscript prices:** tiny prices are shown as `$0.0₄123` (four zeros after
-  the point), not `$0.0000123`.
-- **Fast and accessible:** Lighthouse mobile scores 98–100 on every page, with
-  axe accessibility checks in the e2e suite.
+  - Quick mode works on green tokens only, and the wallet still asks.
+- **Asset pages** (`/asset/[id]`) have:
+  - an interactive chart (1D/7D/30D/1Y), with a crosshair you can drive by
+    pointer, touch or arrow keys, and the market-average line
+  - other tokenized versions of the same underlying
+  - where it trades
+- **Token pages** (`/token/[mint]`) show the chart, every Safety factor and the
+  top holders.
+- **My Snipes:** your Tailswipe buys with live value and P&L.
+- **Check a wallet:** CoinGecko P&L plus a risk check of any wallet's holdings.
+- **Blinks:** share any non-red token as a Solana Action. Friends buy $1, $5 or
+  $10 from their own wallet, with the same guardrails.
+
+### Analyst mode (`/analyst`)
+
+- **Screener** of about 1,450 Solana assets (memes plus tokenized assets).
+  - **Columns:** asset, class, price (local currency and USD), 1h/24h/7d
+    change, market cap/FDV, 24h volume, Solana liquidity, holders,
+    score + level, issuer, tradable.
+  - **Controls:** sortable, filterable (class, score level, issuer, minimum
+    liquidity, minimum volume), searchable, and paginated.
+  - Filters live in the URL, so a view can be shared.
+  - It's a table on desktop and cards on phones.
+  - Non-Solana tokens are marked "Not on Solana · view only".
+- **Market strip:**
+  - global crypto market cap with its 7-day trend
+  - 24h volume and BTC dominance
+  - DeFi market cap
+  - fear & greed
+  - tokenized-stock and all-tokenized-asset totals
+- **Compare up to 3 assets:**
+  - one chart of % change, so different prices share one axis, with a
+    keyboard and touch readout
+  - a side-by-side table of 14 figures
+- **CSV export** of every row matching the filters. The first line is
+  `# Data by CoinGecko API — exported <timestamp UTC>`.
+- **Category heatmap:** tokenized assets, memecoins or top sectors, sized by
+  market cap and coloured by 24h change. It has a table view, and cells open
+  the matching screener tab.
+- **Watchlist** shared with Swipe:
+  - star an asset from anywhere
+  - live prices
+  - optional sync across devices by signing a message with your wallet (no
+    transaction)
+
+### Everywhere
+
+- **"Show the API"** (`</>`): labels every section with the CoinGecko
+  endpoints behind it.
+- **"Data by CoinGecko API"** attribution on every view that shows CoinGecko
+  data.
+- **Search** (press `/`) by name, ticker or mint, plus a live ticker of the
+  biggest movers.
+- **Fast and accessible:**
+  - Partial Prerendering
+  - axe accessibility checks in the end-to-end suite
+  - keyboard support for the deck, charts and heatmap
 
 ## Quick start
 
-Requirements: **Node.js 22+** and **pnpm 9** (`corepack enable` installs pnpm).
+You need **Node.js 22+**, **pnpm 9** (`corepack enable` installs it) and a
+**CoinGecko Pro API key** (any paid plan: Basic, Analyst, Lite or Pro).
 
 ```bash
 git clone <repo-url> tailswipe
 cd tailswipe
 pnpm install
-cp .env.example .env.local    # then add your CoinGecko key (see below)
+cp .env.example .env.local    # open .env.local and paste your CoinGecko key
 pnpm dev                      # http://localhost:3000
 ```
 
-Check the setup: open <http://localhost:3000/api/health>. It should show
+To check the setup, open <http://localhost:3000/api/health>. It should show
 `"coingecko": true`. It only ever returns true/false flags, never key values.
 
-Other commands:
+The first visit to a tokenized-asset tab starts a background build of the RWA
+universe. The top ~150 assets by volume are ready in about 20 seconds; the rest
+fill in over a few minutes.
 
 | Command | What it does |
 |---|---|
+| `pnpm dev` | Development server |
 | `pnpm build && pnpm start` | Production build |
 | `pnpm check` | Typecheck + lint + unit tests (Vitest) |
-| `pnpm test:e2e` | Playwright tests (mobile + desktop, mocked APIs and a fake wallet; no keys or funds needed). First run: `pnpm exec playwright install chromium` |
+| `pnpm test:e2e` | Playwright tests on mobile (375px) and desktop (1440px). Uses responses recorded from the live API and a fake wallet, so no keys or funds are needed. First run: `pnpm exec playwright install chromium` |
+| `pnpm test:live` | **Live check:** drives every data feature of a running app against the real CoinGecko API (34 steps). `BASE_URL=https://… pnpm test:live` checks a deployment |
 
 Deploying to Vercel: see [docs/DEPLOY.md](docs/DEPLOY.md).
 
-## Environment variables (`.env.example`)
+## Environment variables
 
-Only `COINGECKO_API_KEY` is required. Everything else is optional, and the app
-works fully without it.
+Only `COINGECKO_API_KEY` is required. Keys live only on the server: the browser
+talks only to Tailswipe's own API routes, and no key is ever sent to the client
+or written to logs.
 
-```bash
-# Required
-COINGECKO_API_KEY=                 # CoinGecko Pro API key (all market + safety data)
-
-# Optional (app degrades gracefully without them)
-JUPITER_API_KEY=                   # higher Jupiter rate limits; swaps work keyless
-ANTHROPIC_API_KEY=                 # AI-written summaries; template summaries otherwise
-ANTHROPIC_MODEL=claude-haiku-5-5
-SOLANA_RPC_URL=https://api.mainnet-beta.solana.com   # private RPC recommended in production
-UPSTASH_REDIS_REST_URL=            # shared cache + persistent analytics; in-memory otherwise
-UPSTASH_REDIS_REST_TOKEN=
-NEXT_PUBLIC_APP_URL=http://localhost:3000
-```
-
-Keys live only on the server. The browser talks only to Tailswipe's own API
-routes, and no key is ever sent to the client or written to logs.
+| Variable | Required? | What it does |
+|---|---|---|
+| `COINGECKO_API_KEY` | **Yes** | CoinGecko **Pro API** key. All market, onchain, RWA and safety data. |
+| `NEXT_PUBLIC_APP_URL` | Recommended in production | Public URL, used for share links, Blinks and social previews. |
+| `JUPITER_API_KEY` | No | Higher Jupiter rate limits. Swaps work without it. |
+| `SOLANA_RPC_URL` | No | Private RPC for wallet balances. Defaults to the rate-limited public mainnet RPC. |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | No | Shared cache across serverless instances, persistent watchlist sync and analytics. In-memory otherwise. |
+| `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | No | AI-written summaries. Template summaries otherwise. |
+| `ADMIN_SECRET` | No | Protects `GET /api/admin/rwa/refresh` (forces an RWA rebuild). The route is disabled when unset. |
 
 ## How CoinGecko API is used
 
-CoinGecko is the app's data layer. Every card, score, chart and price comes
-from the CoinGecko Pro API (onchain / GeckoTerminal endpoints). It is called
-only from the server, cached per endpoint, and credited with "Data by CoinGecko
-API" wherever its data appears. Turn on **Show the API** in the app to see which
-endpoint powers each section.
+CoinGecko is the whole data layer. Every card, score, chart, price, screener
+row, market figure and heatmap cell comes from the CoinGecko **Pro API**.
 
-| Endpoint | Used for | Cache |
-|---|---|---|
-| `/onchain/networks/solana/trending_pools` | Trending feed | 60 s |
-| `/onchain/pools/megafilter?networks=solana` | Fresh feed (filtered new pools) and Safer picks | 60 s |
-| `/onchain/networks/solana/new_pools` | Fresh feed with "Show risky" on | 30 s |
-| `/onchain/networks/solana/tokens/{mint}/info` | Safety inputs: GeckoTerminal score, mint/freeze authority, holder count and distribution | 10 min |
-| `/onchain/networks/solana/pools/{pool}` | Token page: pool stats, locked liquidity | 60 s |
-| `/onchain/networks/solana/pools/{pool}/ohlcv/{timeframe}` | Card sparkline and price chart | 2 min |
-| `/onchain/networks/solana/tokens/{mint}/top_holders` | Top holders on the token page | 10 min |
-| `/onchain/networks/solana/tokens/multi/{mints}` | Live prices for My Snipes and the Watchlist; a token's top pool | 60 s |
-| `/onchain/wallets/{address}/pnl?networks=solana` | "Check a wallet" P&L | 60 s |
-| `/onchain/search/pools?network=solana` | Search by token name or symbol | 60 s |
-| `/onchain/simple/networks/solana/token_price/{SOL}` | SOL price, to turn "$1" into lamports | 30 s |
-| `/exchange_rates` | USD → local currency | 10 min |
+- It is called only from the server (`lib/coingecko/client.ts`), with the
+  `x-cg-pro-api-key` header.
+- Every response is validated with zod and cached per endpoint in Redis or
+  memory.
+- Identical calls made at the same time are de-duplicated, and calls retry
+  with backoff on 429/5xx.
+- Turn on **Show the API** in the app to see which endpoint powers each
+  section. The registry behind it is `lib/coingecko/registry.ts`.
 
-How the data becomes a card (`lib/feed/pipeline.ts`, `lib/safety/`):
+**Paid** marks endpoints that need a paid CoinGecko plan. Tailswipe runs on a
+Pro/Analyst key, so every one of them is live.
 
-1. **Get the pools:** pull a page of pools from the chosen feed.
-2. **Enrich:** batch `token_info` for the pool's base tokens.
-3. **Score:** compute the Safety Score from the pool and token data. All
-   thresholds are in `lib/safety/config.ts`.
-4. **Summarise:** write the plain-English summary from the same numbers.
+| Endpoint | Plan | Used for | Cache |
+|---|---|---|---|
+| **Onchain (GeckoTerminal), memes** | | | |
+| `/onchain/networks/solana/trending_pools` | | Trending feed; meme rows in the screener | 60 s |
+| `/onchain/pools/megafilter?networks=solana` | Paid | Fresh feed (pools 2–72 h old with real liquidity) and Safer picks (GT score check) | 60 s |
+| `/onchain/networks/solana/new_pools` | | Fresh feed with "Show risky" on | 30 s |
+| `/onchain/networks/solana/tokens/{mint}/info` | | Safety inputs: GT score, mint/freeze authority, holders | 10 min |
+| `/onchain/networks/solana/tokens/multi/{mints}` | Paid | Live prices (watchlist, My Snipes); Solana liquidity and decimals for tokenized assets | 60 s |
+| `/onchain/networks/solana/pools/{pool}` | | Token page: pool stats, locked liquidity | 60 s |
+| `/onchain/networks/solana/pools/{pool}/ohlcv/{timeframe}` | | Sparklines, token charts, meme lines in Compare | 2 min |
+| `/onchain/networks/solana/tokens/{mint}/top_holders` | Paid | Top holders | 10 min |
+| `/onchain/wallets/{address}/pnl?networks=solana` | Paid | "Check a wallet" P&L | 60 s |
+| `/onchain/search/pools?network=solana` | | Search | 60 s |
+| `/onchain/simple/networks/solana/token_price/{SOL}` | | SOL price, to turn "$1" into lamports | 30 s |
+| **Tokenized assets (RWA)** | | | |
+| `/rwas/markets` | | Every tokenized stock, ETF and commodity: reference price, market cap, volume | 5 min |
+| `/rwas/{id}?tokens=true&tokenized_market_data=true` | | Which tokens track an asset, their issuers and Solana mints | 10 min |
+| `/rwas/issuers/list` | | Recognised issuers (Quality Score, filters) | 10 min |
+| `/rwas/{id}/tickers` | Paid | Venue count (Quality Score) and "Where it trades" | 5 min |
+| `/rwas/{id}/market_chart` | Paid | Market-average line on asset charts | 5 min |
+| `/coins/{id}` | | Solana mint and decimals for a token | 10 min |
+| `/coins/{id}/market_chart?days=` | | Asset chart (1D/7D/30D/1Y); tokenized lines in Compare | 5 min |
+| `/coins/markets?category=` | | Pre-IPO tokens; heatmap recomputes (below) | 5 min |
+| `/coins/list/new` | Paid | Newest tab | 30 min |
+| **Market context** | | | |
+| `/global` | | Total market cap, 24h change, volume, BTC dominance, latest fear & greed | 5 min |
+| `/global/decentralized_finance_defi` | | DeFi market cap | 5 min |
+| `/global/market_cap_chart?days=7` | Paid | 7-day market cap trend line | 15 min |
+| `/coins/categories` | | Category heatmap | 10 min |
+| `/exchange_rates` | | USD → local currency | 10 min |
 
-Cards are cached server-side, so many users share one set of CoinGecko calls.
-Rate limits (HTTP 429) back off automatically, and the UI shows a "cooling down"
-state instead of failing.
+**How the data becomes a card or a row:**
+
+1. **Memes** (`lib/feed/pipeline.ts`, `lib/safety/`): pull a page of pools,
+   batch `token_info` for their base tokens, score, then summarise.
+2. **Tokenized assets** (`lib/rwa/resolver.ts`): this builds the "RWA
+   universe", progressively and highest volume first, refreshed every 6 h:
+   - `/rwas/markets` (5 pages)
+   - `/rwas/{id}?tokens=true` for each asset (token → issuer → Solana mint)
+   - `tokens/multi` for Solana liquidity
+   - `/rwas/{id}/tickers` for venues
+   - a Jupiter $1 quote to check each token can be bought
+   - It is paced well inside the plan's rate limit, and user requests always
+     go first.
+3. **Analyst screener** (`lib/assets/screener.ts`): memes and tokenized assets
+   are normalised into one `AssetRow`, then filtered, sorted and paged by one
+   pure function (`lib/assets/query.ts`). On a warm cache this costs no extra
+   CoinGecko calls.
+4. **Heatmap data check:** CoinGecko's category 24h figure jumps when coins
+   join or leave a category. Seen live: "Tokenized Assets +131%" while its top
+   250 coins moved +0.5%. Any category figure above 25% is recomputed from its
+   coins (market-cap weighted) and marked "(from its coins)".
+
+Server-side caches are shared by every user, so CoinGecko usage doesn't grow
+with traffic. A 429 shows a "cooling down" state instead of failing. A refused
+key (401/403) is logged on the server and shown as an error, never a silent
+downgrade.
 
 ## How Solana is used
 
@@ -155,59 +260,123 @@ state instead of failing.
   - Solana wallet-adapter with Wallet Standard discovery: Phantom first, plus
     Solflare, Backpack and others.
   - Mobile Wallet Adapter on Android.
-  - Deep links that open Tailswipe inside Phantom's or Solflare's in-app
-    browser on iOS.
-  - The wallet code loads lazily so pages stay fast.
-- **Swaps (in the app):**
-  1. Jupiter Swap API V2 `GET /order` returns a quote. With the user's address,
+  - Deep links into Phantom's and Solflare's in-app browsers on iOS.
+  - The wallet code loads lazily.
+- **Swaps:**
+  1. Jupiter Swap API V2 `GET /order` returns a quote. With the user's address
      it also returns an unsigned v0 transaction.
   2. The user signs in their wallet.
-  3. `POST /execute` lands it on mainnet.
+  3. `POST /execute` lands the transaction on mainnet.
   4. The app shows the confirmed signature with a Solscan link and adds the buy
      to My Snipes.
-  - Works keyless; `JUPITER_API_KEY` raises rate limits.
-- **Guardrails (enforced on the server, not only in the UI):**
-  - Only buys, paying with SOL or USDC.
-  - Every input is validated with zod, including mint and wallet addresses.
+  - Tokenized assets can fill through Jupiter pools or through JupiterZ market
+    makers (RFQ), which the app labels "Jupiter · RFQ".
+- **Guardrails, enforced on the server:**
+  - Buys only, paying with SOL or USDC.
+  - Every input is validated with zod.
   - Amounts are capped at $100.
   - Signed transactions are checked before they're forwarded.
-  - SOL balance must cover amount + fees + a small reserve. Balances come
-    through the server's RPC, never the browser.
+  - The SOL balance must cover amount + fees + a small reserve.
+  - Red tokens need an extra confirmation and can't be shared as Blinks.
 - **Blinks (Solana Actions):** `/api/actions/buy/{mint}` and `/actions.json`.
-  - A Blink's wallet sends the transaction itself, so these swaps use Jupiter's
-    `GET /swap/v2/build`.
+  - Uses Jupiter `GET /swap/v2/build`.
   - The server assembles a v0 transaction where the user is the only signer,
-    and simulates it to size compute and catch failures before the wallet
-    prompts.
+    and simulates it before the wallet prompts.
+- **Watchlist sync:** the wallet signs a message (Ed25519, no transaction)
+  that binds the wallet, a timestamp and a SHA-256 hash of the list. The server
+  verifies it with Node's built-in crypto before saving.
 - **Tailswipe never holds funds or keys.** Every transaction is approved in the
   user's wallet.
 
+## Scores: how they work
+
+All weights and thresholds are in code and shown in the app (How it works, and
+the breakdown on every asset).
+
+**Safety Score v1, for memes (0–100)** (`lib/safety/config.ts`):
+
+| Factor | Weight |
+|---|---|
+| GeckoTerminal score | 30% |
+| Liquidity | 20% |
+| Pool age | 15% |
+| Holders and concentration | 15% |
+| Buy/sell health | 10% |
+| Volatility | 10% |
+
+- **Hard flags** cap the score at 30: honeypot pattern, freeze or mint
+  authority, very low liquidity.
+- Missing data lowers confidence, and a low-confidence token can't be green.
+
+**Asset Quality Score, for tokenized assets (0–100)** (`lib/safety/rwa.ts`):
+
+| Factor | Weight | Source |
+|---|---|---|
+| Issuer recognised | 25% | `/rwas/issuers/list` |
+| Solana liquidity depth | 25% | `tokens/multi` `total_reserve_in_usd` |
+| Price tracking vs. market average | 20% | Solana price vs. `/rwas` reference price; over 2% is a warning, over 5% is red |
+| 24h volume on Solana | 15% | `tokens/multi` |
+| Venue diversity | 10% | `/rwas/{id}/tickers` |
+| Holders | 5% | `token_info` |
+
+- "Market average" is CoinGecko's average across tokenized versions of the
+  asset. The app never calls it "the underlying price".
+- Unknown factors share their weight out among the known ones.
+- **Hard red:** no Solana liquidity, tracking off by more than 5%, or an
+  unknown issuer.
+- Mint and freeze authority are shown as information only. They're normal for
+  regulated tokenized stocks.
+
+## Eligibility and market hours
+
+- A notice on tokenized-asset cards, asset pages and every tokenized buy sheet
+  says: "Tokenized stocks may
+  not be available in your country (e.g. not for US persons). Check the
+  issuer's terms."
+- US stock tokens show NYSE hours: 09:30–16:00 New York time on weekdays, with
+  2026–2027 holidays and early closes from a static calendar.
+  - When the market is closed, cards say the token trades 24/7 but its price
+    may drift until the market reopens.
+  - If no route is available then, buying is paused.
+
+## Testing
+
+| Suite | What it covers |
+|---|---|
+| `pnpm check` | Strict typecheck, lint, 212 unit tests: scores, feeds, screener query, compare maths, CSV, treemap, heatmap recompute, watchlist merge and signature check, market hours |
+| `pnpm test:e2e` | 65 Playwright tests at 375px and 1440px. Swipe and buy flow with a fake Wallet Standard wallet; RWA cards and market hours; Analyst flow (Stocks → green only → sort by volume → open detail → chart readout); compare, CSV, heatmap; watchlist; axe accessibility on every main page |
+| `pnpm test:live` | 34 live steps against the real CoinGecko API through the running app: all 6 Swipe feeds, token and asset pages and charts, holders, prices, wallet PnL, search, rates, screener filters and sort, market strip, heatmap, compare and CSV |
+
 ## Architecture
 
-- **Framework:** Next.js 16 App Router with Partial Prerendering.
-- **UI:** TypeScript strict, Tailwind 4, shadcn/ui, Framer Motion.
+- **Framework:** Next.js 16 App Router with Partial Prerendering; TypeScript
+  strict.
+- **UI:** Tailwind 4, shadcn/ui, Framer Motion.
 - **Data and validation:** TanStack Query, zod.
-- **First paint:** `/swipe` and token pages stream their first data into the
-  HTML.
-- **Security:** CSP and security headers. Per-IP rate limits. Error shape
-  `{ error: { code, message } }`. Anonymous analytics: event counters only, no
-  IDs.
+- **Security:** CSP and security headers, per-IP rate limits, and one error
+  shape `{ error: { code, message } }`. Analytics are anonymous counters only.
 
-More: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and the decision log
-[docs/DECISIONS.md](docs/DECISIONS.md). Sample API responses are in
+More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), the decision log
+[docs/DECISIONS.md](docs/DECISIONS.md), and real API responses in
 [docs/samples/](docs/samples/).
 
 ```
-app/            pages + API routes (feed, swap, token, wallet, actions, events…)
-components/     swipe deck, buy sheet, token page, wallet UI
-lib/coingecko/  API client, schemas, endpoint registry
-lib/safety/     Safety Score v1 (config + scoring + tests)
-lib/feed/       feed pipeline and caching
-lib/swap/ lib/jupiter/ lib/solana/ lib/blinks/
-e2e/            Playwright tests (fake Wallet Standard wallet, mocked APIs)
+app/              pages + API routes (feed, assets, asset, compare, export.csv,
+                  market/overview, market/heatmap, watchlist, swap, token, wallet, actions)
+components/       swipe deck, buy sheet, analyst (screener, market strip, compare,
+                  heatmap), asset and token pages, wallet UI
+lib/coingecko/    Pro API client, schemas, endpoint registry
+lib/rwa/          RWA universe resolver, feeds, asset detail, market hours
+lib/assets/       normalised AssetRow, screener query, memes → rows
+lib/safety/       Safety Score v1 and Asset Quality Score (config + tests)
+lib/market/       market strip, category heatmap, treemap layout
+lib/compare/ lib/export/ lib/watchlist/ lib/swap/ lib/jupiter/ lib/solana/ lib/blinks/
+e2e/              Playwright tests and fixtures recorded from the live API
+scripts/          live-check.mjs, probe-endpoints.mjs
 ```
 
 ## Data attribution
 
-Market and onchain data: [CoinGecko API](https://www.coingecko.com/en/api).
-Swaps routed by [Jupiter](https://jup.ag).
+Market, onchain and tokenized-asset data:
+[CoinGecko API](https://www.coingecko.com/en/api). Swaps routed by
+[Jupiter](https://jup.ag).

@@ -306,12 +306,15 @@ downgrade.
   - Restricted tokens link to the issuer's official site from CoinGecko's
     coin data (`/coins/{id}` → `links.homepage`), never a guessed URL.
   - Real samples behind the unit tests: `docs/samples/buy_check_samples.json`.
-- **Real $1 buys on mainnet**, made from Phantom through Tailswipe on
-  8 Dec 2026 (paid in SOL, routed by Jupiter Swap V2):
+- **Real buys on mainnet**, made from Phantom through Tailswipe on
+  8 Dec 2026 (routed by Jupiter Swap V2):
   - TSLAx (Tesla xStock), 0.00278992 TSLAx:
     [`59fUz834…dref5p`](https://solscan.io/tx/59fUz834k1pkGS81itXmt1ovuqpj39mDtedvgrgNiFLjr7tr5cyEiVvSbFsWdTEnje3Cw8TRULhdNxWdyWdref5p)
   - SPCX (SpaceX, Backpack Securities), 0.007598 SPCX:
     [`ny7gEjTX…hkEKj`](https://solscan.io/tx/ny7gEjTXDH9czTgykkycmnwWLojgByguPQsrYMzmCUTwjLQxMYvMj3nxQvV7Q2qdhLmsvVW7KLR9EJ3rD3hkEKj)
+  - XAUT0 (Tether Gold, a commodity), $2 → 0.000484 XAUT0, gasless (Jupiter
+    paid the network fee):
+    [`3nRYA1vN…mAHvz`](https://solscan.io/tx/3nRYA1vN7Vgr1EZSbgca7FGqHtMrKiYX6eMjn27xUVeB4eyhVcftrXs7iP2R6JUWVFWbvPD9db74Swbmv2rmAHvz)
 - **Watchlist sync:** the wallet signs a message (Ed25519, no transaction)
   that binds the wallet, a timestamp and a SHA-256 hash of the list. The server
   verifies it with Node's built-in crypto before saving.
@@ -385,7 +388,7 @@ the breakdown on every asset).
 
 | Suite | What it covers |
 |---|---|
-| `pnpm check` | Strict typecheck, lint, 251 unit tests: scores, feeds, ticker rules, RWA buyability (from real simulation samples), screener query, compare maths, CSV, treemap, heatmap recompute, watchlist merge and signature check, market hours |
+| `pnpm check` | Strict typecheck, lint, 252 unit tests: scores, feeds, ticker rules, RWA buyability (from real simulation samples), screener query, compare maths, CSV, treemap, heatmap recompute, watchlist merge and signature check, market hours |
 | `pnpm test:e2e` | 84 Playwright tests at 375px and 1440px. Swipe and buy flow with a fake Wallet Standard wallet; RWA cards and market hours; Analyst flow (Stocks → green only → sort by volume → open detail → chart readout); compare, CSV, heatmap; watchlist; axe accessibility on every main page |
 | `pnpm test:live` | 34 live steps against the real CoinGecko API through the running app: all 6 Swipe feeds, token and asset pages and charts, holders, prices, wallet PnL, search, rates, screener filters and sort, market strip, heatmap, compare and CSV |
 

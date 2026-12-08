@@ -63,7 +63,8 @@ export function toAssetRow(a: UniverseAsset, route: RouteInfo, issuerSiteUrl: st
     symbol: a.symbol,
     imageUrl: a.imageUrl,
     solanaMint: a.solanaMint,
-    decimals: a.decimals ?? null,
+    // CoinGecko sometimes has no decimals (e.g. XAUT0): fall back to the mint's own, from the buy check.
+    decimals: a.decimals ?? route.decimals ?? null,
     priceUsd: displayPrice(a),
     change1hPct: a.market.change1hPct,
     change24hPct: a.market.change24hPct,

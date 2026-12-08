@@ -205,6 +205,8 @@ export interface BuyCheck {
   payWith: ("USDC" | "SOL")[];
   uiMultiplier: number;
   transferFeeBps: number;
+  /** From the mint account itself: the fallback when CoinGecko has no decimals for the token. */
+  decimals: number | null;
 }
 
 /**
@@ -222,6 +224,7 @@ export function decideBuyStatus(input: {
   const base = {
     uiMultiplier: facts?.uiMultiplier ?? 1,
     transferFeeBps: facts?.transferFeeBps ?? 0,
+    decimals: facts?.decimals ?? null,
     marketClosed: false,
     simulated: false,
     raw: null as string | null,

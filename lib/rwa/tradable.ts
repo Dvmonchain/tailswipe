@@ -61,6 +61,8 @@ export interface RouteInfo {
   payWith: ("USDC" | "SOL")[];
   uiMultiplier: number;
   transferFeeBps: number;
+  /** Read from the mint on Solana (null until checked). */
+  decimals: number | null;
 }
 
 export function toRouteInfo(c: BuyCheck): RouteInfo {
@@ -72,6 +74,7 @@ export function toRouteInfo(c: BuyCheck): RouteInfo {
     payWith: c.payWith,
     uiMultiplier: c.uiMultiplier,
     transferFeeBps: c.transferFeeBps,
+    decimals: c.decimals ?? null,
   };
 }
 
@@ -83,6 +86,7 @@ export const PENDING_ROUTE: RouteInfo = {
   payWith: [],
   uiMultiplier: 1,
   transferFeeBps: 0,
+  decimals: null,
 };
 export const NOT_ON_SOLANA: RouteInfo = {
   tradable: false,
@@ -92,6 +96,7 @@ export const NOT_ON_SOLANA: RouteInfo = {
   payWith: [],
   uiMultiplier: 1,
   transferFeeBps: 0,
+  decimals: null,
 };
 
 type Job = { mint: string; priority: number };

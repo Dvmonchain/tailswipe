@@ -1135,3 +1135,8 @@ changes.
   SPCX), paid in SOL. Listed in the README under "How Solana is used". Both
   are stocks; the planned XAUT0 (commodity) buy is optional. The owner chose
   to publish them knowing a signature reveals the paying wallet's address.
+- 8 Dec 2026, later: the owner also bought $2 of XAUT0 (gold) through the
+  tokenized buy sheet (3nRYA1vN…mAHvz, +0.000484 XAUT0, gasless: Jupiter paid
+  the fee). Its success screen had no "You received" line because CoinGecko
+  has no decimals for XAUT0; rows now fall back to the mint's own decimals,
+  read during the buy check.

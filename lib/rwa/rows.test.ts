@@ -3,7 +3,7 @@ import type { UniverseAsset } from "./resolver";
 import { scoreUniverseAsset, toAssetRow } from "./rows";
 import type { RouteInfo } from "./tradable";
 
-const R = { payWith: ["USDC" as const], uiMultiplier: 1, transferFeeBps: 0 };
+const R = { payWith: ["USDC" as const], uiMultiplier: 1, transferFeeBps: 0, decimals: null };
 const POOL: RouteInfo = { ...R, tradable: true, via: "pool", buyStatus: "buyable", buyReason: "ok" };
 const RFQ: RouteInfo = { ...R, tradable: true, via: "rfq", buyStatus: "buyable", buyReason: "ok" };
 const NONE: RouteInfo = { ...R, tradable: false, via: null, buyStatus: "no_liquidity", buyReason: "no_route" };
@@ -118,5 +118,10 @@ describe("RWA rows", () => {
   it("falls back to the all-venue price when there's no Solana price", () => {
     const r = toAssetRow(asset({ sol: null }), PENDING);
     expect(r.priceUsd).toBe(133.3);
+  });
+
+  it("uses the mint's own decimals when CoinGecko has none", () => {
+    expect(toAssetRow(asset({ decimals: null }), { ...POOL, decimals: 6 }).decimals).toBe(6);
+    expect(toAssetRow(asset({ decimals: 8 }), { ...POOL, decimals: 6 }).decimals).toBe(8);
   });
 });

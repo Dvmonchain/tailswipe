@@ -90,7 +90,7 @@ export function DvmAnchor({
   className,
 }: {
   talkKey: number;
-  /** True while his voice is playing: the mouth keeps moving until he stops. */
+  /** True while her voice is playing: the mouth keeps moving until she stops. */
   talking?: boolean;
   className?: string;
 }) {

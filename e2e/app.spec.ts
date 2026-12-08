@@ -68,6 +68,8 @@ test.describe("landing & info pages", () => {
     const segments = page.getByRole("navigation", { name: "Broadcast segments" });
     await segments.getByRole("button", { name: /^Markets: jump to segment 5/ }).click();
     await expect.poll(spoken).toContain("Swipe right. One dollar.");
+    // Only Dvm's own lines are read, never the article text.
+    expect(await spoken()).not.toContain("Every minute Tailswipe");
 
     await page.getByRole("button", { name: /^Sound on.*mute Dvm/ }).click();
     await expect(page.getByRole("button", { name: "Tap to hear Dvm read the broadcast" })).toBeVisible();

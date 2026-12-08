@@ -574,3 +574,25 @@ without Anthropic.
   Microsoft Aria, and others).
 - **No speech support:** if a browser has no speech support, the button is
   hidden and the page reads as before.
+
+## Dvm's voice v2: only her lines, a warm female voice
+
+- **What she reads:** Dvm now reads only her own line in each segment, the
+  quote in her post. The headline and article text stay silent, at the
+  owner's request.
+- **Dvm is a woman.** The voice picker scores every voice the device offers
+  and picks the best English female voice, in this order:
+  - natural (neural) voices, such as Microsoft Ava, Emma or Jenny in Edge or
+    on Windows 11;
+  - Apple "Premium" or "Enhanced" downloads, such as Ava, Zoe or Allison;
+  - Chrome's Google female voices;
+  - the classic built-in voices, such as Samantha or Karen.
+  It never picks a known male voice while a female one exists.
+- **Delivery:** slightly slower (0.94) and slightly higher (1.08), for a warm,
+  confident delivery.
+- **Limit:** browsers can only use voices that are installed on the device. A
+  basic Mac has only the "compact" voices, so it sounds flatter than Edge or a
+  Mac with a Premium voice downloaded.
+- **For the same voice everywhere:** use recorded audio clips for the six
+  lines. Those would need a recording, or audio made with a text-to-speech
+  service by the owner. They were not added.

@@ -130,14 +130,9 @@ const subscribeClock = (cb: () => void) => {
 const clockNow = () =>
   new Date().toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", hour12: false });
 
-/** What Dvm reads out for a segment, tuned so speech engines pronounce it well. */
+/** What Dvm reads out: only her own line (the quote in her post), not the article text. */
 export function spokenScript(seg: Segment) {
-  return `${seg.anchor} ${seg.headline}. ${seg.body}`
-    .replace(/GeckoTerminal/g, "Gecko Terminal")
-    .replace(/CoinGecko/g, "Coin Gecko")
-    .replace(/\$(\d+)K\b/g, "$1 thousand dollars")
-    .replace(/(\d)\+/g, "$1 plus")
-    .replace(/\bSOL\b/g, "sol");
+  return seg.anchor.replace(/CoinGecko/g, "Coin Gecko").replace(/\bSOL\b/g, "sol");
 }
 
 /** "How it works" told as a live news broadcast, driven by scroll. */
@@ -213,7 +208,7 @@ export function Broadcast() {
         </h2>
         <p className="text-muted-foreground mt-3 max-w-2xl">
           Scroll to watch tonight&apos;s six-part special. Our anchor, Dvm the gecko, explains everything in
-          under a minute. {supported && "Tap the sound button on the TV to hear him read it to you."}
+          under a minute. {supported && "Tap the sound button on the TV to hear her."}
         </p>
 
         <div className="mt-8 lg:grid lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-12">

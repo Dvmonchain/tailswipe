@@ -969,3 +969,38 @@ changes.
 - **Deploy:** Vercel Hobby works with Fluid Compute (routes may run up to
   300 s while the tokenized-asset data builds). Upstash Redis is now
   recommended, so that data is built once and shared by every instance.
+
+## Card fit and landing story (8 Dec 2026)
+
+- **Card text overlap fixed.** On short screens, a long 15-second read plus
+  its reason lines ran past the card edge and showed through the card
+  behind (seen on the NVDAX card). Each card now measures the space left in
+  the browser and shows the whole summary plus as many whole reason lines as
+  fit. If even the summary is too tall, it is cut at a whole line (the full
+  text is always in Details). Cards behind the top card fade out at the
+  bottom, so nothing can show through.
+- **Landing page tells the whole product story,** so visitors understand
+  Tailswipe without opening the app:
+  - Hero: memecoins *and* tokenized stocks in the copy, class chips that open
+    the deck on that tab (`/swipe?class=stock`), an "Open Analyst" button,
+    and a live phone card that alternates Safer memecoins with the most
+    liquid tokenized stocks.
+  - Three pillars under the hero (Memecoins, Real-world assets, Analyst),
+    then numbered chapters: 01 Memecoins (the broadcast), 02 Real-world
+    assets, 03 Analyst mode, 04 Under the hood.
+  - Chapter 02 is all live data: tokenized-stock and total tokenized market
+    cap, Solana tokens tracked, what $1 buys, the top three of each class,
+    every Tesla token on Solana ranked by Quality Score, the score's six
+    weights, live US market hours, and the eligibility note.
+  - Chapter 03 shows a live, shrunk-down Analyst screen (market strip, green
+    stocks by volume, tokenized category heatmap, 7-day compare) plus the six
+    Analyst features.
+  - Chapter 04 lists every CoinGecko endpoint the app calls, read from the
+    same registry that drives "Show the API", so the page can't drift from
+    the code.
+  - Nothing on the landing page is hard-coded: every figure comes from the
+    app's own API routes, and so from the CoinGecko Pro API.
+- **`/swipe?class=`** is read on the server (inside the part that already
+  streams), so the deck opens on the right tab with no flash.
+- README: the hard-red rule now says "no pool and no Jupiter route", which is
+  what the code does.

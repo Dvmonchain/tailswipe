@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
  * used for price changes everywhere in the app. Every cell also prints its signed % so colour is
  * never the only cue.
  */
-const FILL: Record<number, string> = {
+export const FILL: Record<number, string> = {
   [-3]: "color-mix(in oklch, var(--color-danger) 92%, transparent)",
   [-2]: "color-mix(in oklch, var(--color-danger) 58%, #2a2a2e)",
   [-1]: "color-mix(in oklch, var(--color-danger) 30%, #2a2a2e)",

@@ -203,6 +203,14 @@ export function Broadcast() {
         aria-labelledby="how-it-works-title"
         className="mx-auto w-full max-w-6xl scroll-mt-4 px-5 py-14 outline-none"
       >
+        <p className="text-honey mb-3 flex items-center gap-2 text-xs font-bold tracking-[0.18em] uppercase">
+          <span className="bg-honey size-2 rounded-full" aria-hidden />
+          <span className="text-muted-foreground font-mono tracking-normal">Chapter 01</span>
+          <span aria-hidden className="text-muted-foreground/60">
+            ·
+          </span>
+          Memecoins
+        </p>
         <p className="bg-danger/15 text-danger ring-danger/30 mb-2 inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-black tracking-widest uppercase ring-1">
           <span className="bg-danger size-1.5 animate-pulse rounded-full" aria-hidden /> On air
         </p>

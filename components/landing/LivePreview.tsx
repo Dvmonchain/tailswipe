@@ -8,7 +8,10 @@ import { CardSkeleton } from "@/components/swipe/CardSkeleton";
 import { fetchJson } from "@/lib/client/api";
 import type { FeedResponse } from "@/lib/feed/types";
 
-/** Non-interactive live card on the landing page, cycling through Safer picks. */
+/**
+ * Non-interactive live card on the landing page: Safer memecoin picks and the most liquid
+ * tokenized stocks, taking turns, so the hero shows both halves of the app.
+ */
 export function LivePreview() {
   const reduced = useReducedMotion() ?? false;
   const { data, isError } = useQuery({
@@ -16,7 +19,15 @@ export function LivePreview() {
     queryFn: () => fetchJson<FeedResponse>("/api/feed?mode=safer"),
     staleTime: 60_000,
   });
-  const cards = data?.cards.slice(0, 6) ?? [];
+  const stocks = useQuery({
+    queryKey: ["feed-preview", "stock"],
+    queryFn: () => fetchJson<FeedResponse>("/api/feed?assetClass=stock&mode=liquid"),
+    staleTime: 60_000,
+    refetchInterval: (q) => (q.state.data?.loading ? 5_000 : false),
+  });
+  const memes = data?.cards.slice(0, 4) ?? [];
+  const rwa = stocks.data?.cards.slice(0, 4) ?? [];
+  const cards = memes.flatMap((c, k) => (rwa[k] ? [c, rwa[k]] : [c]));
   const [i, setI] = useState(0);
 
   useEffect(() => {

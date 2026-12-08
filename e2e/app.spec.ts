@@ -28,6 +28,31 @@ test.describe("landing & info pages", () => {
     await expectAccessible(page);
   });
 
+  test("landing tells the stocks and Analyst story with live data", async ({ page }) => {
+    await mockApi(page);
+    await page.goto("/");
+    // Real-world assets chapter: live class tiles and the "one stock, many tokens" ranking.
+    await page.getByRole("navigation").getByRole("link", { name: "Stocks & RWAs" }).first().click();
+    await expect(page.getByRole("heading", { name: /Wall Street is on Solana now/ })).toBeInViewport();
+    await expect(page.getByRole("list", { name: "Asset classes" }).locator(":scope > li")).toHaveCount(4);
+    await expect(page.getByRole("list", { name: "Tesla tokens on Solana by Quality Score" }).getByRole("link").first()).toBeVisible();
+    // Analyst chapter: a live mini screener.
+    const analyst = page.locator("#analyst");
+    await analyst.scrollIntoViewIfNeeded();
+    await expect(analyst.getByRole("heading", { name: /Swipe on your phone/ })).toBeVisible();
+    await expect(analyst.getByRole("table").getByRole("row").nth(1)).toBeVisible();
+    await expect(analyst.getByRole("link", { name: "Open Analyst mode" })).toHaveAttribute("href", "/analyst");
+    // Under the hood: every CoinGecko endpoint is listed.
+    await expect(page.getByRole("heading", { name: /Every number is live/ })).toBeAttached();
+    await expectAccessible(page);
+  });
+
+  test("landing class chips deep-link into the swipe deck", async ({ page }) => {
+    await mockApi(page);
+    await page.goto("/swipe?class=stock");
+    await expect(page.getByRole("tab", { name: "Top movers" })).toBeVisible();
+  });
+
   test("landing broadcast explains how it works and follows the scroll", async ({ page }) => {
     await mockApi(page);
     await page.goto("/");

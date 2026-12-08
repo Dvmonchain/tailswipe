@@ -51,9 +51,16 @@ function isTypingTarget(t: EventTarget | null) {
   return t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
 }
 
-export function SwipeScreen({ initialFeed = null }: { initialFeed?: FeedResponse | null }) {
-  const [assetTab, setAssetTab] = useState<AssetTab>("all");
-  const [mode, setMode] = useState<FeedMode>("trending");
+export function SwipeScreen({
+  initialFeed = null,
+  initialTab = "all",
+}: {
+  initialFeed?: FeedResponse | null;
+  /** From /swipe?class=stock (the landing page links straight to a tab). */
+  initialTab?: AssetTab;
+}) {
+  const [assetTab, setAssetTab] = useState<AssetTab>(initialTab);
+  const [mode, setMode] = useState<FeedMode>(() => modesFor(initialTab)[0]);
   const [paused, setPaused] = useState(false);
   const { showRisky } = useSettings();
   const modes = modesFor(assetTab);

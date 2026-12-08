@@ -322,8 +322,10 @@ the breakdown on every asset).
 - "Market average" is CoinGecko's average across tokenized versions of the
   asset. The app never calls it "the underlying price".
 - Unknown factors share their weight out among the known ones.
-- **Hard red:** no Solana liquidity, tracking off by more than 5%, or an
-  unknown issuer.
+- **Hard red:** no Solana liquidity at all (no pool *and* no Jupiter route),
+  tracking off by more than 5%, or an unknown issuer. A token with no pool
+  but a working Jupiter route (often an issuer's RFQ market maker) is not
+  hard red: its liquidity counts as unknown.
 - Mint and freeze authority are shown as information only. They're normal for
   regulated tokenized stocks.
 

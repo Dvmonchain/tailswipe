@@ -1,11 +1,11 @@
-# Dvm voice script
+# Talia voice script
 
-Six short lines that Dvm reads aloud in the "How it works" broadcast on the
+Six short lines that Talia reads aloud in the "How it works" broadcast on the
 home page. Record each line as its own audio file.
 
 ## Voice direction
 
-Dvm is a female evening-news anchor: warm, polished, confident and a little
+Talia is a female evening-news anchor: warm, polished, confident and a little
 playful. Think of a prime-time TV presenter who makes the audience smile, not
 a robot reading text.
 
@@ -19,12 +19,12 @@ a robot reading text.
 
 | File | Segment | Line |
 | --- | --- | --- |
-| `dvm-1.m4a` | Breaking | Good evening, swipers! Fresh pools just dropped. Let's see what's hot. |
-| `dvm-2.m4a` | Safety desk | Our safety desk checks six things before you can even blink. I blinked. They were done. |
-| `dvm-3.m4a` | Red flag alert | Honeypot? Freeze authority? Red card. Hidden. You'll never even see it. |
-| `dvm-4.m4a` | Field report | Too busy for charts? I'll give you fifteen seconds. Tops. Starting... now. |
-| `dvm-5.m4a` | Markets | Like what you see? Swipe right. One dollar. Your wallet, your call. |
-| `dvm-6.m4a` | Going viral | And that's the news! Swipe up, tap Share, and your friends get a Blink link to buy with their own wallet. Good night! |
+| `talia-1.m4a` | Breaking | Good evening, swipers! Fresh pools just dropped. Let's see what's hot. |
+| `talia-2.m4a` | Safety desk | Our safety desk checks six things before you can even blink. I blinked. They were done. |
+| `talia-3.m4a` | Red flag alert | Honeypot? Freeze authority? Red card. Hidden. You'll never even see it. |
+| `talia-4.m4a` | Field report | Too busy for charts? I'll give you fifteen seconds. Tops. Starting... now. |
+| `talia-5.m4a` | Markets | Like what you see? Swipe right. One dollar. Your wallet, your call. |
+| `talia-6.m4a` | Going viral | And that's the news! Swipe up, tap Share, and your friends get a Blink link to buy with their own wallet. Good night! |
 
 ## File format
 

@@ -12,7 +12,7 @@ import {
 import { ArrowRight, BadgeCheck, Check, ShieldAlert, TriangleAlert, Volume2, VolumeX } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { DvmAnchor, DvmAvatar } from "@/components/landing/Dvm";
+import { TaliaAnchor, TaliaAvatar } from "@/components/landing/Talia";
 import { useAnchorVoice } from "@/lib/client/useAnchorVoice";
 import { SAFETY_CONFIG } from "@/lib/safety/config";
 import { FACTOR_COPY, FLAGS } from "@/lib/safety/copy";
@@ -130,10 +130,10 @@ const subscribeClock = (cb: () => void) => {
 const clockNow = () =>
   new Date().toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", hour12: false });
 
-/** Recorded studio clips of Dvm's six lines (public/voice/dvm-1.m4a … dvm-6.m4a), if added. */
-const clipFor = (i: number) => `/voice/dvm-${i + 1}.m4a`;
+/** Recorded studio clips of Talia's six lines (public/voice/talia-1.m4a … talia-6.m4a), if added. */
+const clipFor = (i: number) => `/voice/talia-${i + 1}.m4a`;
 
-/** What Dvm reads out: only her own line (the quote in her post), not the article text. */
+/** What Talia reads out: only her own line (the quote in her post), not the article text. */
 export function spokenScript(seg: Segment) {
   return seg.anchor.replace(/CoinGecko/g, "Coin Gecko").replace(/\bSOL\b/g, "sol");
 }
@@ -145,7 +145,7 @@ export function Broadcast() {
   const sectionRef = useRef<HTMLElement>(null);
   const seg = SEGMENTS[active]!;
 
-  // Dvm reads each segment aloud once the visitor turns sound on (browsers need that tap).
+  // Talia reads each segment aloud once the visitor turns sound on (browsers need that tap).
   const { supported, on, setOn, speaking, say, stop } = useAnchorVoice({ probe: clipFor(0) });
   const soundOn = useRef(false);
   const [inView, setInView] = useState(false);
@@ -210,14 +210,14 @@ export function Broadcast() {
           How it works, <span className="ts-honey-text">live from the newsroom.</span>
         </h2>
         <p className="text-muted-foreground mt-3 max-w-2xl">
-          Scroll to watch tonight&apos;s six-part special. Our anchor, Dvm the gecko, explains everything in
+          Scroll to watch tonight&apos;s six-part special. Our anchor, Talia the gecko, explains everything in
           under a minute. {supported && "Tap the sound button on the TV to hear her."}
         </p>
 
         <div className="mt-8 lg:grid lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-12">
           {/* The TV: pinned while the story scrolls */}
           <div className="bg-background sticky top-0 z-20 -mx-5 px-5 pt-2 pb-3 backdrop-blur-md lg:top-20 lg:mx-0 lg:self-start lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
-            <div className="relative">
+            <div className="relative flex flex-col sm:block">
               <Tv seg={seg} active={active} talking={speaking} />
               {supported && (
                 <button
@@ -225,7 +225,9 @@ export function Broadcast() {
                   onClick={toggleSound}
                   aria-pressed={on}
                   className={cn(
-                    "absolute top-2 left-1/2 z-40 flex -translate-x-1/2 items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-black tracking-wide whitespace-nowrap shadow-lg transition sm:top-2.5 sm:text-xs",
+                    // Phones: its own row above the TV (no room in the top bar). Wider: on the TV.
+                    "flex items-center gap-1.5 self-center rounded-full px-3 py-1.5 text-xs font-black tracking-wide whitespace-nowrap shadow-lg transition max-sm:order-first max-sm:mb-3 max-sm:px-4 max-sm:py-2 max-sm:text-sm",
+                    "sm:absolute sm:top-2.5 sm:left-1/2 sm:z-40 sm:-translate-x-1/2",
                     "focus-visible:ring-ring focus-visible:ring-offset-background outline-none focus-visible:ring-2 focus-visible:ring-offset-2",
                     on
                       ? "ring-honey/60 bg-black/75 text-white ring-1 backdrop-blur hover:bg-black/90"
@@ -236,7 +238,7 @@ export function Broadcast() {
                     <>
                       <Volume2 className="text-honey size-4" aria-hidden />
                       <span>
-                        Sound on<span className="sr-only">: tap to mute Dvm</span>
+                        Sound on<span className="sr-only">: tap to mute Talia</span>
                       </span>
                       <span className="flex h-3 items-end gap-[2px]" aria-hidden>
                         {[0, 1, 2, 3].map((k) => (
@@ -255,7 +257,7 @@ export function Broadcast() {
                         <VolumeX className="relative size-4" />
                       </span>
                       <span>
-                        Tap to hear Dvm<span className="sr-only"> read the broadcast</span>
+                        Tap to hear Talia<span className="sr-only"> read the broadcast</span>
                       </span>
                     </>
                   )}
@@ -291,10 +293,10 @@ export function Broadcast() {
                 <p className="text-muted-foreground mt-3 text-[17px] leading-relaxed text-pretty">{s.body}</p>
                 {/* The anchor's line, posted like a social update */}
                 <div className="border-honey/60 mt-4 flex gap-3 rounded-2xl border-l-2 bg-white/[0.025] py-2.5 pr-3 pl-3">
-                  <DvmAvatar className="ring-honey/40 size-10 shrink-0 ring-2" />
+                  <TaliaAvatar className="ring-honey/40 size-10 shrink-0 ring-2" />
                   <div className="min-w-0">
                     <p className="flex flex-wrap items-center gap-x-1.5 text-sm leading-tight">
-                      <span className="text-foreground font-bold">Dvm</span>
+                      <span className="text-foreground font-bold">Talia</span>
                       <BadgeCheck className="fill-honey text-background size-4" aria-hidden />
                       <span className="text-muted-foreground">TSN anchor</span>
                     </p>
@@ -385,7 +387,7 @@ function Tv({ seg, active, talking }: { seg: Segment; active: number; talking: b
             {seg.anchor}
           </m.p>
         </AnimatePresence>
-        <DvmAnchor
+        <TaliaAnchor
           talkKey={active}
           talking={talking}
           className="ts-float w-14 shrink-0 drop-shadow-[0_6px_16px_rgba(0,0,0,0.6)] sm:w-20"

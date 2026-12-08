@@ -2,7 +2,7 @@ import { useId } from "react";
 import { cn } from "@/lib/utils";
 
 /*
- * Dvm, Tailswipe's news anchor: an original cartoon gecko (wide head, big
+ * Talia, Tailswipe's news anchor: an original cartoon gecko (wide head, big
  * golden slit-pupil eyes with long lashes, gold hoop earrings, sticky toe
  * pads, curly striped tail) in a navy blazer with a honey tie, holding a TSN mic. Drawn in code; not based on
  * any existing mascot or logo.
@@ -130,7 +130,7 @@ function Head({ id, talkKey, talking = false }: { id: string; talkKey?: number; 
 }
 
 /** The anchor at the desk: half-body, blazer, tie, TSN mic, curly tail. */
-export function DvmAnchor({
+export function TaliaAnchor({
   talkKey,
   talking = false,
   className,
@@ -147,7 +147,7 @@ export function DvmAnchor({
       viewBox="0 0 100 104"
       className={cn("overflow-visible", className)}
       role="img"
-      aria-label="Dvm the gecko, TSN anchor"
+      aria-label="Talia the gecko, TSN anchor"
     >
       <Defs id={id} />
       {/* curly striped tail, peeking out behind */}
@@ -225,8 +225,8 @@ export function DvmAnchor({
   );
 }
 
-/** Round profile picture, like an X avatar: Dvm's head and collar on honey. */
-export function DvmAvatar({ className }: { className?: string }) {
+/** Round profile picture, like an X avatar: Talia's head and collar on honey. */
+export function TaliaAvatar({ className }: { className?: string }) {
   const id = useId().replace(/:/g, "");
   return (
     <svg viewBox="0 0 100 100" className={cn("rounded-full", className)} aria-hidden>

@@ -3,13 +3,13 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 /*
- * Dvm's voice: the browser's own text-to-speech (Web Speech API). Free, no keys, nothing sent
+ * Talia's voice: the browser's own text-to-speech (Web Speech API). Free, no keys, nothing sent
  * to our server. Browsers only allow speech after the visitor has tapped something, so sound
  * starts from a button and then follows the broadcast as they scroll.
  */
 
 /*
- * Dvm is a woman with a warm, charming voice. Browsers only offer the voices installed on the
+ * Talia is a woman with a warm, charming voice. Browsers only offer the voices installed on the
  * device, so we score them: natural/neural female voices first (Edge, newer Windows, Apple
  * "Premium"/"Enhanced" downloads), then Chrome's Google female voice, then the classic
  * built-in female voices. Known male voices are never picked while a female one exists.
@@ -87,7 +87,7 @@ const noop = () => () => {};
 const isSupported = () => "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
 
 /**
- * Dvm's voice. If recorded clips exist (`probe` is one of them, checked once), she plays those:
+ * Talia's voice. If recorded clips exist (`probe` is one of them, checked once), she plays those:
  * the same studio voice on every device. Otherwise the browser's own speech is the backup.
  */
 export function useAnchorVoice({ probe }: { probe?: string } = {}) {

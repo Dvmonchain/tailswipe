@@ -645,3 +645,18 @@ without Anthropic.
   stay covered.
 - **To change the voice:** rerun the script with another Kokoro voice, for
   example `af_bella` or `bf_emma` (British).
+
+## Anchor renamed to Talia
+
+- **The rename:** at the owner's request, the anchor is now **Talia**, a
+  clearly feminine name, instead of Dvm.
+  - Components: `Talia.tsx`, `TaliaAnchor` and `TaliaAvatar`.
+  - Clips: `public/voice/talia-1.m4a` … `talia-6.m4a`.
+  - Files: `scripts/make-talia-voice.py` and `docs/voice/TALIA_SCRIPT.md`.
+  - The text on the page and in the tests.
+  - Older entries in this log still say Dvm because they describe the past.
+- **The voice:** the clips (Kokoro `af_heart`, which the owner loves) were
+  kept as they are; her lines never say her name.
+- **Layout fix:** "Tap to hear Talia" is longer, and on 360 px phones it
+  covered the LIVE label and the Shield box. On phones the button now has its
+  own row above the TV; from 640 px up it stays on the TV.

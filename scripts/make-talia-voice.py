@@ -1,7 +1,7 @@
-"""Generate Dvm's six broadcast lines with Kokoro (open-source TTS, Apache-2.0).
+"""Generate Talia's six broadcast lines with Kokoro (open-source TTS, Apache-2.0).
 
-Usage: <python with kokoro-onnx + soundfile> scripts/make-dvm-voice.py <model-dir> [voice]
-Writes public/voice/dvm-1.m4a … dvm-6.m4a (AAC via macOS afconvert).
+Usage: <python with kokoro-onnx + soundfile> scripts/make-talia-voice.py <model-dir> [voice]
+Writes public/voice/talia-1.m4a … talia-6.m4a (AAC via macOS afconvert).
 """
 
 import pathlib
@@ -31,9 +31,9 @@ kokoro = Kokoro(str(model_dir / "kokoro-v1.0.onnx"), str(model_dir / "voices-v1.
 with tempfile.TemporaryDirectory() as tmp:
     for i, line in enumerate(LINES, 1):
         samples, rate = kokoro.create(line, voice=voice, speed=0.96, lang="en-us")
-        wav = pathlib.Path(tmp) / f"dvm-{i}.wav"
+        wav = pathlib.Path(tmp) / f"talia-{i}.wav"
         sf.write(wav, samples, rate, subtype="PCM_16")
-        out = out_dir / f"dvm-{i}.m4a"
+        out = out_dir / f"talia-{i}.m4a"
         subprocess.run(
             ["afconvert", "-f", "m4af", "-d", "aac", "-b", "64000", str(wav), str(out)],
             check=True,

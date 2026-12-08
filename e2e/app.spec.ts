@@ -26,7 +26,7 @@ test.describe("landing & info pages", () => {
     await expect(page.getByRole("heading", { name: "Swipe right to snipe $1" })).toBeInViewport();
   });
 
-  test("Dvm plays her recorded clips when they exist", async ({ page }) => {
+  test("Talia plays her recorded clips when they exist", async ({ page }) => {
     await page.addInitScript(() => {
       const played: string[] = [];
       (window as unknown as { __played: string[] }).__played = played;
@@ -37,22 +37,22 @@ test.describe("landing & info pages", () => {
       };
       HTMLMediaElement.prototype.pause = function () {};
     });
-    await page.route("**/voice/dvm-*.m4a", (route) =>
+    await page.route("**/voice/talia-*.m4a", (route) =>
       route.fulfill({ status: 200, contentType: "audio/mp4", body: "" }),
     );
     await mockApi(page);
     await page.goto("/");
-    await page.getByRole("button", { name: "Tap to hear Dvm read the broadcast" }).click();
+    await page.getByRole("button", { name: "Tap to hear Talia read the broadcast" }).click();
     const played = () => page.evaluate(() => (window as unknown as { __played: string[] }).__played);
-    await expect.poll(played).toContain("/voice/dvm-1.m4a");
+    await expect.poll(played).toContain("/voice/talia-1.m4a");
     const segments = page.getByRole("navigation", { name: "Broadcast segments" });
     await segments.getByRole("button", { name: /^Markets: jump to segment 5/ }).click();
-    await expect.poll(played).toContain("/voice/dvm-5.m4a");
+    await expect.poll(played).toContain("/voice/talia-5.m4a");
   });
 
-  test("Dvm reads the broadcast aloud after one tap, following the scroll", async ({ page }) => {
+  test("Talia reads the broadcast aloud after one tap, following the scroll", async ({ page }) => {
     // Without recorded clips, the browser's own speech is the backup.
-    await page.route("**/voice/dvm-*.m4a", (route) => route.fulfill({ status: 404, body: "" }));
+    await page.route("**/voice/talia-*.m4a", (route) => route.fulfill({ status: 404, body: "" }));
     // A stand-in speech engine that records what would be said.
     await page.addInitScript(() => {
       const spoken: string[] = [];
@@ -86,19 +86,19 @@ test.describe("landing & info pages", () => {
     });
     await mockApi(page);
     await page.goto("/");
-    await page.getByRole("button", { name: "Tap to hear Dvm read the broadcast" }).click();
+    await page.getByRole("button", { name: "Tap to hear Talia read the broadcast" }).click();
     const spoken = () => page.evaluate(() => (window as unknown as { __spoken: string[] }).__spoken.join(" "));
     await expect.poll(spoken).toContain("Good evening, swipers!");
-    await expect(page.getByRole("button", { name: /^Sound on.*mute Dvm/ })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("button", { name: /^Sound on.*mute Talia/ })).toHaveAttribute("aria-pressed", "true");
 
     const segments = page.getByRole("navigation", { name: "Broadcast segments" });
     await segments.getByRole("button", { name: /^Markets: jump to segment 5/ }).click();
     await expect.poll(spoken).toContain("Swipe right. One dollar.");
-    // Only Dvm's own lines are read, never the article text.
+    // Only Talia's own lines are read, never the article text.
     expect(await spoken()).not.toContain("Every minute Tailswipe");
 
-    await page.getByRole("button", { name: /^Sound on.*mute Dvm/ }).click();
-    await expect(page.getByRole("button", { name: "Tap to hear Dvm read the broadcast" })).toBeVisible();
+    await page.getByRole("button", { name: /^Sound on.*mute Talia/ }).click();
+    await expect(page.getByRole("button", { name: "Tap to hear Talia read the broadcast" })).toBeVisible();
   });
 
   test("landing nav scrolls to How it works and the Watchlist explainer, every time", async ({ page }) => {

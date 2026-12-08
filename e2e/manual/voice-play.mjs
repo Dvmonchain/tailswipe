@@ -5,7 +5,7 @@ for (const [name, launch] of [["chrome", () => chromium.launch({ channel: "chrom
   const p = await b.newPage();
   await p.goto("http://localhost:3100/", { waitUntil: "networkidle" });
   const state = await p.evaluate(async () => {
-    const a = new Audio("/voice/dvm-1.m4a");
+    const a = new Audio("/voice/talia-1.m4a");
     a.muted = true;
     await a.play();
     await new Promise((r) => setTimeout(r, 1200));

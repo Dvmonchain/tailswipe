@@ -1,13 +1,13 @@
 import "server-only";
 import { z } from "zod";
-import { cgGet, hasPaidPlan } from "@/lib/coingecko/client";
+import { cgGet } from "@/lib/coingecko/client";
 import { ENDPOINTS } from "@/lib/coingecko/registry";
 import { readUniverse } from "@/lib/rwa/resolver";
 
 /**
  * Analyst market strip. All numbers from CoinGecko:
- * - /global: total crypto market cap, 24h change, 24h volume, fear & greed (latest). Demo + Pro.
- * - /global/decentralized_finance_defi: DeFi market cap. Demo + Pro.
+ * - /global: total crypto market cap, 24h change, 24h volume, fear & greed (latest).
+ * - /global/decentralized_finance_defi: DeFi market cap.
  * - /global/market_cap_chart (7 days): market-cap trend line. Pro only.
  * - Tokenized stocks / all RWAs: sums of CoinGecko's /rwas/markets figures from the cached universe
  *   (no extra call).
@@ -46,9 +46,8 @@ export interface MarketOverview {
   defiMarketCapUsd: number | null;
   defiDominancePct: number | null;
   fearGreed: { value: number; label: string } | null;
-  /** 7-day total market cap, thinned (Pro only; null on Demo). */
+  /** 7-day total market cap, thinned; null if the call failed. */
   marketCapTrend: number[] | null;
-  marketCapTrendPlanRequired: boolean;
   tokenizedStocks: { marketCapUsd: number; volume24hUsd: number; assets: number } | null;
   tokenizedAll: { marketCapUsd: number; volume24hUsd: number; assets: number } | null;
   generatedAt: string;
@@ -95,15 +94,10 @@ export function sumTokenized(
 }
 
 export async function getMarketOverview(): Promise<MarketOverview> {
-  const paid = hasPaidPlan();
   const [g, d, chart, u] = await Promise.all([
     cgGet("/global", GlobalSchema, ENDPOINTS.global.ttlSeconds).catch(() => null),
     cgGet("/global/decentralized_finance_defi", DefiSchema, ENDPOINTS.global_defi.ttlSeconds).catch(() => null),
-    paid
-      ? cgGet("/global/market_cap_chart?days=7", McapChartSchema, ENDPOINTS.global_market_cap_chart.ttlSeconds, {
-          paid: true,
-        }).catch(() => null)
-      : Promise.resolve(null),
+    cgGet("/global/market_cap_chart?days=7", McapChartSchema, ENDPOINTS.global_market_cap_chart.ttlSeconds).catch(() => null),
     readUniverse(),
   ]);
 
@@ -121,7 +115,6 @@ export async function getMarketOverview(): Promise<MarketOverview> {
     defiDominancePct: toNum(d?.data.defi_dominance),
     fearGreed: fgValue === null ? null : { value: fgValue, label: fearGreedLabel(fgValue, fg?.sentiment) },
     marketCapTrend: series ? series.filter((_, i) => i % step === 0 || i === series.length - 1) : null,
-    marketCapTrendPlanRequired: !paid,
     tokenizedStocks: u ? sumTokenized(u.assets, "stock") : null,
     tokenizedAll: u ? sumTokenized(u.assets) : null,
     generatedAt: new Date().toISOString(),

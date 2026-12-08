@@ -95,6 +95,4 @@ export interface FeedResponse {
   generatedAt: string;
   /** RWA feeds: the tokenized-asset list is still being built on the server. */
   loading?: boolean;
-  /** This mode needs a paid CoinGecko plan (the server runs on Demo). */
-  planRequired?: boolean;
 }

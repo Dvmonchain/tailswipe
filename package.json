@@ -13,7 +13,8 @@
     "test:e2e": "playwright test",
     "format": "prettier --write .",
     "probe": "node --env-file=.env.local scripts/probe-endpoints.mjs",
-    "check": "pnpm typecheck && pnpm lint && pnpm test"
+    "check": "pnpm typecheck && pnpm lint && pnpm test",
+    "test:live": "node scripts/live-check.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",

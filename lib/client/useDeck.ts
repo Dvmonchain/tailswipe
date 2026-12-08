@@ -73,7 +73,6 @@ export function useDeck(
   const incoming = useMemo(() => query.data?.pages.flatMap((p) => p.cards) ?? [], [query.data]);
   const hiddenRisky = query.data?.pages.reduce((a, p) => a + p.hiddenRisky, 0) ?? 0;
   const serverLoading = query.data?.pages[0]?.loading === true;
-  const planRequired = query.data?.pages[0]?.planRequired === true;
 
   // Merge new data into the stable queue whenever the feed changes.
   useEffect(() => {
@@ -129,7 +128,6 @@ export function useDeck(
     /** Tokenized assets are still loading on the server ("Loading tokenized stocks…"). */
     serverLoading,
     /** This feed needs a paid CoinGecko plan. */
-    planRequired,
     act,
     resetSeen,
   };

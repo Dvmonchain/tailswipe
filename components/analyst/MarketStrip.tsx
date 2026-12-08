@@ -172,14 +172,7 @@ export function MarketStrip() {
           </Tile>
         </dl>
       )}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <ApiTag section="analyst.market" />
-        {d?.marketCapTrendPlanRequired && (
-          <span className="text-muted-foreground text-[11px]">
-            Market-cap trend line: available with CoinGecko Pro/Analyst plan
-          </span>
-        )}
-      </div>
+      <ApiTag section="analyst.market" />
     </section>
   );
 }

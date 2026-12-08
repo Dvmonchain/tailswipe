@@ -1,7 +1,5 @@
 import "server-only";
-import { z } from "zod";
-import { cgGet, hasPaidPlan } from "./client";
-import { filterPools, FRESH_RULES, SAFER_RULES } from "./poolRules";
+import { cgGet } from "./client";
 import { ENDPOINTS } from "./registry";
 import {
   ExchangeRatesSchema,
@@ -37,14 +35,6 @@ export function getNewPools(page = 1) {
  * trading. Raw /new_pools is minutes-old and nearly always red (see DECISIONS D13).
  */
 export function getFreshPools(page = 1) {
-  // Demo plan: the megafilter is paid, so filter 24h trending pools to the same rules.
-  if (!hasPaidPlan()) {
-    return cgGet(
-      `${NET}/trending_pools?${INCLUDE}&duration=24h&page=${page}`,
-      PoolListSchema,
-      ENDPOINTS.trending_pools.ttlSeconds,
-    ).then((l) => filterPools(l, FRESH_RULES));
-  }
   const q = new URLSearchParams({
     networks: "solana",
     include: "base_token,quote_token,dex",
@@ -56,22 +46,11 @@ export function getFreshPools(page = 1) {
     tx_count_duration: "24h",
     page: String(page),
   });
-  return cgGet(`/onchain/pools/megafilter?${q}`, PoolListSchema, ENDPOINTS.megafilter.ttlSeconds, {
-    paid: true,
-  });
+  return cgGet(`/onchain/pools/megafilter?${q}`, PoolListSchema, ENDPOINTS.megafilter.ttlSeconds);
 }
 
 /** "Safer picks": decent liquidity, volume and age, GT score ≥ 75 (see DECISIONS D7). */
 export function getSaferPools(page = 1) {
-  // Demo plan: Solana's top pools by 24h volume, filtered to the same thresholds (GT score is
-  // checked per token afterwards by the Safety Score).
-  if (!hasPaidPlan()) {
-    return cgGet(
-      `${NET}/pools?${INCLUDE}&sort=h24_volume_usd_desc&page=${page}`,
-      PoolListSchema,
-      ENDPOINTS.top_pools.ttlSeconds,
-    ).then((l) => filterPools(l, SAFER_RULES));
-  }
   const q = new URLSearchParams({
     networks: "solana",
     include: "base_token,quote_token,dex",
@@ -82,22 +61,7 @@ export function getSaferPools(page = 1) {
     checks: "good_gt_score",
     page: String(page),
   });
-  return cgGet(`/onchain/pools/megafilter?${q}`, PoolListSchema, ENDPOINTS.megafilter.ttlSeconds, {
-    paid: true,
-  });
-}
-
-const OnchainSimplePriceSchema = z.object({
-  data: z.object({ attributes: z.object({ token_prices: z.record(z.string(), z.string().nullable()) }) }),
-});
-
-/** Prices for up to 30 Solana mints (works on Demo; used where tokens/multi is paid-only). */
-export function getOnchainSimplePrices(mints: string[]) {
-  return cgGet(
-    `/onchain/simple/networks/solana/token_price/${mints.map(enc).join(",")}`,
-    OnchainSimplePriceSchema,
-    ENDPOINTS.onchain_simple_price.ttlSeconds,
-  );
+  return cgGet(`/onchain/pools/megafilter?${q}`, PoolListSchema, ENDPOINTS.megafilter.ttlSeconds);
 }
 
 /** Free-text pool search on Solana (name, symbol or address). Sample: docs/samples/search_pools.json */
@@ -118,9 +82,7 @@ export function getTokenInfo(mint: string) {
 /** Up to 30 mints per call (CoinGecko limit for network multi). */
 export function getTokensMulti(mints: string[]) {
   const list = [...new Set(mints)].slice(0, 30).map(enc).join(",");
-  return cgGet(`${NET}/tokens/multi/${list}`, TokensMultiSchema, ENDPOINTS.tokens_multi.ttlSeconds, {
-    paid: true,
-  });
+  return cgGet(`${NET}/tokens/multi/${list}`, TokensMultiSchema, ENDPOINTS.tokens_multi.ttlSeconds);
 }
 
 export function getPool(pool: string) {
@@ -141,7 +103,6 @@ export function getTopHolders(mint: string, count = 20) {
     `${NET}/tokens/${enc(mint)}/top_holders?holders=${count}`,
     TopHoldersSchema,
     ENDPOINTS.top_holders.ttlSeconds,
-    { paid: true },
   );
 }
 
@@ -150,7 +111,6 @@ export function getWalletPnl(address: string) {
     `/onchain/wallets/${enc(address)}/pnl?networks=solana&per_page=100`,
     WalletPnlSchema,
     ENDPOINTS.wallet_pnl.ttlSeconds,
-    { paid: true },
   );
 }
 

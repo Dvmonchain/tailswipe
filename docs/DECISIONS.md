@@ -887,3 +887,34 @@ changes.
     and an accessibility pass.
 - **Results:** 204 unit tests and 55 end-to-end tests pass (3 skipped by
   design).
+
+## Pro API only, tested live (8 Dec 2026)
+
+- **What changed:** the hackathon requires a fully working app on the
+  CoinGecko API, so Tailswipe now runs only on the **Pro API**, with no Demo
+  mode. This replaces the Demo decisions in E1 and E3 above.
+  - Removed: the `COINGECKO_API_PLAN` switch; the Demo base URL; the local
+    pool-rule fallbacks for Fresh and Safer; the free price endpoint in
+    `/api/prices`; and every "Available with CoinGecko Pro/Analyst plan"
+    placeholder (market trend line, chart average line, venues, Newest RWA
+    feed).
+  - Fresh and Safer always use the pools megafilter. Live prices always use
+    tokens/multi. The market strip always shows the 7-day trend line. The
+    asset chart always shows the market average when CoinGecko has it.
+- **A refused key fails loudly.** A 401/403 from CoinGecko is logged
+  server-side (status and CoinGecko's message, never the key) and shown as
+  "the server's CoinGecko key was refused", never as a silent downgrade.
+- **Live check (`pnpm test:live`):** a script that drives the running app
+  against the real API, with no mocks. It covers:
+  - Swipe: the 3 meme feeds and the 3 RWA feeds.
+  - Meme tokens: detail page, 4 chart ranges, holders, live prices and a
+    wallet PnL report.
+  - Search and currency rates.
+  - Analyst: the screener, including "stocks, green only, by volume", which
+    checks both the filter and the sort order.
+  - The market strip, including the Pro trend line.
+  - Asset pages: detail, 4 chart ranges and venues.
+  - First run on 8 Dec: **27/27 passed** on our Analyst key.
+- The Playwright tests still use recorded fixtures, so they stay fast and
+  repeatable. The fixtures were recorded from the live API. The live check
+  is the proof that the app works on real data.

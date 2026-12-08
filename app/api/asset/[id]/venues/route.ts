@@ -10,7 +10,7 @@ const Query = z.object({
 
 /**
  * GET /api/asset/[id]/venues?rwa= — exchanges and DEXes where tokenized versions of this underlying
- * trade. CoinGecko paid plans only: on Demo it answers 403 "Available with CoinGecko Pro/Analyst plan".
+ * trade (CoinGecko /rwas/{id}/tickers).
  */
 export async function GET(req: Request, ctx: RouteContext<"/api/asset/[id]/venues">) {
   const limited = rateLimit(req, "asset-venues", 60);

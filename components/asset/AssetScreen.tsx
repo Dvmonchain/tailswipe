@@ -311,7 +311,7 @@ function AssetBody({ d }: { d: AssetDetail }) {
         </section>
       )}
 
-      <Venues rwaId={rwa.rwaId} plan={d.plan} />
+      <Venues rwaId={rwa.rwaId} />
 
       {row.solanaMint && (
         <a
@@ -403,13 +403,12 @@ function SiblingRow({ s }: { s: AssetRow }) {
   );
 }
 
-function Venues({ rwaId, plan }: { rwaId: string; plan: "pro" | "demo" }) {
+function Venues({ rwaId }: { rwaId: string }) {
   const money = useMoney();
   const { id } = useParams<{ id: string }>();
   const q = useQuery({
     queryKey: ["asset-venues", rwaId],
     queryFn: () => fetchJson<{ venues: Venue[] }>(`/api/asset/${id}/venues?rwa=${rwaId}`),
-    enabled: plan === "pro",
     staleTime: 300_000,
     retry: 1,
   });
@@ -418,9 +417,7 @@ function Venues({ rwaId, plan }: { rwaId: string; plan: "pro" | "demo" }) {
       <h2 id="venues" className="mb-2 text-sm font-semibold">
         Where it trades
       </h2>
-      {plan !== "pro" ? (
-        <p className="text-muted-foreground text-sm">Available with CoinGecko Pro/Analyst plan.</p>
-      ) : q.isPending ? (
+      {q.isPending ? (
         <div className="bg-muted/50 h-24 animate-pulse rounded-2xl" aria-hidden />
       ) : q.isError || !q.data?.venues.length ? (
         <p className="text-muted-foreground text-sm">No venue data right now.</p>

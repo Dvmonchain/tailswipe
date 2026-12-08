@@ -37,7 +37,7 @@ import { ActionBar } from "./ActionBar";
 import { RightRail } from "./RightRail";
 import { CardSkeleton } from "./CardSkeleton";
 import { CardStack } from "./CardStack";
-import { CoolingDown, FeedEmpty, FeedError, PlanRequired, RwaLoading } from "./FeedStates";
+import { CoolingDown, FeedEmpty, FeedError, RwaLoading } from "./FeedStates";
 import type { SwipeCardHandle } from "./SwipeCard";
 
 /** Loaded on the first Buy tap, so it stays off the first-paint path. */
@@ -269,7 +269,6 @@ function Deck({
 
   let stage: React.ReactNode;
   if (deck.coolingDown) stage = <CoolingDown />;
-  else if (deck.planRequired && !top) stage = <PlanRequired />;
   else if (deck.serverLoading && !top) stage = <RwaLoading />;
   else if (deck.isLoading && !top) stage = <CardSkeleton />;
   else if (deck.isError) stage = <FeedError error={deck.error} onRetry={() => void deck.refetch()} />;

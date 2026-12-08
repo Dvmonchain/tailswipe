@@ -10,11 +10,6 @@ const optionalString = z.preprocess(emptyToUndefined, z.string().trim().optional
 
 const schema = z.object({
   COINGECKO_API_KEY: optionalString,
-  /** "pro" (paid plans: Basic/Analyst/Lite/Pro) or "demo" (free key). Pro-only sections degrade on demo. */
-  COINGECKO_API_PLAN: z.preprocess(
-    (v) => (typeof v === "string" ? v.trim().toLowerCase() || undefined : v),
-    z.enum(["pro", "demo"]).default("pro"),
-  ),
   /** Optional. Protects /api/admin/*; when unset those routes are disabled. */
   ADMIN_SECRET: optionalString,
   JUPITER_API_KEY: optionalString,
@@ -35,7 +30,6 @@ export const env = schema.parse(process.env);
 export function integrationStatus() {
   return {
     coingecko: Boolean(env.COINGECKO_API_KEY),
-    coingeckoPlan: env.COINGECKO_API_PLAN,
     jupiterKey: Boolean(env.JUPITER_API_KEY),
     anthropic: Boolean(env.ANTHROPIC_API_KEY),
     redis: Boolean(env.UPSTASH_REDIS_REST_URL && env.UPSTASH_REDIS_REST_TOKEN),

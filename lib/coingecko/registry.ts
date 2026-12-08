@@ -17,8 +17,6 @@ export type EndpointId =
   | "sol_price"
   | "exchange_rates"
   | "search_pools"
-  | "top_pools"
-  | "onchain_simple_price"
   // Expansion: real-world assets and Analyst mode
   | "rwa_markets"
   | "rwa_detail"
@@ -43,8 +41,8 @@ export interface EndpointMeta {
   purpose: string;
   docs: string;
   /**
-   * "paid": not on the free Demo plan (per docs.coingecko.com, checked 8 Dec 2026). On a Demo key
-   * the client never calls it and the UI shows the "Available with CoinGecko Pro/Analyst plan" note.
+   * "paid": a paid-plan endpoint (per docs.coingecko.com, checked 8 Dec 2026). Tailswipe runs on a
+   * CoinGecko Pro/Analyst key, so all of them are live; this only feeds the README endpoint table.
    */
   plan?: "paid";
 }
@@ -52,20 +50,6 @@ export interface EndpointMeta {
 const DOCS = "https://docs.coingecko.com/reference";
 
 export const ENDPOINTS: Record<EndpointId, EndpointMeta> = {
-  onchain_simple_price: {
-    id: "onchain_simple_price",
-    path: "/onchain/simple/networks/solana/token_price/{addresses}",
-    ttlSeconds: 30,
-    purpose: "Live watchlist and snipe prices on the free Demo plan",
-    docs: `${DOCS}/onchain-simple-price`,
-  },
-  top_pools: {
-    id: "top_pools",
-    path: "/onchain/networks/solana/pools?sort=h24_volume_usd_desc",
-    ttlSeconds: 120,
-    purpose: "Safer picks on the free Demo plan (filtered locally)",
-    docs: `${DOCS}/top-pools-network`,
-  },
   trending_pools: {
     id: "trending_pools",
     path: "/onchain/networks/solana/trending_pools",
@@ -263,7 +247,7 @@ export const ENDPOINTS: Record<EndpointId, EndpointMeta> = {
 export const UI_SECTIONS = {
   "feed.trending": ["trending_pools", "token_info"],
   "feed.fresh": ["megafilter", "new_pools", "trending_pools", "token_info"],
-  "feed.safer": ["megafilter", "top_pools", "token_info"],
+  "feed.safer": ["megafilter", "token_info"],
   "feed.movers": ["rwa_markets", "rwa_detail", "coins_markets", "tokens_multi"],
   "feed.liquid": ["rwa_markets", "rwa_detail", "tokens_multi"],
   "feed.newest": ["rwa_markets", "rwa_detail", "coins_markets"],
@@ -285,7 +269,7 @@ export const UI_SECTIONS = {
   "wallet.risk": ["wallet_pnl", "token_info"],
   "swap.amount": ["sol_price", "exchange_rates"],
   search: ["search_pools"],
-  watchlist: ["tokens_multi", "onchain_simple_price", "exchange_rates"],
+  watchlist: ["tokens_multi", "exchange_rates"],
 } as const satisfies Record<string, readonly EndpointId[]>;
 
 export type UiSection = keyof typeof UI_SECTIONS;

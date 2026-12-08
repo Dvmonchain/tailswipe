@@ -1,6 +1,6 @@
 "use client";
 
-import { Landmark, Lock, RefreshCw, ShieldOff, Snowflake, Sparkles, WifiOff } from "lucide-react";
+import { Landmark, RefreshCw, ShieldOff, Snowflake, Sparkles, WifiOff } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/client/api";
@@ -67,21 +67,6 @@ export function RwaLoading() {
         <p className="text-lg font-semibold">Loading tokenized stocks…</p>
         <p className="mt-1 max-w-xs text-sm text-muted-foreground">
           Checking every tokenized stock, ETF and commodity on Solana. This takes a few seconds the first time.
-        </p>
-      </div>
-    </Frame>
-  );
-}
-
-/** A feed that needs CoinGecko's paid plan when the server runs on the free Demo key. */
-export function PlanRequired() {
-  return (
-    <Frame>
-      <Lock aria-hidden className="size-10 text-muted-foreground" />
-      <div>
-        <p className="text-lg font-semibold">Available with CoinGecko Pro</p>
-        <p className="mt-1 max-w-xs text-sm text-muted-foreground">
-          This list uses CoinGecko data that needs a paid plan. Try Top movers or Most liquid.
         </p>
       </div>
     </Frame>

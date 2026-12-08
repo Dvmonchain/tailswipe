@@ -1,5 +1,4 @@
 import "server-only";
-import { CoinGeckoError, hasPaidPlan } from "@/lib/coingecko/client";
 import { getCoinChart, getRwaChart, getRwaTickers } from "@/lib/coingecko/rwa";
 import type { AssetRow } from "@/lib/assets/types";
 import type { FeedCard } from "@/lib/feed/types";
@@ -19,7 +18,6 @@ export interface AssetDetail {
   card: FeedCard | null;
   /** Other tokenized versions of the same underlying (other issuers/chains), best first. */
   siblings: AssetRow[];
-  plan: "pro" | "demo";
   builtAt: string;
 }
 
@@ -65,7 +63,6 @@ export async function getAssetDetail(id: string): Promise<AssetLookup> {
       row,
       card: rowToCard(row),
       siblings,
-      plan: hasPaidPlan() ? "pro" : "demo",
       builtAt: u.builtAt,
     },
   };
@@ -79,9 +76,8 @@ export interface AssetChart {
   tf: AssetChartTf;
   /** This token's price, [ms, usd]. */
   prices: [number, number][];
-  /** CoinGecko's average across all tokenized versions (paid plans); null on Demo. */
+  /** CoinGecko's average across all tokenized versions; null when unavailable. */
   average: [number, number][] | null;
-  averagePlanRequired: boolean;
   /** "average" when the token has no chart of its own (view-only RWAs): the line is the market average. */
   source: "token" | "average";
 }
@@ -104,13 +100,13 @@ export async function getAssetChart(id: string, rwaId: string, tf: AssetChartTf)
   const [token, avg] = await Promise.all([
     // View-only rows pass the RWA id, which has no coin chart: fall back to the market average.
     getCoinChart(id, days).catch((e) => (id === rwaId ? null : Promise.reject(e))),
-    hasPaidPlan() ? getRwaChart(rwaId, days).catch(() => null) : Promise.resolve(null),
+    getRwaChart(rwaId, days).catch(() => null),
   ]);
   const average = avg ? thin(clean(avg.tokenized_prices)) : null;
   if (!token) {
-    return { tf, prices: average ?? [], average: null, averagePlanRequired: !hasPaidPlan(), source: "average" };
+    return { tf, prices: average ?? [], average: null, source: "average" };
   }
-  return { tf, prices: thin(clean(token.prices)), average, averagePlanRequired: !hasPaidPlan(), source: "token" };
+  return { tf, prices: thin(clean(token.prices)), average, source: "token" };
 }
 
 export interface Venue {
@@ -122,7 +118,7 @@ export interface Venue {
   url: string | null;
 }
 
-/** Where tokenized versions of this underlying trade (exchanges and DEXes). Paid plans only. */
+/** Where tokenized versions of this underlying trade (exchanges and DEXes). */
 export async function getAssetVenues(rwaId: string): Promise<Venue[]> {
   const t = await getRwaTickers(rwaId, 1);
   return t.tickers
@@ -136,8 +132,4 @@ export async function getAssetVenues(rwaId: string): Promise<Venue[]> {
       spreadPct: x.bid_ask_spread_percentage ?? null,
       url: x.trade_url ?? null,
     }));
-}
-
-export function isPlanRequired(e: unknown) {
-  return e instanceof CoinGeckoError && e.code === "PLAN_REQUIRED";
 }

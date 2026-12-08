@@ -87,7 +87,7 @@ export interface RwaQualityInput {
    */
   referenceRatio?: number;
   solanaVolume24hUsd: number | null;
-  /** /rwas/{id}/tickers total. null = unknown (e.g. Demo plan). */
+  /** /rwas/{id}/tickers total. null = unknown (call failed). */
   venueCount: number | null;
   holderCount: number | null;
   mintAuthority?: boolean | null;

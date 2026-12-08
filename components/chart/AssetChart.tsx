@@ -218,8 +218,6 @@ export function AssetChart({ id, rwaId, symbol }: { id: string; rwaId: string; s
             <span aria-hidden className="inline-block w-4 border-t border-dashed border-current" />
             Average across tokenized versions
           </span>
-        ) : q.data?.averagePlanRequired ? (
-          <span>Market-average line: available with CoinGecko Pro/Analyst plan</span>
         ) : null}
       </div>
       <ApiTag section="rwa.chart" className="mt-2" />

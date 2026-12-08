@@ -1,7 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { getCache } from "@/lib/cache";
-import { cgGet, CoinGeckoError, hasPaidPlan, msSinceRateLimited } from "@/lib/coingecko/client";
+import { cgGet, CoinGeckoError, msSinceRateLimited } from "@/lib/coingecko/client";
 import { getTokenInfo, getTokensMulti } from "@/lib/coingecko/endpoints";
 import { ENDPOINTS } from "@/lib/coingecko/registry";
 import { getRwaDetail, getRwaIssuers, getRwaMarkets, getRwaTickers, type RwaMarket } from "@/lib/coingecko/rwa";
@@ -68,7 +68,6 @@ export interface Universe {
   /** True while the long tail is still being resolved. */
   partial: boolean;
   stage: "assets" | "solana" | "details" | "complete";
-  plan: "pro" | "demo";
   assets: UniverseAsset[];
   counts: { rwas: number; withSolana: number; solanaTokens: number; liquid: number };
 }
@@ -219,7 +218,6 @@ async function publish(u: Universe) {
 
 async function buildUniverse(): Promise<Universe> {
   const started = Date.now();
-  const plan = hasPaidPlan() ? "pro" : "demo";
 
   // 1) Tokenized RWAs with market data, highest volume first.
   const markets: RwaMarket[] = [];
@@ -326,8 +324,8 @@ async function buildUniverse(): Promise<Universe> {
         };
       }
     }
-    // Solana onchain liquidity: 30 mints per call (paid plans). Demo: filled lazily per token.
-    if (plan === "pro") {
+    // Solana onchain liquidity: 30 mints per call.
+    {
       for (let i = 0; i < fresh.length; i += 30) {
         const chunk = fresh.slice(i, i + 30);
         const res = await paced(() => getTokensMulti(chunk.map((a) => a.solanaMint!))).catch(() => null);
@@ -355,7 +353,6 @@ async function buildUniverse(): Promise<Universe> {
       builtAt: new Date().toISOString(),
       partial,
       stage,
-      plan,
       assets,
       counts: countsOf(assets, markets.length),
     };
@@ -390,7 +387,7 @@ async function buildUniverse(): Promise<Universe> {
         at.freeze_authority == null ? null : String(at.freeze_authority) === "yes" || at.freeze_authority === true;
     }
   });
-  if (plan === "pro") {
+  {
     const venueByRwa = new Map<string, number>();
     const rwaIds = [...new Set(liquid.map((a) => a.rwaId))];
     await pool(rwaIds, 4, async (id) => {

@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { handleError, parseQuery, rateLimit } from "@/lib/api/http";
-import { hasPaidPlan } from "@/lib/coingecko/client";
-import { getOnchainSimplePrices, getTokensMulti } from "@/lib/coingecko/endpoints";
+import { getTokensMulti } from "@/lib/coingecko/endpoints";
 import { num } from "@/lib/format";
 import { BASE58_ADDRESS } from "@/lib/solana/address";
 import type { PricesResponse } from "@/lib/snipes/types";
@@ -27,15 +26,6 @@ export async function GET(req: Request) {
   const q = parseQuery(req.url, Query);
   if (!q.ok) return q.response;
   try {
-    // Demo plan: tokens/multi is paid-only, so use the free onchain simple price (price only).
-    if (!hasPaidPlan()) {
-      const res = await getOnchainSimplePrices(q.data.mints);
-      const out: PricesResponse = { prices: {}, updatedAt: new Date().toISOString() };
-      for (const [mint, price] of Object.entries(res.data.attributes.token_prices)) {
-        out.prices[mint] = { priceUsd: num(price), decimals: null, name: null, symbol: null, imageUrl: null };
-      }
-      return Response.json(out, { headers: { "cache-control": "no-store" } });
-    }
     const res = await getTokensMulti(q.data.mints);
     const out: PricesResponse = { prices: {}, updatedAt: new Date().toISOString() };
     for (const t of res.data) {

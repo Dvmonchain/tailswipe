@@ -12,14 +12,8 @@ import { getCache } from "@/lib/cache";
  * - Every response is validated with zod.
  */
 
-const PLAN = {
-  pro: { base: "https://pro-api.coingecko.com/api/v3", header: "x-cg-pro-api-key" },
-  demo: { base: "https://api.coingecko.com/api/v3", header: "x-cg-demo-api-key" },
-} as const;
-const { base: BASE_URL, header: KEY_HEADER } = PLAN[env.COINGECKO_API_PLAN];
-
-/** True when this deployment can call paid-only endpoints. */
-export const hasPaidPlan = () => env.COINGECKO_API_PLAN === "pro";
+const BASE_URL = "https://pro-api.coingecko.com/api/v3";
+const KEY_HEADER = "x-cg-pro-api-key";
 const MAX_RETRIES = 3;
 const TIMEOUT_MS = 10_000;
 
@@ -33,8 +27,8 @@ export class CoinGeckoError extends Error {
       | "UPSTREAM"
       | "INVALID_RESPONSE"
       | "NOT_FOUND"
-      /** Endpoint needs a paid CoinGecko plan (Demo key, or a 401 "exclusive to … plan"). */
-      | "PLAN_REQUIRED",
+      /** The key was refused (wrong, expired, or the plan lacks this endpoint). */
+      | "KEY_REJECTED",
   ) {
     super(message);
     this.name = "CoinGeckoError";
@@ -88,9 +82,9 @@ async function rawFetch(path: string): Promise<unknown> {
     if (res.status === 404) throw new CoinGeckoError("Not found", 404, "NOT_FOUND");
     if (res.status === 401 || res.status === 403) {
       const body = await res.text().catch(() => "");
-      if (/exclusive|plan|upgrade|subscri/i.test(body)) {
-        throw new CoinGeckoError("This needs a paid CoinGecko plan", 403, "PLAN_REQUIRED");
-      }
+      // Loud in the server log so a bad key is spotted at once (the body never contains the key).
+      console.error(`[coingecko] key refused (${res.status}) on ${path.split("?")[0]}: ${body.slice(0, 200)}`);
+      throw new CoinGeckoError(`CoinGecko refused the API key (${res.status})`, res.status, "KEY_REJECTED");
     }
 
     if (res.status === 429) lastRateLimitedAt = Date.now();
@@ -122,11 +116,7 @@ export async function cgGet<S extends z.ZodTypeAny>(
   path: string,
   schema: S,
   ttlSeconds: number,
-  opts: { paid?: boolean } = {},
 ): Promise<z.infer<S>> {
-  if (opts.paid && !hasPaidPlan()) {
-    throw new CoinGeckoError("This needs a paid CoinGecko plan", 403, "PLAN_REQUIRED");
-  }
   const cache = getCache();
   const key = `cg:${path}`;
   const hit = await cache.get<z.infer<S>>(key);

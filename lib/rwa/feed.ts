@@ -1,6 +1,6 @@
 import "server-only";
 import { z } from "zod";
-import { cgGet, CoinGeckoError } from "@/lib/coingecko/client";
+import { cgGet } from "@/lib/coingecko/client";
 import type { AssetRow, AssetTab } from "@/lib/assets/types";
 import type { FeedCard, FeedResponse, RwaFeedMode } from "@/lib/feed/types";
 import { rwaTemplateSummary } from "@/lib/summary/rwaTemplate";
@@ -13,21 +13,16 @@ import { getRwaRows } from "./serve";
  * are hidden unless the user turns on "Show risky tokens".
  *
  * Modes: Top movers (largest 24h move either way), Most liquid (deepest Solana pools, then
- * market-maker tokens by volume), Newest (CoinGecko's recently listed coins, paid plans).
+ * market-maker tokens by volume), Newest (CoinGecko's recently listed coins).
  */
 
 export const RWA_PAGE_SIZE = 20;
 
 const NewCoinsSchema = z.array(z.object({ id: z.string(), activated_at: z.number().nullable().optional() }));
 
-async function newestIds(): Promise<Map<string, number> | "plan_required"> {
-  try {
-    const list = await cgGet("/coins/list/new", NewCoinsSchema, 1_800, { paid: true });
-    return new Map(list.map((c) => [c.id, c.activated_at ?? 0]));
-  } catch (e) {
-    if (e instanceof CoinGeckoError && e.code === "PLAN_REQUIRED") return "plan_required";
-    throw e;
-  }
+async function newestIds(): Promise<Map<string, number>> {
+  const list = await cgGet("/coins/list/new", NewCoinsSchema, 1_800);
+  return new Map(list.map((c) => [c.id, c.activated_at ?? 0]));
 }
 
 const SORT: Record<RwaFeedMode, SortKey> = { movers: "movers", liquid: "liquidity", newest: "volume" };
@@ -100,16 +95,6 @@ export async function getRwaFeed(req: RwaFeedRequest): Promise<FeedResponse> {
   let activated: Map<string, number> | null = null;
   if (req.mode === "newest") {
     const m = await newestIds();
-    if (m === "plan_required") {
-      return {
-        mode: req.mode,
-        cards: [],
-        nextCursor: null,
-        hiddenRisky: 0,
-        generatedAt: new Date().toISOString(),
-        planRequired: true,
-      };
-    }
     activated = m;
     ids = new Set(m.keys());
   }

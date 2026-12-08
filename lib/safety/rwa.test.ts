@@ -101,7 +101,7 @@ describe("Asset Quality Score", () => {
       expect(factor({ ...good, solanaVolume24hUsd: 200 }, "volume").score).toBeLessThan(25);
       expect(r.reasonDetails.some((x) => x.text.startsWith("Little trading in Solana pools"))).toBe(true);
     });
-    it("venue count scales on a log curve and is unknown on Demo", () => {
+    it("venue count scales on a log curve and is unknown when missing", () => {
       expect(factor({ ...good, venueCount: 1 }, "venues").score).toBe(20);
       expect(factor({ ...good, venueCount: 30 }, "venues").score).toBe(100);
       expect(factor({ ...good, venueCount: null }, "venues").score).toBeNull();

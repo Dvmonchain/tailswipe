@@ -110,13 +110,12 @@ export function getRwaTickers(id: string, page = 1) {
     `/rwas/${enc(id)}/tickers?page=${page}&order=volume_desc&dex_pair_format=symbol`,
     RwaTickersSchema,
     ENDPOINTS.rwa_tickers.ttlSeconds,
-    { paid: true },
   );
 }
 
 const CoinChartSchema = z.object({ prices: Series });
 
-/** Price history of one token (e.g. "tesla-xstock"). Works on Demo and paid plans. */
+/** Price history of one token (e.g. "tesla-xstock").  */
 export function getCoinChart(id: string, days: string) {
   return cgGet(
     `/coins/${enc(id)}/market_chart?vs_currency=usd&days=${enc(days)}`,
@@ -131,6 +130,5 @@ export function getRwaChart(id: string, days: string) {
     `/rwas/${enc(id)}/market_chart?days=${enc(days)}`,
     RwaChartSchema,
     ENDPOINTS.rwa_market_chart.ttlSeconds,
-    { paid: true },
   );
 }

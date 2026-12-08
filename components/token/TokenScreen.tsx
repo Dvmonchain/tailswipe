@@ -1,7 +1,8 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, ArrowLeft, Check, ExternalLink, Info, Link2, X, Zap } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Check, ExternalLink, Info, Link2, Star, X, Zap } from "lucide-react";
+import { toast } from "sonner";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -19,6 +20,8 @@ import { fetchJson } from "@/lib/client/api";
 import { track } from "@/lib/client/track";
 import { useLocalText, useMoney } from "@/lib/client/rates";
 import { useSettings } from "@/lib/client/settings";
+import { toggleWatch, useWatchlist } from "@/lib/client/watchlist";
+import type { FeedCard } from "@/lib/feed/types";
 import { formatAgeHours, formatCountCompact } from "@/lib/format";
 import type { ReasonTone } from "@/lib/safety/score";
 import { isSolanaAddress } from "@/lib/solana/address";
@@ -41,6 +44,27 @@ const FLAG_COPY: Record<string, string> = {
   LOW_LIQUIDITY: "Very little liquidity: big price swings and hard to exit.",
   NO_SELLS: "Many buys but zero sells: a common honeypot pattern.",
 };
+
+/** Save to the watchlist (shared with Swipe and Analyst). */
+function TokenStar({ card }: { card: FeedCard }) {
+  const saved = useWatchlist().some((w) => w.mint === card.mint);
+  return (
+    <Button
+      variant="outline"
+      size="icon"
+      aria-pressed={saved}
+      aria-label={saved ? `Remove ${card.symbol} from watchlist` : `Save ${card.symbol} to watchlist`}
+      onClick={() => {
+        const now = toggleWatch(card);
+        toast(
+          now ? `Saved $${card.symbol} to your watchlist` : `Removed $${card.symbol} from your watchlist`,
+        );
+      }}
+    >
+      <Star className={cn(saved && "fill-honey text-honey")} aria-hidden />
+    </Button>
+  );
+}
 
 const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
 
@@ -168,6 +192,7 @@ function TokenBody({ detail }: { detail: TokenDetail }) {
           </p>
         </div>
         <div className="flex gap-2">
+          <TokenStar card={c} />
           <ShareMenu card={c} variant="icon" />
           {c.safety.level !== "red" && (
             <Button

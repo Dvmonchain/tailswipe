@@ -15,6 +15,7 @@ export type ErrorCode =
   | "UPSTREAM_UNREACHABLE"
   | "NOT_CONFIGURED"
   | "PLAN_REQUIRED"
+  | "UNAUTHORIZED"
   | "INTERNAL";
 
 export function errorResponse(status: number, code: ErrorCode, message: string, headers?: HeadersInit) {

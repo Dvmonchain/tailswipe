@@ -25,7 +25,13 @@ export function TokenRow({
   onNavigate,
   trailing,
   className,
+  href,
+  levelLabel,
 }: {
+  /** Overrides the level word (e.g. "Quality: Strong" for tokenized assets). */
+  levelLabel?: string;
+  /** Overrides the default /token/[mint] link (e.g. /asset/[id] for tokenized stocks). */
+  href?: string;
   mint: string;
   poolAddress?: string | null;
   symbol: string;
@@ -45,9 +51,11 @@ export function TokenRow({
   const money = useMoney();
   const up = (change24hPct ?? 0) >= 0;
   return (
-    <div className={cn("group flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-white/[0.04]", className)}>
+    <div
+      className={cn("group flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-white/[0.04]", className)}
+    >
       <Link
-        href={`/token/${mint}${poolAddress ? `?pool=${poolAddress}` : ""}`}
+        href={href ?? `/token/${mint}${poolAddress ? `?pool=${poolAddress}` : ""}`}
         onClick={onNavigate}
         className="flex min-w-0 flex-1 items-center gap-3 focus-visible:outline-none"
       >
@@ -55,16 +63,19 @@ export function TokenRow({
           <TokenAvatar src={imageUrl} symbol={symbol} size={40} className="rounded-xl" />
           {level && (
             <span
-              className={cn("absolute -right-0.5 -bottom-0.5 size-3 rounded-full ring-2 ring-background", DOT[level])}
-              title={DOT_LABEL[level]}
+              className={cn(
+                "ring-background absolute -right-0.5 -bottom-0.5 size-3 rounded-full ring-2",
+                DOT[level],
+              )}
+              title={levelLabel ?? DOT_LABEL[level]}
             >
-              <span className="sr-only">{DOT_LABEL[level]}</span>
+              <span className="sr-only">{levelLabel ?? DOT_LABEL[level]}</span>
             </span>
           )}
         </span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[15px] font-semibold">{name}</span>
-          <span className="block truncate font-mono text-[13px] text-muted-foreground tabular-nums">
+          <span className="text-muted-foreground block truncate font-mono text-[13px] tabular-nums">
             {money(priceUsd, { subscript: true })}
           </span>
         </span>
@@ -74,7 +85,12 @@ export function TokenRow({
               {money(figureUsd, { compact: true })}
             </span>
           )}
-          <span className={cn("block font-mono text-[13px] tabular-nums", change24hPct === null ? "text-muted-foreground" : up ? "text-safe" : "text-danger")}>
+          <span
+            className={cn(
+              "block font-mono text-[13px] tabular-nums",
+              change24hPct === null ? "text-muted-foreground" : up ? "text-safe" : "text-danger",
+            )}
+          >
             <span className="sr-only">{changeLabel} change </span>
             {change24hPct === null ? "—" : `${up ? "+" : ""}${change24hPct.toFixed(1)}%`}
           </span>

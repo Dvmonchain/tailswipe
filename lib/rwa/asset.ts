@@ -82,6 +82,8 @@ export interface AssetChart {
   /** CoinGecko's average across all tokenized versions (paid plans); null on Demo. */
   average: [number, number][] | null;
   averagePlanRequired: boolean;
+  /** "average" when the token has no chart of its own (view-only RWAs): the line is the market average. */
+  source: "token" | "average";
 }
 
 const clean = (s: [number, number | null][]) =>
@@ -100,15 +102,15 @@ function thin(s: [number, number][], max = 240) {
 export async function getAssetChart(id: string, rwaId: string, tf: AssetChartTf): Promise<AssetChart> {
   const days = DAYS[tf];
   const [token, avg] = await Promise.all([
-    getCoinChart(id, days),
+    // View-only rows pass the RWA id, which has no coin chart: fall back to the market average.
+    getCoinChart(id, days).catch((e) => (id === rwaId ? null : Promise.reject(e))),
     hasPaidPlan() ? getRwaChart(rwaId, days).catch(() => null) : Promise.resolve(null),
   ]);
-  return {
-    tf,
-    prices: thin(clean(token.prices)),
-    average: avg ? thin(clean(avg.tokenized_prices)) : null,
-    averagePlanRequired: !hasPaidPlan(),
-  };
+  const average = avg ? thin(clean(avg.tokenized_prices)) : null;
+  if (!token) {
+    return { tf, prices: average ?? [], average: null, averagePlanRequired: !hasPaidPlan(), source: "average" };
+  }
+  return { tf, prices: thin(clean(token.prices)), average, averagePlanRequired: !hasPaidPlan(), source: "token" };
 }
 
 export interface Venue {

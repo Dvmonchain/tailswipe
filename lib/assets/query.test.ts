@@ -1,0 +1,101 @@
+import { describe, expect, it } from "vitest";
+import { queryRows, type RowQuery } from "./query";
+import type { AssetRow } from "./types";
+
+const row = (
+  id: string,
+  o: Partial<AssetRow> = {},
+  level: "green" | "yellow" | "red" = "green",
+): AssetRow => ({
+  id,
+  assetClass: "stock",
+  name: id.toUpperCase(),
+  symbol: id.toUpperCase(),
+  imageUrl: null,
+  solanaMint: `${id}Mint`,
+  decimals: null,
+  priceUsd: 1,
+  change1hPct: 0,
+  change24hPct: 0,
+  change7dPct: 0,
+  marketCapUsd: 1,
+  fdvUsd: null,
+  volume24hUsd: 0,
+  solanaLiquidityUsd: 0,
+  holders: null,
+  sparkline7d: null,
+  score: { kind: "quality", version: "q1", score: 80, level, flags: [], reasons: [] },
+  tradable: true,
+  via: "pool",
+  rwa: null,
+  ...o,
+});
+
+const base: RowQuery = { sort: "volume", dir: "desc", offset: 0, limit: 50, showRisky: true };
+
+describe("screener query", () => {
+  it("hides red unless showRisky, and counts what it hid", () => {
+    const rows = [row("a"), row("b", {}, "red")];
+    expect(queryRows(rows, { ...base, showRisky: false })).toMatchObject({ total: 1, hiddenRisky: 1 });
+    expect(queryRows(rows, base)).toMatchObject({ total: 2, hiddenRisky: 0 });
+  });
+
+  it("filters by level, issuer, min liquidity, min volume and search", () => {
+    const rows = [
+      row("nvdax", { volume24hUsd: 100, solanaLiquidityUsd: 5_000 }),
+      row("tslax", { volume24hUsd: 5, solanaLiquidityUsd: 50_000 }, "yellow"),
+      row("bonk", { assetClass: "meme", volume24hUsd: 1_000, solanaLiquidityUsd: 1_000_000 }),
+    ];
+    expect(queryRows(rows, { ...base, level: "yellow" }).rows.map((r) => r.id)).toEqual(["tslax"]);
+    expect(queryRows(rows, { ...base, minLiquidity: 10_000 }).rows.map((r) => r.id)).toEqual([
+      "bonk",
+      "tslax",
+    ]);
+    expect(queryRows(rows, { ...base, minVolume: 50 }).rows.map((r) => r.id)).toEqual(["bonk", "nvdax"]);
+    expect(queryRows(rows, { ...base, search: "tsl" }).rows.map((r) => r.id)).toEqual(["tslax"]);
+  });
+
+  it("sorts both ways and keeps unknown values last", () => {
+    const rows = [
+      row("a", { change24hPct: 5 }),
+      row("b", { change24hPct: null }),
+      row("c", { change24hPct: -3 }),
+    ];
+    expect(queryRows(rows, { ...base, sort: "change24h", dir: "desc" }).rows.map((r) => r.id)).toEqual([
+      "a",
+      "c",
+      "b",
+    ]);
+    expect(queryRows(rows, { ...base, sort: "change24h", dir: "asc" }).rows.map((r) => r.id)).toEqual([
+      "c",
+      "a",
+      "b",
+    ]);
+    expect(queryRows(rows, { ...base, sort: "name", dir: "asc" }).rows.map((r) => r.id)).toEqual([
+      "a",
+      "b",
+      "c",
+    ]);
+  });
+
+  it("pages with offset and limit, reporting the full total", () => {
+    const rows = Array.from({ length: 7 }, (_, i) => row(`r${i}`, { volume24hUsd: 7 - i }));
+    const p2 = queryRows(rows, { ...base, offset: 3, limit: 3 });
+    expect(p2.total).toBe(7);
+    expect(p2.rows.map((r) => r.id)).toEqual(["r3", "r4", "r5"]);
+  });
+
+  it("solanaOnly keeps routable or deep-enough pending Solana tokens", () => {
+    const rows = [
+      row("ok"),
+      row("viewonly", { solanaMint: null, tradable: false }),
+      row("closed", { tradable: "market_closed" }),
+      row("pendingThin", { tradable: "pending", solanaLiquidityUsd: 100 }),
+      row("pendingDeep", { tradable: "pending", solanaLiquidityUsd: 20_000 }),
+      row("noroute", { tradable: false }),
+    ];
+    expect(
+      queryRows(rows, { ...base, solanaOnly: true, sort: "name", dir: "asc" }).rows.map((r) => r.id),
+    ).toEqual(["closed", "ok", "pendingDeep"]);
+  });
+});

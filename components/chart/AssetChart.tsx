@@ -46,6 +46,7 @@ export function AssetChart({ id, rwaId, symbol }: { id: string; rwaId: string; s
     if (!d || d.prices.length < 2) return null;
     const series = d.average && d.average.length > 1 ? [d.prices, d.average] : [d.prices];
     const { x, y, lo, hi } = scale(series);
+    const points = d.prices.map((p) => ({ t: p[0], v: p[1], px: x(p[0]), py: y(p[1]) }));
     const first = d.prices[0]![1];
     const last = d.prices[d.prices.length - 1]![1];
     const pct = (last / first - 1) * 100;
@@ -55,8 +56,40 @@ export function AssetChart({ id, rwaId, symbol }: { id: string; rwaId: string; s
       lo,
       hi,
       pct,
+      points,
     };
   }, [q.data]);
+  const [hover, setHover] = useState<number | null>(null);
+  const hp = drawn && hover !== null ? drawn.points[hover] : null;
+
+  /** Nearest point to a pointer position (SVG is stretched to the box width). */
+  const onPointer = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!drawn) return;
+    const box = e.currentTarget.getBoundingClientRect();
+    const vx = ((e.clientX - box.left) / box.width) * W;
+    let best = 0;
+    for (let i = 1; i < drawn.points.length; i++) {
+      if (Math.abs(drawn.points[i]!.px - vx) < Math.abs(drawn.points[best]!.px - vx)) best = i;
+    }
+    setHover(best);
+  };
+  const onKey = (e: React.KeyboardEvent) => {
+    if (!drawn) return;
+    const n = drawn.points.length;
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+      e.preventDefault();
+      const step = Math.max(1, Math.round(n / 40));
+      setHover((h) => Math.min(n - 1, Math.max(0, (h ?? n - 1) + (e.key === "ArrowLeft" ? -step : step))));
+    } else if (e.key === "Escape") setHover(null);
+  };
+  const when = (t: number) =>
+    new Date(t).toLocaleString(undefined, {
+      month: "short",
+      day: "numeric",
+      ...(tf === "1d" || tf === "7d"
+        ? { hour: "numeric", minute: "2-digit" }
+        : { year: tf === "1y" ? "2-digit" : undefined }),
+    });
 
   const up = (drawn?.pct ?? 0) >= 0;
   const stroke = up ? "var(--color-safe)" : "var(--color-danger)";
@@ -99,7 +132,15 @@ export function AssetChart({ id, rwaId, symbol }: { id: string; rwaId: string; s
           Chart unavailable
         </div>
       ) : (
-        <div className="relative">
+        <div
+          className="focus-visible:ring-ring relative touch-pan-y rounded-lg outline-none focus-visible:ring-2"
+          onPointerMove={onPointer}
+          onPointerDown={onPointer}
+          onPointerLeave={() => setHover(null)}
+          onKeyDown={onKey}
+          tabIndex={0}
+          aria-label={`${symbol} chart. Use left and right arrow keys to read prices.`}
+        >
           <svg
             viewBox={`0 0 ${W} ${H}`}
             preserveAspectRatio="none"
@@ -124,7 +165,40 @@ export function AssetChart({ id, rwaId, symbol }: { id: string; rwaId: string; s
               strokeWidth="2"
               vectorEffect="non-scaling-stroke"
             />
+            {hp && (
+              <line
+                x1={hp.px}
+                x2={hp.px}
+                y1={0}
+                y2={H}
+                stroke="var(--color-muted-foreground)"
+                strokeWidth="1"
+                strokeDasharray="2 3"
+                vectorEffect="non-scaling-stroke"
+              />
+            )}
           </svg>
+          {hp && (
+            <>
+              <span
+                aria-hidden
+                className="bg-foreground pointer-events-none absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-black/50"
+                style={{ left: `${(hp.px / W) * 100}%`, top: `${(hp.py / H) * 100}%` }}
+              />
+              <span
+                role="status"
+                className="bg-popover pointer-events-none absolute top-1 rounded-lg px-2 py-1 text-[11px] shadow-lg ring-1 ring-white/10"
+                style={
+                  hp.px > W / 2
+                    ? { right: `${100 - (hp.px / W) * 100 + 1}%` }
+                    : { left: `${(hp.px / W) * 100 + 1}%` }
+                }
+              >
+                <span className="block font-mono font-semibold tabular-nums">{money(hp.v)}</span>
+                <span className="text-muted-foreground">{when(hp.t)}</span>
+              </span>
+            </>
+          )}
           <span className="text-muted-foreground absolute top-0 left-1 font-mono text-[10px]">
             {money(drawn.hi)}
           </span>
@@ -137,7 +211,7 @@ export function AssetChart({ id, rwaId, symbol }: { id: string; rwaId: string; s
       <div className="text-muted-foreground mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px]">
         <span className="flex items-center gap-1.5">
           <span aria-hidden className="inline-block h-0.5 w-4 rounded" style={{ background: stroke }} />
-          {symbol}
+          {q.data?.source === "average" ? `${symbol}: average across tokenized versions` : symbol}
         </span>
         {q.data?.average ? (
           <span className="flex items-center gap-1.5">

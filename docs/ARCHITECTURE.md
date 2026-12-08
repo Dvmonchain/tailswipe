@@ -242,9 +242,37 @@ Built in E2:
   - `/venues?rwa=`: `/rwas/{id}/tickers` (Pro only; 403 on Demo).
 - Page: `/asset/[id]`. Meme tokens keep `/token/[mint]`.
 
-Planned for E3: `/api/assets` (screener, already built),
-`/api/market/overview`, `/api/market/heatmap` (P1), `/api/export.csv` (P1),
-and the `/analyst` page. `/api/admin/rwa/refresh` is already built.
+Built in E3 (Analyst mode P0):
+- `/api/assets`: the screener. Memes (rows from the cached Trending,
+  Fresh and Safer feed pages) are merged with tokenized assets (from the RWA
+  universe) into one `AssetRow` list. The shared pure helper
+  `lib/assets/query.ts` filters (class, level, issuer, min liquidity,
+  min volume, search), sorts (11 keys, unknowns last) and pages it. It adds
+  no CoinGecko calls when the feeds are warm.
+- `/api/market/overview`: the market strip.
+  - `/global` gives total market cap, 24h change, volume, BTC dominance and
+    the latest fear & greed (Demo and Pro).
+  - `/global/decentralized_finance_defi` gives DeFi market cap.
+  - `/global/market_cap_chart?days=7` gives the trend line (Pro only).
+  - Tokenized-stock and all-RWA totals are sums of the `/rwas/markets`
+    figures in the cached universe (no extra call).
+- `/api/watchlist` (POST): optional sync of the watchlist across devices.
+  The wallet signs a message (no transaction) that binds the wallet, a
+  timestamp (accepted for 5 min) and a SHA-256 of the uploaded list. It is
+  verified with Node's built-in Ed25519. Lists merge by mint and are stored
+  in Redis when configured, else in server memory.
+- `/api/prices`: on Demo it now uses the free
+  `/onchain/simple/networks/solana/token_price/{addresses}` (tokens/multi
+  is paid), so live watchlist and snipe prices work on both plans.
+- Page `/analyst`: market strip, asset-class switcher, filters kept in the
+  URL, a sortable table on desktop and cards on phones, a star on every
+  Solana row, and rows linking to `/asset/[id]` (tokenized assets) or
+  `/token/[mint]` (memes). Non-Solana assets are marked "Not on Solana ·
+  view only".
+- Nav: a Swipe | Analyst toggle in the header (desktop), in the asset-class
+  row (phones), and in the sidebar.
+
+Planned for E4 (P1): `/api/market/heatmap`, `/api/export.csv`, compare.
 
 **Demo fallbacks for the meme feeds** (`lib/coingecko/poolRules.ts`):
 Fresh = 24h trending pools filtered to 2–72 h old, ≥ $20K liquidity, ≥ 200

@@ -9,9 +9,11 @@ import {
   ExternalLink,
   Info,
   Landmark,
+  Star,
   X,
   Zap,
 } from "lucide-react";
+import { toast } from "sonner";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -31,6 +33,7 @@ import { useLocalText, useMoney } from "@/lib/client/rates";
 import { useSettings } from "@/lib/client/settings";
 import { track } from "@/lib/client/track";
 import { useMinuteClock } from "@/lib/client/useMinuteClock";
+import { toggleWatchRow, useWatchlist } from "@/lib/client/watchlist";
 import { formatCountCompact } from "@/lib/format";
 import type { AssetDetail, Venue } from "@/lib/rwa/asset";
 import { CLASS_LABEL, formatUnits, marketLine, trackingText } from "@/lib/rwa/display";
@@ -172,7 +175,10 @@ function AssetBody({ d }: { d: AssetDetail }) {
             )}
           </div>
         </div>
-        {score && <SafetyGauge level={score.level} score={score.score} size={60} kind="quality" />}
+        <div className="flex flex-col items-center gap-2">
+          {score && <SafetyGauge level={score.level} score={score.score} size={60} kind="quality" />}
+          {row.solanaMint && <WatchStar row={row} />}
+        </div>
       </header>
 
       <EligibilityNotice />
@@ -196,7 +202,7 @@ function AssetBody({ d }: { d: AssetDetail }) {
         </div>
       </section>
 
-      <AssetChart id={row.id} rwaId={rwa.rwaId} symbol={row.symbol} />
+      <AssetChart id={row.solanaMint ? row.id : rwa.rwaId} rwaId={rwa.rwaId} symbol={row.symbol} />
 
       {card && (
         <section className="bg-honey/[0.06] ring-honey/20 flex flex-col gap-2 rounded-2xl p-4 ring-1 sm:flex-row sm:items-center sm:justify-between">
@@ -328,6 +334,27 @@ function AssetBody({ d }: { d: AssetDetail }) {
 
       {card && <BuySheet key={buyKey} card={card} open={buyOpen} onOpenChange={setBuyOpen} />}
     </div>
+  );
+}
+
+function WatchStar({ row }: { row: AssetRow }) {
+  const saved = useWatchlist().some((w) => w.mint === row.solanaMint);
+  return (
+    <button
+      type="button"
+      aria-pressed={saved}
+      onClick={() => {
+        const now = toggleWatchRow(row);
+        toast(now ? `Saved ${row.symbol} to your watchlist` : `Removed ${row.symbol} from your watchlist`);
+      }}
+      className="flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-white/10 hover:bg-white/5"
+    >
+      <Star
+        className={cn("size-3.5", saved ? "fill-honey text-honey" : "text-muted-foreground")}
+        aria-hidden
+      />
+      {saved ? "Saved" : "Save"}
+    </button>
   );
 }
 

@@ -1,0 +1,44 @@
+{
+  "venues": [
+    {
+      "market": "Binance",
+      "pair": "TSLAB/USDT",
+      "priceUsd": 362.34,
+      "volumeUsd": 7295173,
+      "spreadPct": 0.01932,
+      "url": "https://www.binance.com/en/trade/TSLAB_USDT"
+    },
+    {
+      "market": "Aero Slipstream (Base)",
+      "pair": "TSLAC/USDC",
+      "priceUsd": 362.15,
+      "volumeUsd": 5956790,
+      "spreadPct": 0.603821,
+      "url": null
+    },
+    {
+      "market": "Ondo Stocks",
+      "pair": "TSLAON/USDON",
+      "priceUsd": 362,
+      "volumeUsd": 4586965,
+      "spreadPct": 0.122549,
+      "url": "https://app.gm.ondo.finance/"
+    },
+    {
+      "market": "Raydium (CLMM)",
+      "pair": "TSLAX/USDC",
+      "priceUsd": 361.93,
+      "volumeUsd": 3221456,
+      "spreadPct": 0.602867,
+      "url": null
+    },
+    {
+      "market": "PancakeSwap (v2)",
+      "pair": "TSLAB/WBNB",
+      "priceUsd": 362.02,
+      "volumeUsd": 3107300,
+      "spreadPct": 0.629088,
+      "url": null
+    }
+  ]
+}

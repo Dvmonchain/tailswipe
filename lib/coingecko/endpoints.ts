@@ -1,4 +1,5 @@
 import "server-only";
+import { z } from "zod";
 import { cgGet, hasPaidPlan } from "./client";
 import { filterPools, FRESH_RULES, SAFER_RULES } from "./poolRules";
 import { ENDPOINTS } from "./registry";
@@ -84,6 +85,19 @@ export function getSaferPools(page = 1) {
   return cgGet(`/onchain/pools/megafilter?${q}`, PoolListSchema, ENDPOINTS.megafilter.ttlSeconds, {
     paid: true,
   });
+}
+
+const OnchainSimplePriceSchema = z.object({
+  data: z.object({ attributes: z.object({ token_prices: z.record(z.string(), z.string().nullable()) }) }),
+});
+
+/** Prices for up to 30 Solana mints (works on Demo; used where tokens/multi is paid-only). */
+export function getOnchainSimplePrices(mints: string[]) {
+  return cgGet(
+    `/onchain/simple/networks/solana/token_price/${mints.map(enc).join(",")}`,
+    OnchainSimplePriceSchema,
+    ENDPOINTS.onchain_simple_price.ttlSeconds,
+  );
 }
 
 /** Free-text pool search on Solana (name, symbol or address). Sample: docs/samples/search_pools.json */

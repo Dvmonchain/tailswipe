@@ -21,7 +21,9 @@ import { track } from "@/lib/client/track";
 import { recordSwipe, useSwipeStats } from "@/lib/client/swipeStats";
 import { toggleWatch, useWatchlist } from "@/lib/client/watchlist";
 import { haptic } from "@/lib/client/haptics";
-import { ASSET_TAB_LABEL, ASSET_TABS, type AssetTab } from "@/lib/assets/types";
+import { AssetClassSwitcher } from "@/components/assets/AssetClassSwitcher";
+import { ModeToggle } from "@/components/shell/ModeToggle";
+import { ASSET_TAB_LABEL, type AssetTab } from "@/lib/assets/types";
 import {
   FEED_MODE_LABEL,
   FEED_MODES,
@@ -63,7 +65,12 @@ export function SwipeScreen({ initialFeed = null }: { initialFeed?: FeedResponse
 
   return (
     <AppShell fill>
-      <AssetClassSwitcher value={assetTab} onChange={switchAssetTab} />
+      <AssetClassSwitcher
+        value={assetTab}
+        onChange={switchAssetTab}
+        leading={<ModeToggle compact className="md:hidden" />}
+        className="-mb-1 px-3 pt-3 sm:px-4"
+      />
       {/* Each feed tab controls a real tab panel (ARIA); only the active one renders the deck. */}
       <Tabs
         value={mode}
@@ -172,32 +179,6 @@ function StreakPill() {
         · {stats.dodged} dodged
       </span>
     </span>
-  );
-}
-
-/** All · Memes & Long Tail · Stocks · ETFs · Commodities · Pre-IPO (scrolls sideways on phones). */
-function AssetClassSwitcher({ value, onChange }: { value: AssetTab; onChange: (t: AssetTab) => void }) {
-  return (
-    <nav aria-label="Asset class" className="-mb-1 [scrollbar-width:none] overflow-x-auto px-3 pt-3 sm:px-4">
-      <div className="flex w-max gap-1.5">
-        {ASSET_TABS.map((t) => (
-          <button
-            key={t}
-            type="button"
-            aria-pressed={value === t}
-            onClick={() => onChange(t)}
-            className={cn(
-              "h-8 rounded-full px-3 text-xs font-semibold whitespace-nowrap ring-1 transition-colors ring-inset",
-              value === t
-                ? "bg-foreground text-background ring-transparent"
-                : "text-muted-foreground hover:text-foreground ring-white/10",
-            )}
-          >
-            {ASSET_TAB_LABEL[t]}
-          </button>
-        ))}
-      </div>
-    </nav>
   );
 }
 

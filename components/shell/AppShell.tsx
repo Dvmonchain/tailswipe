@@ -11,6 +11,7 @@ import { useWatchlist } from "@/lib/client/watchlist";
 import { cn } from "@/lib/utils";
 import { AppSidebar } from "./AppSidebar";
 import { LiveTicker } from "./LiveTicker";
+import { ModeToggle } from "./ModeToggle";
 import { SearchBox } from "./SearchBox";
 
 /**
@@ -36,12 +37,13 @@ export function AppShell({
           <div className="flex flex-1 items-center justify-end gap-2 md:justify-start">
             <SearchBox />
           </div>
+          <ModeToggle className="max-md:hidden" />
           <div className="flex items-center gap-2">
             <ApiToggle className="max-md:hidden" />
             <Link
               href="/saved"
               aria-label={`Watchlist${saved ? `, ${saved} saved` : ""}`}
-              className="relative grid size-10 place-items-center rounded-full bg-surface text-muted-foreground ring-1 ring-white/[0.08] hover:text-foreground lg:hidden"
+              className="bg-surface text-muted-foreground hover:text-foreground relative grid size-10 place-items-center rounded-full ring-1 ring-white/[0.08] lg:hidden"
             >
               <Star className={cn("size-[18px]", saved > 0 && "fill-honey text-honey")} aria-hidden />
             </Link>

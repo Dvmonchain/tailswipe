@@ -74,6 +74,7 @@ export function RightRail({ top, cards }: { top: FeedCard | null; cards: FeedCar
                 <TokenRow
                   key={c.mint}
                   {...c}
+                  href={c.rwa ? `/asset/${c.rwa.assetId}` : undefined}
                   level={c.safety.level}
                   figureUsd={view === "new" ? c.liquidityUsd : (c.marketCapUsd ?? c.fdvUsd)}
                   figureLabel={view === "new" ? "Liquidity" : "Market cap"}

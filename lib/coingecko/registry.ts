@@ -18,6 +18,7 @@ export type EndpointId =
   | "exchange_rates"
   | "search_pools"
   | "top_pools"
+  | "onchain_simple_price"
   // Expansion: real-world assets and Analyst mode
   | "rwa_markets"
   | "rwa_detail"
@@ -51,6 +52,13 @@ export interface EndpointMeta {
 const DOCS = "https://docs.coingecko.com/reference";
 
 export const ENDPOINTS: Record<EndpointId, EndpointMeta> = {
+  onchain_simple_price: {
+    id: "onchain_simple_price",
+    path: "/onchain/simple/networks/solana/token_price/{addresses}",
+    ttlSeconds: 30,
+    purpose: "Live watchlist and snipe prices on the free Demo plan",
+    docs: `${DOCS}/onchain-simple-price`,
+  },
   top_pools: {
     id: "top_pools",
     path: "/onchain/networks/solana/pools?sort=h24_volume_usd_desc",
@@ -263,8 +271,8 @@ export const UI_SECTIONS = {
   "rwa.chart": ["coin_market_chart", "rwa_market_chart"],
   "rwa.detail": ["rwa_detail", "coin_detail", "rwa_issuers", "tokens_multi"],
   "rwa.venues": ["rwa_tickers"],
-  "analyst.screener": ["rwa_markets", "coins_markets", "trending_pools", "token_info"],
-  "analyst.market": ["global", "global_defi", "global_market_cap_chart", "fear_greed_chart"],
+  "analyst.screener": ["rwa_markets", "rwa_detail", "coins_markets", "tokens_multi", "trending_pools", "megafilter", "token_info"],
+  "analyst.market": ["global", "global_defi", "global_market_cap_chart", "rwa_markets"],
   "card.price": ["trending_pools", "exchange_rates"],
   "card.safety": ["token_info"],
   "card.sparkline": ["ohlcv"],
@@ -277,7 +285,7 @@ export const UI_SECTIONS = {
   "wallet.risk": ["wallet_pnl", "token_info"],
   "swap.amount": ["sol_price", "exchange_rates"],
   search: ["search_pools"],
-  watchlist: ["tokens_multi", "exchange_rates"],
+  watchlist: ["tokens_multi", "onchain_simple_price", "exchange_rates"],
 } as const satisfies Record<string, readonly EndpointId[]>;
 
 export type UiSection = keyof typeof UI_SECTIONS;

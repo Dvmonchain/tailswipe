@@ -832,3 +832,58 @@ changes.
   - Stocks → card → skip → buy sheet with USDC;
   - the SOL fallback;
   - the market-closed lock.
+
+## Expansion E3: Analyst mode P0 (8 Dec 2026)
+
+- **One screener for everything:** memes and tokenized assets are
+  normalised into the same `AssetRow` and go through one pure query
+  function. That function is unit-tested and also serves the Swipe RWA tabs.
+  - Meme rows come from the feed pages Swipe already caches (Trending,
+    Fresh, Safer picks), so the screener costs no extra CoinGecko calls on
+    a warm cache.
+  - Memes show as "Jupiter" tradable: they come from live DEX pools, and
+    Jupiter quotes them at buy time. Tokenized assets show their checked
+    route state (Jupiter, Jupiter · RFQ, Market hours, Checking…, No route
+    now), or "Not on Solana · view only".
+- **Default sort is 24h volume.** For tokenized assets this is CoinGecko's
+  all-venue volume, so stocks and gold top the "All" view. Unknown values
+  always sort last in either direction.
+- **Red rows hidden by default**, as in Swipe (same "Show risky" setting).
+  The count of hidden rows is shown with a one-tap "show".
+- **Filters live in the URL,** so a screen can be shared or bookmarked.
+  State updates are local first and then mirrored to the URL. This fixed a
+  race where a filter chosen right after a tab switch could undo the switch.
+- **Market strip:**
+  - Fear & greed comes from `/global`'s `fear_and_greed_index`, which works
+    on Demo.
+  - The 7-day trend line is Pro only; on Demo it is replaced by the 24h
+    change, with a short "Available with CoinGecko Pro/Analyst plan" note.
+  - Tokenized totals count each underlying once: today about $2.6B across
+    841 tokenized stocks, and $9.1B across 1,092 tokenized assets.
+- **Watchlist:**
+  - It now holds tokenized assets too (`assetId`, `assetClass`), which link
+    to `/asset/[id]` and are labelled "Quality: Strong/Fair/Weak".
+  - Stars were added to screener rows, the asset page and the meme token
+    page.
+  - Sync by wallet is opt-in ("Sync with wallet"). It uses a signed
+    message, not a transaction, because without a signature anyone could
+    overwrite someone else's list.
+  - Without Redis (our setup today) the synced copy lives in server memory.
+    It works for the demo but doesn't survive restarts. With Upstash env
+    vars it persists.
+- **Demo live prices:** found that `/api/prices` (watchlist, My Snipes)
+  relied on the paid tokens/multi. Added the free onchain simple-price
+  fallback, test-called and saved to
+  `docs/samples/onchain_simple_token_price.json`.
+- **Interactive chart:** the asset chart has a crosshair readout on hover
+  or touch and on ←/→ keys, plus 1d/7d/30d/1y ranges. View-only assets fall
+  back to the market-average series when the token has no chart of its own.
+- **Tests:**
+  - New unit tests: query (filters, sort, unknowns last, paging,
+    solanaOnly), meme → row, links/labels, market helpers, watchlist merge
+    and hash, Ed25519 signature check.
+  - New end-to-end tests at 1440px and 375px: Stocks + green only → sort
+    by volume → open detail (with chart hover), starring from the screener,
+    and an accessibility pass.
+- **Results:** 204 unit tests and 55 end-to-end tests pass (3 skipped by
+  design).

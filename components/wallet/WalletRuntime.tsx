@@ -38,7 +38,7 @@ function WalletRuntime({
 export default memo(WalletRuntime);
 
 function Bridge({ onChange }: { onChange: (s: WalletState) => void }) {
-  const { wallets, wallet, publicKey, connected, connecting, select, disconnect, signTransaction } = useWallet();
+  const { wallets, wallet, publicKey, connected, connecting, select, disconnect, signTransaction, signMessage } = useWallet();
 
   useEffect(() => {
     onChange({
@@ -63,8 +63,9 @@ function Bridge({ onChange }: { onChange: (s: WalletState) => void }) {
             return signed.serialize();
           }
         : null,
+      signMessage: signMessage ?? null,
     });
-  }, [wallets, wallet, publicKey, connected, connecting, select, disconnect, signTransaction, onChange]);
+  }, [wallets, wallet, publicKey, connected, connecting, select, disconnect, signTransaction, signMessage, onChange]);
 
   return null;
 }

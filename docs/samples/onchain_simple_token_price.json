@@ -1,0 +1,14 @@
+{
+  "data": {
+    "id": "d003b1af-4bae-44b0-be01-3da72b3e07f4",
+    "type": "simple_token_price",
+    "attributes": {
+      "token_prices": {
+        "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263": "0.00000193936195403226128242626612716",
+        "So11111111111111111111111111111111111111112": "60.058721035384885539987544517",
+        "XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB": "361.6701606065455725275284270693132823907963"
+      }
+    }
+  },
+  "_note": "GET /onchain/simple/networks/solana/token_price/{addresses} (free on Demo). Demo fallback for /api/prices."
+}

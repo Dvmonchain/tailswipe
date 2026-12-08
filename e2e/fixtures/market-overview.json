@@ -1,0 +1,34 @@
+{
+  "totalMarketCapUsd": 1738586983830.4888,
+  "marketCapChange24hPct": -2.8803625379054147,
+  "totalVolume24hUsd": 84974889052.76582,
+  "btcDominancePct": 55.31580676497351,
+  "defiMarketCapUsd": 75082110093.5556,
+  "defiDominancePct": 4.211028842665521,
+  "fearGreed": {
+    "value": 12,
+    "label": "Extreme fear"
+  },
+  "marketCapTrend": [
+    2138387927958.1343,
+    2140332813439.1416,
+    2116931403107.4556,
+    1977412444931.8994,
+    1750302504949.3186,
+    1689058957714.1426,
+    1787931163111.4797,
+    1804654382440.4927
+  ],
+  "marketCapTrendPlanRequired": false,
+  "tokenizedStocks": {
+    "marketCapUsd": 2591808968.4336615,
+    "volume24hUsd": 815723157.0853723,
+    "assets": 841
+  },
+  "tokenizedAll": {
+    "marketCapUsd": 9078529448.40366,
+    "volume24hUsd": 1519694822.3880143,
+    "assets": 1092
+  },
+  "generatedAt": "2026-12-08T11:54:26.425Z"
+}

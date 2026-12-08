@@ -4,12 +4,19 @@ import { Keypair, PublicKey, TransactionMessage, VersionedTransaction } from "@s
 import chart from "./fixtures/chart.json" with { type: "json" };
 import feed from "./fixtures/feed.json" with { type: "json" };
 import feedRwa from "./fixtures/feed-rwa.json" with { type: "json" };
+import assetChart from "./fixtures/asset-chart.json" with { type: "json" };
+import assetDetail from "./fixtures/asset-detail.json" with { type: "json" };
+import assetVenues from "./fixtures/asset-venues.json" with { type: "json" };
+import assetsStocksGreen from "./fixtures/assets-stocks-green.json" with { type: "json" };
+import marketOverview from "./fixtures/market-overview.json" with { type: "json" };
 import rates from "./fixtures/rates.json" with { type: "json" };
 import token from "./fixtures/token.json" with { type: "json" };
 import walletReport from "./fixtures/wallet-report.json" with { type: "json" };
 
 export const FEED = feed;
 export const FEED_RWA = feedRwa;
+export const ASSETS = assetsStocksGreen;
+export const ASSET_DETAIL = assetDetail;
 export const TOKEN = token;
 
 type Card = (typeof feed.cards)[number];
@@ -36,19 +43,38 @@ export async function mockApi(page: Page, o: MockOptions = {}) {
     return r.fulfill({ json: { ...feed, cards, nextCursor: null } });
   });
   await page.route("**/api/rates", (r) => r.fulfill({ json: rates }));
+  // Analyst: screener, market strip and the tokenized-asset page.
+  await page.route("**/api/assets?*", (r) =>
+    r.fulfill({ json: { ...assetsStocksGreen, generatedAt: new Date().toISOString() } }),
+  );
+  await page.route("**/api/market/overview", (r) => r.fulfill({ json: marketOverview }));
+  await page.route(/\/api\/asset\/[^/?]+(\?.*)?$/, (r) => r.fulfill({ json: assetDetail }));
+  await page.route("**/api/asset/*/chart?*", (r) => r.fulfill({ json: assetChart }));
+  await page.route("**/api/asset/*/venues?*", (r) => r.fulfill({ json: assetVenues }));
   await page.route("**/api/token/*/chart?*", (r) => r.fulfill({ json: chart }));
   await page.route(/\/api\/token\/[^/]+(\?.*)?$/, (r) => r.fulfill({ json: token }));
   await page.route("**/api/token/*/holders", (r) => r.fulfill({ json: { holders: [] } }));
   await page.route("**/api/summary", (r) => r.fulfill({ json: { summaries: {}, enabled: false } }));
   await page.route("**/api/events", (r) => r.fulfill({ status: 204 }));
   await page.route("**/api/wallet/*/report", (r) => r.fulfill({ json: walletReport }));
-  await page.route("**/api/wallet/*/balances", (r) => r.fulfill({ json: { lamports: o.lamports ?? 500_000_000, usdcUnits: o.usdcUnits ?? 0 } }));
+  await page.route("**/api/wallet/*/balances", (r) =>
+    r.fulfill({ json: { lamports: o.lamports ?? 500_000_000, usdcUnits: o.usdcUnits ?? 0 } }),
+  );
   await page.route("**/api/prices?*", (r) => {
     const mints = new URL(r.request().url()).searchParams.get("mints")!.split(",");
     const prices = Object.fromEntries(
       mints.map((m) => {
         const c = cards.find((x) => x.mint === m);
-        return [m, { priceUsd: c?.priceUsd ?? 0.001, decimals: c?.decimals ?? 6, name: c?.name ?? null, symbol: c?.symbol ?? null, imageUrl: null }];
+        return [
+          m,
+          {
+            priceUsd: c?.priceUsd ?? 0.001,
+            decimals: c?.decimals ?? 6,
+            name: c?.name ?? null,
+            symbol: c?.symbol ?? null,
+            imageUrl: null,
+          },
+        ];
       }),
     );
     return r.fulfill({ json: { prices, updatedAt: new Date().toISOString() } });
@@ -78,8 +104,22 @@ export async function mockApi(page: Page, o: MockOptions = {}) {
     r.fulfill({
       json:
         o.executeOk === false
-          ? { ok: false, signature: null, code: -1005, message: "The price moved before your swap landed. Nothing was spent. Tap Buy again.", totalInputAmount: null, totalOutputAmount: null }
-          : { ok: true, signature: "5E2EfakeSignature11111111111111111111111111111111111111111111111111", code: 0, message: null, totalInputAmount: "1", totalOutputAmount: "123456789" },
+          ? {
+              ok: false,
+              signature: null,
+              code: -1005,
+              message: "The price moved before your swap landed. Nothing was spent. Tap Buy again.",
+              totalInputAmount: null,
+              totalOutputAmount: null,
+            }
+          : {
+              ok: true,
+              signature: "5E2EfakeSignature11111111111111111111111111111111111111111111111111",
+              code: 0,
+              message: null,
+              totalInputAmount: "1",
+              totalOutputAmount: "123456789",
+            },
     }),
   );
 }
@@ -99,7 +139,12 @@ export const TEST_WALLET = new PublicKey(new Uint8Array(32).fill(7));
 export async function installTestWallet(page: Page) {
   await page.addInitScript(
     ({ address, bytes }) => {
-      const account = { address, publicKey: new Uint8Array(bytes), chains: ["solana:mainnet"], features: ["solana:signTransaction"] };
+      const account = {
+        address,
+        publicKey: new Uint8Array(bytes),
+        chains: ["solana:mainnet"],
+        features: ["solana:signTransaction"],
+      };
       const listeners = new Set<(p: unknown) => void>();
       const w = window as unknown as { __signed?: number; navigator: Navigator & { wallets?: unknown[] } };
       const wallet = {
@@ -151,9 +196,17 @@ export async function connectTestWallet(page: Page) {
 
 /** Fails on serious/critical WCAG 2 A/AA violations. */
 export async function expectAccessible(page: Page) {
-  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+  const results = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .analyze();
   const bad = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
   expect(
-    bad.map((v) => `${v.id}: ${v.help} → ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`),
+    bad.map(
+      (v) =>
+        `${v.id}: ${v.help} → ${v.nodes
+          .slice(0, 3)
+          .map((n) => n.target.join(" "))
+          .join(" | ")}`,
+    ),
   ).toEqual([]);
 }

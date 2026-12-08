@@ -26,7 +26,8 @@ export const ASSET_TAB_LABEL: Record<AssetTab, string> = {
   pre_ipo: "Pre-IPO",
 };
 
-export const isRwaClass = (c: AssetClass) => c === "stock" || c === "etf" || c === "commodity" || c === "pre_ipo";
+export const isRwaClass = (c: AssetClass) =>
+  c === "stock" || c === "etf" || c === "commodity" || c === "pre_ipo";
 
 /**
  * Jupiter $1 route check: true/false once checked, "pending" while queued, "market_closed" when
@@ -97,6 +98,8 @@ export const AssetRowSchema = z.object({
   /** How Jupiter fills it: public pools, or JupiterZ market makers (RFQ). */
   via: z.enum(["pool", "rfq"]).nullable(),
   rwa: RwaInfoSchema.nullable(),
+  /** Memes: the pool the row was read from (links to /token/[mint]?pool=). */
+  poolAddress: z.string().nullable().optional(),
 });
 export type AssetRow = z.infer<typeof AssetRowSchema>;
 

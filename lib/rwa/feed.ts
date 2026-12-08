@@ -4,7 +4,8 @@ import { cgGet, CoinGeckoError } from "@/lib/coingecko/client";
 import type { AssetRow, AssetTab } from "@/lib/assets/types";
 import type { FeedCard, FeedResponse, RwaFeedMode } from "@/lib/feed/types";
 import { rwaTemplateSummary } from "@/lib/summary/rwaTemplate";
-import { getRwaRows, type SortKey } from "./serve";
+import type { SortKey } from "@/lib/assets/query";
+import { getRwaRows } from "./serve";
 
 /**
  * The swipe feed for tokenized stocks, ETFs, commodities and pre-IPO tokens.

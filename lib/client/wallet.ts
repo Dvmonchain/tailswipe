@@ -31,6 +31,8 @@ export interface WalletState {
   disconnect: () => Promise<void>;
   /** Signs a serialized versioned transaction and returns the signed bytes. */
   signTransaction: ((tx: Uint8Array) => Promise<Uint8Array>) | null;
+  /** Signs a plain message (no transaction, no fees); null if the wallet can't. */
+  signMessage: ((message: Uint8Array) => Promise<Uint8Array>) | null;
 }
 
 export interface WalletShell extends WalletState {
@@ -48,6 +50,7 @@ export const INITIAL_WALLET_STATE: WalletState = {
   select: () => {},
   disconnect: async () => {},
   signTransaction: null,
+  signMessage: null,
 };
 
 export const WalletShellContext = createContext<WalletShell>({ ...INITIAL_WALLET_STATE, openConnect: () => {} });

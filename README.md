@@ -380,3 +380,7 @@ scripts/          live-check.mjs, probe-endpoints.mjs
 Market, onchain and tokenized-asset data:
 [CoinGecko API](https://www.coingecko.com/en/api). Swaps routed by
 [Jupiter](https://jup.ag).
+
+## License
+
+[MIT](LICENSE)

@@ -33,10 +33,8 @@
 
 ## Your steps
 
-1. [ ] **Pick a license.** None is set; MIT is common for hackathons. Tell me
-       and I'll add the file.
-2. [ ] **Push to GitHub** (public repo): `git remote add origin …` then
-       `git push -u origin main`.
+1. [x] **License:** MIT (added 8 Dec).
+2. [x] **Pushed to GitHub** (public repo, 8 Dec).
 3. [ ] **Deploy to Vercel**, following [docs/DEPLOY.md](../DEPLOY.md). Then
        check `/api/health` shows `"coingecko": true`. Adding Upstash Redis
        (free) is recommended.

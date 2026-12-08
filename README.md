@@ -306,9 +306,12 @@ downgrade.
   - Restricted tokens link to the issuer's official site from CoinGecko's
     coin data (`/coins/{id}` → `links.homepage`), never a guessed URL.
   - Real samples behind the unit tests: `docs/samples/buy_check_samples.json`.
-- **Real $1 buys on mainnet** (made by the owner from Phantom):
-  - TSLAx (stock): _signature pending_
-  - XAUT0 (commodity): _signature pending_
+- **Real $1 buys on mainnet**, made from Phantom through Tailswipe on
+  8 Dec 2026 (paid in SOL, routed by Jupiter Swap V2):
+  - TSLAx (Tesla xStock), 0.00278992 TSLAx:
+    [`59fUz834…dref5p`](https://solscan.io/tx/59fUz834k1pkGS81itXmt1ovuqpj39mDtedvgrgNiFLjr7tr5cyEiVvSbFsWdTEnje3Cw8TRULhdNxWdyWdref5p)
+  - SPCX (SpaceX, Backpack Securities), 0.007598 SPCX:
+    [`ny7gEjTX…hkEKj`](https://solscan.io/tx/ny7gEjTXDH9czTgykkycmnwWLojgByguPQsrYMzmCUTwjLQxMYvMj3nxQvV7Q2qdhLmsvVW7KLR9EJ3rD3hkEKj)
 - **Watchlist sync:** the wallet signs a message (Ed25519, no transaction)
   that binds the wallet, a timestamp and a SHA-256 hash of the list. The server
   verifies it with Node's built-in crypto before saving.

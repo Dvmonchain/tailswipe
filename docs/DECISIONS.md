@@ -1126,3 +1126,12 @@ changes.
   Results are now kept a day and served while a fresh check runs whenever
   they are older than their TTL (30 / 15 / 5 min): still re-tested every 30
   minutes, never flickering out.
+
+## Real mainnet buys recorded (8 Dec 2026)
+
+- The owner made two real $1 buys from Phantom through Tailswipe, both
+  confirmed on mainnet (checked with getTransaction): TSLAx
+  (59fUz834…dref5p, +0.00278992 TSLAx) and SPCX (ny7gEjTX…hkEKj, +0.007598
+  SPCX), paid in SOL. Listed in the README under "How Solana is used". Both
+  are stocks; the planned XAUT0 (commodity) buy is optional. The owner chose
+  to publish them knowing a signature reveals the paying wallet's address.

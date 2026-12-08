@@ -369,25 +369,40 @@
     100% 0.12em;
 }
 /* Six items share one 7s loop: each fades in, holds, fades out in turn. */
-@keyframes ts-slot6 {
-  0% {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  3%,
-  14% {
-    opacity: 1;
-    transform: translateY(0);
-  }
-  17%,
-  100% {
-    opacity: 0;
-    transform: translateY(-6px);
+/* Landing "Under the hood": a pulse running along a connector (across on desktop, down on phones). */
+@keyframes ts-pulse-x {
+  0% { left: -8px; opacity: 0; }
+  20%, 80% { opacity: 1; }
+  100% { left: 100%; opacity: 0; }
+}
+@keyframes ts-pulse-y {
+  0% { top: -8px; opacity: 0; }
+  20%, 80% { opacity: 1; }
+  100% { top: 100%; opacity: 0; }
+}
+.ts-pulse {
+  top: 50%;
+  margin-top: -4px;
+  animation: ts-pulse-x 1.1s ease-in-out both;
+}
+@media (max-width: 767.98px) {
+  .ts-pulse {
+    top: auto;
+    left: 50%;
+    margin-top: 0;
+    margin-left: -4px;
+    animation-name: ts-pulse-y;
   }
 }
-.ts-slot6 {
-  opacity: 0;
-  animation: ts-slot6 7s ease-in-out infinite both;
+@keyframes ts-pop {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+.ts-pop {
+  animation: ts-pop 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ts-pop { animation: none; }
 }
 /* LED pixel pitch over a screen. */
 .ts-led {
@@ -397,9 +412,6 @@
 @media (prefers-reduced-motion: reduce) {
   .ts-underline {
     transition: none;
-  }
-  .ts-slot6 {
-    animation: none;
   }
 }
 

@@ -1,11 +1,13 @@
 "use client";
 
-import { Code2, Coins, Flame, Link2, ShieldCheck, Sparkles, Star } from "lucide-react";
+import { BarChart3, Coins, Landmark, Link2, ShieldCheck, Sparkles } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { CometMark } from "@/components/brand/CometMark";
 import { fetchJson } from "@/lib/client/api";
-import { useMoney } from "@/lib/client/rates";
+import { useMoney, useRates } from "@/lib/client/rates";
+import { formatMoney, type Currency } from "@/lib/currency";
+import type { AssetRow } from "@/lib/assets/types";
 import { useSettings } from "@/lib/client/settings";
 import type { FeedResponse } from "@/lib/feed/types";
 import { cn } from "@/lib/utils";
@@ -14,44 +16,44 @@ import { cn } from "@/lib/utils";
 /* Content                                                              */
 /* ------------------------------------------------------------------ */
 
-type DemoId = "shield" | "read" | "blink" | "currency" | "streak" | "api";
+type DemoId = "shield" | "read" | "stocks" | "currency" | "analyst" | "blink";
 
 const FEATURES: { Icon: typeof ShieldCheck; title: string; body: string; demo: DemoId }[] = [
   {
     Icon: ShieldCheck,
-    title: "A safety score you can read",
-    body: "Green, yellow or red from mint authority, liquidity, holder spread, pool age and GeckoTerminal trust data. Every point is explained.",
+    title: "Two scores you can read",
+    body: "Safety Score for memecoins, Quality Score for tokenized stocks. Green, yellow or red, every point explained.",
     demo: "shield",
+  },
+  {
+    Icon: Landmark,
+    title: "Stocks, ETFs and gold",
+    body: "Tokenized Tesla, Nvidia, the S&P 500, gold and pre-IPO shares on Solana, from $1 in USDC.",
+    demo: "stocks",
   },
   {
     Icon: Sparkles,
     title: "15-second read",
-    body: "Live pool data turned into one short paragraph: what it is, how it trades, the main risk. Words light up as you read.",
+    body: "One short paragraph per card, memecoin or stock: what it is, how it trades, the main risk.",
     demo: "read",
+  },
+  {
+    Icon: Coins,
+    title: "Your money, your currency",
+    body: "15 currencies at live CoinGecko rates: naira, shillings, cedis, rand, rupees and more. Tiny prices stay readable: $0.0₄123.",
+    demo: "currency",
+  },
+  {
+    Icon: BarChart3,
+    title: "Analyst mode",
+    body: "Screener, heatmap, compare and CSV export on a big screen. Same scores, same watchlist.",
+    demo: "analyst",
   },
   {
     Icon: Link2,
     title: "Every card is a Blink",
     body: "Swipe up, tap Share: friends get a Blink link and buy $1, $5 or $10 with their own wallet.",
     demo: "blink",
-  },
-  {
-    Icon: Coins,
-    title: "Your money, your currency",
-    body: "Naira, shillings, cedis, rand, rupees and 10 more. Tiny prices shown cleanly: $0.0₄123, not 0.0000123.",
-    demo: "currency",
-  },
-  {
-    Icon: Flame,
-    title: "Watchlist and streaks",
-    body: "Star tokens to track without buying. Keep your daily streak and count the rugs you dodged.",
-    demo: "streak",
-  },
-  {
-    Icon: Code2,
-    title: "Show the API",
-    body: "One toggle labels every section with the exact CoinGecko endpoint behind it. Nothing is a black box.",
-    demo: "api",
   },
 ];
 
@@ -262,7 +264,7 @@ export function Billboard() {
           className="mt-3 max-w-4xl text-3xl leading-[1.1] font-black tracking-tight text-balance sm:text-5xl"
         >
           <span className="ts-underline" data-on={inView}>
-            Built for people new to the long tail.
+            Built for first-timers. From memecoins to Wall Street.
           </span>
         </h2>
         <p className="text-muted-foreground mt-4 max-w-xl">
@@ -614,7 +616,7 @@ function BrandBand({ g }: { g: Geo }) {
           g.wide ? "text-[15px]" : "hidden",
         )}
       >
-        Live Solana pools
+        Memecoins + stocks on Solana
       </span>
       <span className={cn("flex items-center", g.wide ? "gap-5" : "mx-auto gap-3")}>
         <CometMark className={g.wide ? "h-16 w-auto" : "h-11 w-auto"} />
@@ -830,46 +832,79 @@ function Demo({ id, lit }: { id: DemoId; lit: boolean }) {
         </div>
       );
     case "currency":
+      return <CurrencyDemo lit={lit} />;
+    case "stocks":
+      return <StocksDemo lit={lit} />;
+    case "analyst":
       return (
-        <div aria-hidden className={cn(show, "text-honey relative h-8 w-16 font-mono text-2xl font-black")}>
-          {["₦", "KSh", "₵", "R", "₹", "$"].map((sym, k) => (
+        <div aria-hidden className={cn(show, "flex h-12 items-end gap-1")}>
+          {[0.45, 0.8, 0.6, 1, 0.7].map((h, k) => (
             <span
-              key={sym}
-              className="ts-slot6 absolute inset-0 grid place-items-center"
-              style={{ animationDelay: `${(k * 7) / 6}s` }}
-            >
-              {sym}
-            </span>
+              key={k}
+              className={cn("w-2.5 rounded-t-[3px]", k === 3 ? "bg-safe" : "bg-white/35")}
+              style={{
+                height: lit ? `${h * 100}%` : "10%",
+                transition: "height .6s cubic-bezier(.2,.8,.2,1)",
+                transitionDelay: lit ? `${100 + k * 90}ms` : "0ms",
+              }}
+            />
           ))}
         </div>
       );
-    case "streak":
-      return (
-        <div aria-hidden className={cn(show, "flex items-center gap-2")}>
-          <Star
-            className={cn(
-              "size-6 transition-all duration-500",
-              lit ? "fill-honey text-honey scale-110" : "text-white/40",
-            )}
-          />
-          <span className="bg-honey/15 text-honey flex items-center gap-1 rounded-full px-2 py-1 text-xs font-black">
-            <Flame className="size-3.5" /> 7
-          </span>
-        </div>
-      );
-    case "api":
-      return (
-        <code
-          aria-hidden
-          className="bg-sol-teal/10 text-sol-teal ring-sol-teal/30 max-w-[170px] overflow-hidden rounded-md px-1.5 py-1 font-mono text-[10px] whitespace-nowrap ring-1"
+  }
+}
+
+/** Live: what one US dollar is worth right now, stepping through currencies (yours first). */
+const CURRENCY_TOUR: Currency[] = ["NGN", "KES", "GHS", "ZAR", "INR", "EUR", "BRL"];
+function CurrencyDemo({ lit }: { lit: boolean }) {
+  const { currency } = useSettings();
+  const fx = useRates().data?.fx;
+  const tour = [...new Set<Currency>([currency === "USD" ? "NGN" : currency, ...CURRENCY_TOUR])].filter((c) => fx?.[c]);
+  const [k, setK] = useState(0);
+  useEffect(() => {
+    if (!lit || tour.length < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const id = setInterval(() => setK((n) => n + 1), 1100);
+    return () => clearInterval(id);
+  }, [lit, tour.length]);
+  if (!fx || tour.length === 0) return null;
+  // Not lit: always the visitor's own currency.
+  const cur = lit ? tour[k % tour.length]! : tour[0]!;
+  return (
+    <div aria-hidden className="text-right">
+      <span className="block font-mono text-[11px] font-bold text-white/60">$1 now =</span>
+      <span key={cur} className="ts-pop text-honey block font-mono text-2xl font-black tabular-nums">
+        {formatMoney(fx[cur]!, cur, { whole: true })}
+      </span>
+    </div>
+  );
+}
+
+/** Live: the three busiest tokenized stocks right now (same cached query as the landing page). */
+function StocksDemo({ lit }: { lit: boolean }) {
+  const { data } = useQuery({
+    queryKey: ["assets", "class=stock&limit=3&sort=volume&dir=desc"],
+    queryFn: () => fetchJson<{ rows: AssetRow[] }>("/api/assets?class=stock&limit=3&sort=volume&dir=desc"),
+    staleTime: 60_000,
+  });
+  const rows = data?.rows ?? [];
+  return (
+    <div aria-hidden className="flex flex-col items-end gap-1">
+      {rows.map((r, k) => (
+        <span
+          key={r.id}
+          className="flex items-center gap-1.5 rounded-lg bg-white/10 px-1.5 py-0.5 font-mono text-[11px] font-bold text-white transition-all duration-300"
           style={{
-            maxWidth: lit ? 170 : 0,
             opacity: lit ? 1 : 0,
-            transition: lit ? "max-width 1.4s steps(26), opacity .2s" : "max-width .2s, opacity .2s",
+            transform: lit ? "translateX(0)" : "translateX(10px)",
+            transitionDelay: lit ? `${100 + k * 120}ms` : "0ms",
           }}
         >
-          /onchain/…/trending_pools
-        </code>
-      );
-  }
+          {r.symbol}
+          <span className={(r.change24hPct ?? 0) >= 0 ? "text-safe" : "text-danger"}>
+            {r.change24hPct == null ? "" : `${r.change24hPct >= 0 ? "+" : "−"}${Math.abs(r.change24hPct).toFixed(1)}%`}
+          </span>
+        </span>
+      ))}
+    </div>
+  );
 }

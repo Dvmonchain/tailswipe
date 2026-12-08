@@ -1,16 +1,16 @@
 "use client";
 
-import { m, useInView, useReducedMotion } from "framer-motion";
+import { m, useInView, useMotionValueEvent, useReducedMotion, useScroll } from "framer-motion";
 import { ArrowRight, BadgeCheck, Clock3, Coins, Gem, Globe2, Landmark, LineChart, Rocket } from "lucide-react";
 import Link from "next/link";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { CoinGeckoAttribution } from "@/components/CoinGeckoAttribution";
 import { ApiTag } from "@/components/api/ApiTag";
 import { SafetyGauge } from "@/components/safety/SafetyGauge";
 import { TokenAvatar } from "@/components/token/TokenAvatar";
 import { tradableLabel } from "@/lib/assets/links";
 import type { AssetRow, AssetTab } from "@/lib/assets/types";
-import { useMoney } from "@/lib/client/rates";
+import { useLocalText, useMoney } from "@/lib/client/rates";
 import { useMinuteClock } from "@/lib/client/useMinuteClock";
 import { formatUnits, trackingText } from "@/lib/rwa/display";
 import { marketStatus } from "@/lib/rwa/marketHours";
@@ -118,9 +118,20 @@ function ClassTile({ tab, label, Icon, blurb }: (typeof CLASSES)[number]) {
   );
 }
 
-/** "One stock. Many tokens.": every Solana version of Tesla, live, ranked by Quality Score. */
+const LEVEL_TONE = {
+  green: { hl: "bg-safe/[0.08] ring-safe/40", text: "text-safe", dot: "bg-safe" },
+  yellow: { hl: "bg-warn/[0.08] ring-warn/40", text: "text-warn", dot: "bg-warn" },
+  red: { hl: "bg-danger/[0.08] ring-danger/40", text: "text-danger", dot: "bg-danger" },
+} as const;
+
+/**
+ * "One stock. Many tokens.": every Solana version of Tesla, live, ranked by Quality Score. As the
+ * visitor scrolls, a highlight walks down the ranking (and back up when they scroll up), opening
+ * each version's main reason, so the difference between versions reads as a story.
+ */
 function OneStockManyTokens() {
   const money = useMoney();
+  const t = useLocalText();
   const q = useAssetDetail("tesla-xstock");
   const d = q.data;
   const versions: AssetRow[] = d
@@ -130,12 +141,23 @@ function OneStockManyTokens() {
         .slice(0, 5)
     : [];
   const ref = d?.row.rwa?.referencePriceUsd ?? null;
+  const listRef = useRef<HTMLOListElement>(null);
+  const [scrolled, setScrolled] = useState(0);
+  const [pointed, setPointed] = useState<number | null>(null);
+  const n = versions.length;
+  const { scrollYProgress } = useScroll({ target: listRef, offset: ["start 85%", "end 35%"] });
+  useMotionValueEvent(scrollYProgress, "change", (p) => {
+    setScrolled(Math.min(Math.max(n, 1) - 1, Math.max(0, Math.floor(p * n))));
+  });
+  const active = pointed ?? scrolled;
+  // Same order as the card: the first reason is the main one.
+  const activeRow = versions[active];
+
   return (
     <div className="bg-card rounded-[32px] p-5 ring-1 ring-white/[0.07] sm:p-7">
       <p className="text-xs font-bold tracking-[0.16em] text-sky-300 uppercase">Live example</p>
       <h3 className="mt-2 text-2xl font-black tracking-tight sm:text-3xl">
-        One stock. {versions.length ? `${versions.length} tokens.` : "Many tokens."}{" "}
-        <span className="text-muted-foreground">Not equal.</span>
+        One stock. {n ? `${n} tokens.` : "Many tokens."} <span className="text-muted-foreground">Not equal.</span>
       </h3>
       <p className="text-muted-foreground mt-2 text-sm">
         Every Tesla token on Solana right now, from different issuers, ranked by Quality Score.
@@ -147,46 +169,105 @@ function OneStockManyTokens() {
           </>
         )}
       </p>
-      <ol className="mt-5 space-y-2" aria-label="Tesla tokens on Solana by Quality Score">
-        {versions.length === 0
+      <ol
+        ref={listRef}
+        className="relative mt-5 space-y-2"
+        aria-label="Tesla tokens on Solana by Quality Score"
+        onPointerLeave={() => setPointed(null)}
+      >
+        {n === 0
           ? [0, 1, 2, 3].map((i) => <li key={i} className="bg-muted/40 h-16 animate-pulse rounded-2xl" aria-hidden />)
           : versions.map((r, i) => {
-              const t = tradableLabel(r);
+              const tl = tradableLabel(r);
+              const on = i === active;
+              const tone = LEVEL_TONE[r.score?.level ?? "yellow"];
               return (
-                <li key={r.id}>
+                <li key={r.id} className="relative" onPointerEnter={() => setPointed(i)}>
+                  {/* Per-row highlight that fades between rows (a shared layout animation would
+                      re-measure the page mid-scroll and cancel smooth scrolling to later sections). */}
+                  <span
+                    aria-hidden
+                    className={cn(
+                      "absolute inset-0 rounded-2xl ring-1 transition-[opacity,transform] duration-500 ease-out",
+                      tone.hl,
+                      on ? "scale-100 opacity-100" : "scale-[0.98] opacity-0",
+                    )}
+                  />
                   <Link
                     href={`/asset/${r.id}`}
+                    onFocus={() => setPointed(i)}
+                    onBlur={() => setPointed(null)}
                     className={cn(
-                      "flex items-center gap-3 rounded-2xl p-3 ring-1 transition-colors",
-                      i === 0 ? "bg-safe/[0.07] ring-safe/30 hover:bg-safe/[0.12]" : "bg-white/[0.02] ring-white/[0.06] hover:bg-white/[0.05]",
+                      "relative flex flex-col rounded-2xl p-3 ring-1 ring-white/[0.06] transition-[opacity,background-color] duration-300",
+                      on ? "" : "hover:bg-white/[0.03]",
                     )}
                   >
-                    <span className="text-muted-foreground w-4 font-mono text-xs">{i + 1}</span>
-                    <TokenAvatar src={r.imageUrl} symbol={r.symbol} size={36} />
-                    <span className="min-w-0 flex-1">
-                      <span className="flex items-center gap-1.5">
-                        <span className="truncate font-bold">{r.rwa?.issuerName}</span>
-                        {r.rwa?.issuerRecognized && <BadgeCheck className="size-4 shrink-0 text-sky-400" aria-label="Recognised issuer" />}
-                        {i === 0 && (
-                          <span className="bg-safe text-safe-foreground shrink-0 rounded-full px-2 py-0.5 text-[10px] font-black tracking-wide uppercase max-sm:hidden">
-                            Top quality
-                          </span>
-                        )}
+                    <span className="flex items-center gap-3">
+                      <span className={cn("w-4 font-mono text-xs transition-colors", on ? tone.text : "text-muted-foreground")}>
+                        {i + 1}
                       </span>
-                      <span className="text-muted-foreground block truncate font-mono text-[11px]">
-                        {r.symbol} · liq {money(r.solanaLiquidityUsd, { compact: true })} · vs avg{" "}
-                        {trackingText(r.rwa?.trackingPct ?? null)} · {t.text}
+                      <span className={cn("shrink-0 transition-[filter] duration-300", on ? "" : "grayscale")}>
+                        <TokenAvatar src={r.imageUrl} symbol={r.symbol} size={36} />
                       </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="flex items-center gap-1.5">
+                          <span className="truncate font-bold">{r.rwa?.issuerName}</span>
+                          {r.rwa?.issuerRecognized && (
+                            <BadgeCheck className="size-4 shrink-0 text-sky-400" aria-label="Recognised issuer" />
+                          )}
+                          {i === 0 && (
+                            <span className="bg-safe text-safe-foreground shrink-0 rounded-full px-2 py-0.5 text-[10px] font-black tracking-wide uppercase max-sm:hidden">
+                              Top quality
+                            </span>
+                          )}
+                        </span>
+                        <span className="text-muted-foreground block truncate font-mono text-[11px]">
+                          {r.symbol} · liq {money(r.solanaLiquidityUsd, { compact: true })} · vs avg{" "}
+                          {trackingText(r.rwa?.trackingPct ?? null)} · {tl.text}
+                        </span>
+                      </span>
+                      {r.score && (
+                        <m.span
+                          animate={{ scale: on ? 1.08 : 0.92 }}
+                          transition={{ type: "spring", stiffness: 300, damping: 22 }}
+                          className="shrink-0"
+                        >
+                          <SafetyGauge level={r.score.level} score={r.score.score} size={46} kind="quality" />
+                        </m.span>
+                      )}
                     </span>
-                    {r.score && <SafetyGauge level={r.score.level} score={r.score.score} size={46} kind="quality" />}
                   </Link>
                 </li>
               );
             })}
       </ol>
+      {/* One fixed-size box for the highlighted version's main reason: the page height never
+          changes while scrolling (a growing row would cancel smooth scrolling to later sections). */}
+      <div className="mt-3 flex min-h-[64px] items-start gap-2.5 rounded-2xl bg-white/[0.03] px-4 py-3 text-sm ring-1 ring-white/[0.06]">
+        {activeRow?.score ? (
+          <p key={activeRow.id} className="ts-pop flex items-start gap-2.5">
+            <span className={cn("mt-1.5 size-2 shrink-0 rounded-full", LEVEL_TONE[activeRow.score.level].dot)} aria-hidden />
+            <span>
+              <span className="font-semibold">
+                {activeRow.rwa?.issuerName} · {activeRow.score.score}:
+              </span>{" "}
+              <span className="text-foreground/85">{activeRow.score.reasons[0] ? t(activeRow.score.reasons[0].text) : "No standout factor."}</span>
+            </span>
+          </p>
+        ) : (
+          <span className="bg-muted/40 h-5 w-2/3 animate-pulse rounded" aria-hidden />
+        )}
+      </div>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-        <ApiTag section="rwa.detail" />
-        <CoinGeckoAttribution />
+        <span className="flex items-center gap-2">
+          <ApiTag section="rwa.detail" />
+          <CoinGeckoAttribution />
+        </span>
+        {n > 1 && (
+          <span className="text-muted-foreground text-xs" aria-hidden>
+            Scroll to step through each version
+          </span>
+        )}
       </div>
     </div>
   );

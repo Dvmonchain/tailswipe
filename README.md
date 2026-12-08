@@ -23,10 +23,11 @@ Built for the **Long Tail Solana Hackathon** (CoinGecko API × Superteam).
 Everything runs live on the **CoinGecko Pro API**: there is no mock or demo
 data in the app.
 
-> Not financial advice. Long-tail tokens are high risk. Red (high-risk) tokens
-> are hidden by default and need an extra confirmation to buy. Tokenized stocks
-> are tokens from their issuer, not the shares themselves, and may not be
-> available in your country.
+> Not financial advice. Crypto and tokenized assets are high risk, and
+> tokenized stocks and commodities are not the underlying assets themselves.
+>
+> Red (high-risk) tokens are hidden by default and need an extra confirmation
+> to buy. Tokenized assets may not be available in your country.
 
 **Live app:** `<your Vercel URL>` · **Demo video:** `<video link>`
 

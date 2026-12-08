@@ -4,6 +4,7 @@ import { LiveStats } from "@/components/LiveStats";
 import { AppShell } from "@/components/shell/AppShell";
 import { ENDPOINTS } from "@/lib/coingecko/registry";
 import { SAFETY_CONFIG } from "@/lib/safety/config";
+import { DISCLAIMER } from "@/lib/disclaimer";
 import { FACTOR_COPY, FLAGS } from "@/lib/safety/copy";
 
 export const metadata: Metadata = {
@@ -129,7 +130,7 @@ export default function HowItWorks() {
         </main>
 
         <footer className="border-border text-muted-foreground flex flex-wrap items-center justify-between gap-2 border-t py-4 text-xs">
-          <span>Not financial advice. Long-tail tokens are high risk.</span>
+          <span className="max-w-2xl min-w-0 text-pretty">{DISCLAIMER}</span>
           <CoinGeckoAttribution />
         </footer>
       </div>

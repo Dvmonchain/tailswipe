@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { connection } from "next/server";
+import { assetIdForMint } from "@/lib/rwa/asset";
 import { Suspense } from "react";
 import { TokenScreen, TokenScreenSkeleton } from "@/components/token/TokenScreen";
 import { prefetchWithin } from "@/lib/serverPrefetch";
@@ -32,6 +34,10 @@ async function TokenWithData({ params, searchParams }: PageProps<"/token/[mint]"
   const rawPool = (await searchParams).pool;
   const pool = typeof rawPool === "string" ? rawPool : null;
   const valid = isSolanaAddress(mint) && (!pool || isSolanaAddress(pool));
+  // Tokenized stocks, ETFs, commodities and pre-IPO tokens have their own page (Quality Score,
+  // buyability check, tokenized buy sheet): never treat them as memecoins.
+  const assetId = valid ? await assetIdForMint(mint) : null;
+  if (assetId) redirect(`/asset/${assetId}`);
   const { detail, fetchedAt } = valid ? await loadDetail(mint, pool) : { detail: null, fetchedAt: 0 };
   return <TokenScreen initialDetail={detail} fetchedAt={fetchedAt} />;
 }

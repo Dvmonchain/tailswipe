@@ -2,6 +2,7 @@ import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { CoinGeckoAttribution } from "@/components/CoinGeckoAttribution";
 import { Logo } from "@/components/Logo";
+import { BRAND_LINE, DISCLAIMER } from "@/lib/disclaimer";
 import { OceanCanvas } from "./OceanCanvas";
 
 /* ---------- Wave band: layered swells drifting at different speeds ---------- */
@@ -93,9 +94,12 @@ export function OceanFooter() {
         </div>
 
         <div className="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/85 via-black/50 to-transparent pt-16">
-          <div className="mx-auto flex w-full max-w-6xl flex-col items-start justify-between gap-2 px-5 pb-5 text-xs text-white/75 sm:flex-row sm:items-center">
-            <p>Built in Lagos for everyone, on Solana. Not financial advice. Long-tail tokens are high risk.</p>
-            <CoinGeckoAttribution className="text-white/80" />
+          <div className="mx-auto flex w-full max-w-6xl flex-col items-start justify-between gap-3 px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:flex-row sm:items-end">
+            <div className="max-w-2xl min-w-0 space-y-1 [text-shadow:0_1px_3px_rgb(0_0_0/0.9)]">
+              <p className="text-sm font-medium text-pretty text-white/90">{BRAND_LINE}</p>
+              <p className="text-[11px] leading-snug text-pretty text-white/65">{DISCLAIMER}</p>
+            </div>
+            <CoinGeckoAttribution className="shrink-0 text-xs text-white/80" />
           </div>
         </div>
       </div>

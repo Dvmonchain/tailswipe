@@ -1094,3 +1094,19 @@ changes.
   (buyable at $1.10). No restricted token was found among those checked, so
   the "restricted" path is unit-tested from a real frozen-account simulation
   (PAXG account 2Ji6oZ…pwLwF) rather than a live listing.
+
+## Tokenized-asset mints never open as memecoins; footer wording (8 Dec 2026)
+
+- Found during the first real TSLAx buy: searching "Tesla" in the top bar
+  returned TSLAx as a pool token, which opened `/token/[mint]` (meme Safety
+  Score 30 red, "You sniped", no tokenized-asset checks). `/token/[mint]` now
+  redirects any mint in the tokenized-asset list to `/asset/[id]`, so every
+  entry point (search, pasted address, old links) gets the Quality Score,
+  the buyability check and the tokenized buy sheet. The buy itself was fine.
+- Site footer: "Built in Lagos. Made for the world, on Solana." (brighter)
+  and one shared disclaimer (muted, smaller), also used on /how-it-works and
+  in the README: "Not financial advice. Crypto and tokenized assets are high
+  risk, and tokenized stocks and commodities are not the underlying assets
+  themselves." (`lib/disclaimer.ts`). Checked at 320, 375, 768 and 1440px:
+  no overflow, a soft shadow keeps it readable over the moonlight
+  (`docs/qa/footer-*.png`).

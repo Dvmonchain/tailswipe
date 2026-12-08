@@ -30,6 +30,16 @@ function findAsset(assets: UniverseAsset[], id: string) {
   return assets.find((a) => a.id === id) ?? assets.find((a) => a.id === `rwa:${id}`);
 }
 
+/**
+ * The /asset id for a Solana mint that is a tokenized asset (e.g. TSLAx → "tesla-xstock"), or null.
+ * Used so a tokenized stock opened by address (search, pasted mint) gets its Quality Score and the
+ * tokenized-asset buy flow, never the memecoin page.
+ */
+export async function assetIdForMint(mint: string): Promise<string | null> {
+  const u = await ensureUniverse().catch(() => null);
+  return u?.assets.find((a) => a.solanaMint === mint)?.id ?? null;
+}
+
 export async function getAssetDetail(id: string): Promise<AssetLookup> {
   const u = await ensureUniverse();
   if (!u) return { status: "loading" };

@@ -1140,3 +1140,45 @@ changes.
   the fee). Its success screen had no "You received" line because CoinGecko
   has no decimals for XAUT0; rows now fall back to the mint's own decimals,
   read during the buy check.
+
+## Pre-submission audit fixes (9 Dec 2026)
+
+A full audit against the hackathon rules, the original brief and later
+instructions. The owner approved every fix below.
+
+- **Analyst filters looked dead.** They did filter, but the table is sorted by
+  volume, so "Vol ≥ $1M" kept the same top rows and only the small count
+  changed. Some menu options (Issuer restricted, No Solana market, Checking)
+  match nothing today, and the issuer counts included hidden high-risk tokens
+  (xStocks said 417, picking it listed 105).
+  - Now the server returns facet counts (`facetCounts` in
+    `lib/assets/query.ts`). For each menu, rows are filtered by every *other*
+    filter, then counted per option, so "Liq ≥ $1M (21)" is exactly what
+    picking it lists.
+  - Options that would show nothing are disabled. An active filter is
+    highlighted, and "Clear filters" appears.
+  - Unit tests check that each count equals the real result. An e2e test
+    covers counts, disabled options, the highlight and clearing.
+- **Phone overflow at 375px:** the token page's Buy button was cut off (the
+  action row now wraps), and the endpoint list on /how-it-works pushed the page
+  sideways (long paths now break).
+- **Fresh servers (Vercel):** buy checks now run inside `after()`
+  (`lib/rwa/background.ts`), like the universe build, so they keep going after
+  the response.
+  - Until checks finish, the Wall Street banner fills with liquid Solana
+    tokens still being checked: "…" instead of ✓, plus "… more being checked".
+    It never shows an unchecked token as checked.
+  - Measured on a cold production build: the banner was full within about a
+    minute.
+- **Disclaimer:** the swipe screen footer now uses the shared `DISCLAIMER`, the
+  same wording as the site footer, /how-it-works and the README. On phones the
+  attribution flows inline after it, so the footer is no taller than before.
+  Page-specific notes (compare, wallet, onboarding) stay as they are.
+- **README:** added screenshots, a current Mermaid architecture diagram,
+  "Limitations and roadmap", a Disclaimer section and a Team section.
+- **Flaky e2e found:** the RWA buy-sheet test failed whenever the US market was
+  closed. The closed note takes a line, and at 375×812 the card hides its
+  stats row to fit (by design). The test now pins the clock to market hours.
+- **Fresh-clone check:** a clean clone with only `COINGECKO_API_KEY` installed
+  in 7 s, built cleanly and served live data. On a cold start, the stock tabs
+  load in about 1–2 minutes.

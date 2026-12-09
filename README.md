@@ -31,6 +31,15 @@ data in the app.
 
 **Live app:** `<your Vercel URL>` · **Demo video:** `<video link>`
 
+<p align="center">
+  <img src="docs/screenshots/swipe-phone.png" alt="Tailswipe Swipe mode on a phone: a memecoin card with its Safety Score, price, summary and Skip / Save / Snipe buttons" width="260">
+  &nbsp;
+  <img src="docs/screenshots/swipe-desktop.png" alt="Tailswipe Swipe mode on desktop: the card stack with a details side panel" width="520">
+</p>
+<p align="center">
+  <img src="docs/screenshots/analyst-desktop.png" alt="Tailswipe Analyst mode: a screener of memecoins and tokenized stocks, ETFs and commodities with market strip, filters and scores" width="790">
+</p>
+
 ---
 
 ## Contents
@@ -44,6 +53,9 @@ data in the app.
 - [Eligibility and market hours](#eligibility-and-market-hours)
 - [Testing](#testing)
 - [Architecture](#architecture)
+- [Limitations and roadmap](#limitations-and-roadmap)
+- [Disclaimer](#disclaimer)
+- [Team](#team)
 
 ## Features
 
@@ -388,8 +400,8 @@ the breakdown on every asset).
 
 | Suite | What it covers |
 |---|---|
-| `pnpm check` | Strict typecheck, lint, 252 unit tests: scores, feeds, ticker rules, RWA buyability (from real simulation samples), screener query, compare maths, CSV, treemap, heatmap recompute, watchlist merge and signature check, market hours |
-| `pnpm test:e2e` | 84 Playwright tests at 375px and 1440px. Swipe and buy flow with a fake Wallet Standard wallet; RWA cards and market hours; Analyst flow (Stocks → green only → sort by volume → open detail → chart readout); compare, CSV, heatmap; watchlist; axe accessibility on every main page |
+| `pnpm check` | Strict typecheck, lint, 254 unit tests: scores, feeds, ticker rules, RWA buyability (from real simulation samples), screener query, compare maths, CSV, treemap, heatmap recompute, watchlist merge and signature check, market hours |
+| `pnpm test:e2e` | 86 Playwright tests at 375px and 1440px. Swipe and buy flow with a fake Wallet Standard wallet; RWA cards and market hours; Analyst flow (Stocks → green only → sort by volume → open detail → chart readout); compare, CSV, heatmap; watchlist; axe accessibility on every main page |
 | `pnpm test:live` | 34 live steps against the real CoinGecko API through the running app: all 6 Swipe feeds, token and asset pages and charts, holders, prices, wallet PnL, search, rates, screener filters and sort, market strip, heatmap, compare and CSV |
 
 ## Architecture
@@ -400,6 +412,42 @@ the breakdown on every asset).
 - **Data and validation:** TanStack Query, zod.
 - **Security:** CSP and security headers, per-IP rate limits, and one error
   shape `{ error: { code, message } }`. Analytics are anonymous counters only.
+
+```mermaid
+flowchart LR
+  subgraph Browser
+    UI["Swipe and Analyst UI<br/>React, TanStack Query"]
+    WAL["Your wallet<br/>Phantom, Solflare, Backpack (Wallet Standard)"]
+    LS[("localStorage<br/>settings, watchlist, snipes")]
+  end
+
+  subgraph Server["Next.js route handlers (Vercel)"]
+    API["/api/* routes<br/>zod, per-IP rate limit"]
+    FEED["Feeds and screener<br/>memes + tokenized assets"]
+    SCORE["Safety Score and<br/>Asset Quality Score"]
+    BUY["$1 buy check<br/>Jupiter order + simulation"]
+    CGC["CoinGecko client<br/>cache, dedupe, retry"]
+    CACHE[("Cache<br/>in-memory, or Upstash Redis")]
+  end
+
+  CG[("CoinGecko Pro API<br/>onchain, coins, categories, rates")]
+  JUP[("Jupiter Swap API")]
+  RPC[("Solana RPC")]
+  SOL[("Solana mainnet")]
+
+  UI -->|fetch| API
+  API --> FEED --> CGC --> CG
+  FEED --> SCORE
+  FEED --> BUY
+  BUY --> JUP
+  BUY -->|mint facts, simulate| RPC
+  CGC <--> CACHE
+  BUY <--> CACHE
+  API -->|"/swap/order, /swap/execute"| JUP
+  UI -->|sign| WAL
+  JUP --> SOL
+  UI <--> LS
+```
 
 More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), the decision log
 [docs/DECISIONS.md](docs/DECISIONS.md), and real API responses in
@@ -419,6 +467,57 @@ lib/compare/ lib/export/ lib/watchlist/ lib/swap/ lib/jupiter/ lib/solana/ lib/b
 e2e/              Playwright tests and fixtures recorded from the live API
 scripts/          live-check.mjs, probe-endpoints.mjs
 ```
+
+## Limitations and roadmap
+
+**Limitations today**
+
+- **One server's memory by default.** Without Upstash Redis, each server keeps
+  its own cache. A brand-new server (for example a fresh Vercel instance) needs
+  a minute or two to build the tokenized-asset list and run the $1 buy checks.
+  Until then, assets show "Checking…" (buying still works).
+- **The buy check uses a reference wallet.** It simulates a $1 buy from a
+  public wallet. Your own wallet is checked again (simulated, nothing sent)
+  right before you sign, because issuers can treat wallets differently.
+- **Tokenized assets aren't for everyone.** Some issuers exclude US persons and
+  other countries. Tailswipe shows the issuer's terms but can't check your
+  eligibility.
+- **Summaries are templates** written from the data, unless an Anthropic key is
+  set.
+- **Without a Jupiter key**, quotes and buy checks share Jupiter's keyless rate
+  limit, so checks run slowly (about one every 2 seconds).
+- **Holder counts and some metadata** are missing for very new tokens; the
+  scores mark lower confidence when data is missing.
+
+**Roadmap**
+
+1. **Nigeria first:** naira prices, small default amounts and plain-English
+   cards for first-time buyers.
+2. **Then Africa:** Kenya, Ghana and South Africa (KES, GHS and ZAR are already
+   supported).
+3. **Then other emerging markets:** India, Brazil, the Philippines, Indonesia,
+   Turkey and Mexico.
+4. **Ajo-style group buys:** friends pool small amounts into one basket, the
+   way a savings circle (ajo / esusu) works, with every buy still approved in
+   each person's own wallet.
+5. **Alerts:** price and score-change alerts for your watchlist, so a token
+   turning red reaches you before you open the app.
+
+## Disclaimer
+
+Not financial advice. Crypto and tokenized assets are high risk, and tokenized
+stocks and commodities are not the underlying assets themselves.
+
+- Red (high-risk) tokens are hidden by default and need an extra confirmation
+  to buy.
+- Tokenized assets may not be available in your country. Check the issuer's
+  terms.
+- Every buy is approved in your own wallet. Tailswipe never holds your funds or
+  keys.
+
+## Team
+
+- `<your name>` · `<X handle>` · Lagos, Nigeria
 
 ## Data attribution
 

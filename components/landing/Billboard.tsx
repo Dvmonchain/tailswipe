@@ -920,13 +920,17 @@ function StocksDemo({ lit }: { lit: boolean }) {
 /* ------------------------------------------------------------------ */
 
 interface WallStreet {
-  rows: { id: string; symbol: string; change: number | null; gold: boolean }[];
+  /** checked: passed the $1 test buy; false = traded on Solana, test buy still running. */
+  rows: { id: string; symbol: string; change: number | null; gold: boolean; checked: boolean }[];
   /** Tokenized assets that passed the $1 test buy on Solana right now; null while loading. */
   buyable: number | null;
+  /** Some shown rows are still being checked (a fresh server, e.g. a new Vercel instance). */
+  checking: boolean;
 }
 
 type AssetsPage = { rows: AssetRow[]; total: number };
-const assetsUrl = (q: string) => `/api/assets?${q}&buyStatus=buyable&sort=volume&dir=desc&showRisky=true`;
+const assetsUrl = (q: string, status: "buyable" | "checking" = "buyable") =>
+  `/api/assets?${q}&buyStatus=${status}${status === "checking" ? "&minLiquidity=10000" : ""}&sort=volume&dir=desc&showRisky=true`;
 
 /**
  * Live data for the banner: the most traded tokenized stocks and gold that passed the $1 test buy,
@@ -939,12 +943,42 @@ function useWallStreet(enabled: boolean): WallStreet | null {
   const gold = useQuery({ ...opts, queryKey: ["wall", "commodity"], queryFn: () => fetchJson<AssetsPage>(assetsUrl("class=commodity&limit=1")) });
   const etf = useQuery({ ...opts, queryKey: ["wall", "etf"], queryFn: () => fetchJson<AssetsPage>(assetsUrl("class=etf&limit=1")) });
   const pre = useQuery({ ...opts, queryKey: ["wall", "pre_ipo"], queryFn: () => fetchJson<AssetsPage>(assetsUrl("class=pre_ipo&limit=1")) });
+  // Fresh server: until the test buys finish, fill the sign with liquid Solana tokens still being
+  // checked (shown without the ✓), instead of leaving it empty.
+  const stockShort = stock.data !== undefined && stock.data.rows.length < 3;
+  const goldShort = gold.data !== undefined && gold.data.rows.length < 1;
+  const stockChecking = useQuery({
+    ...opts,
+    enabled: enabled && stockShort,
+    queryKey: ["wall", "stock", "checking"],
+    queryFn: () => fetchJson<AssetsPage>(assetsUrl("class=stock&limit=3", "checking")),
+  });
+  const goldChecking = useQuery({
+    ...opts,
+    enabled: enabled && goldShort,
+    queryKey: ["wall", "commodity", "checking"],
+    queryFn: () => fetchJson<AssetsPage>(assetsUrl("class=commodity&limit=1", "checking")),
+  });
   if (!stock.data) return null;
-  const pick = (r: AssetRow, isGold: boolean) => ({ id: r.id, symbol: r.symbol, change: r.change24hPct, gold: isGold });
-  const rows = [...stock.data.rows.slice(0, 3).map((r) => pick(r, false)), ...(gold.data?.rows ?? []).slice(0, 1).map((r) => pick(r, true))];
+  const pick = (r: AssetRow, isGold: boolean, checked: boolean) => ({
+    id: r.id,
+    symbol: r.symbol,
+    change: r.change24hPct,
+    gold: isGold,
+    checked,
+  });
+  const stocks = [
+    ...stock.data.rows.map((r) => pick(r, false, true)),
+    ...(stockShort ? (stockChecking.data?.rows ?? []) : []).map((r) => pick(r, false, false)),
+  ].slice(0, 3);
+  const golds = [
+    ...(gold.data?.rows ?? []).map((r) => pick(r, true, true)),
+    ...(goldShort ? (goldChecking.data?.rows ?? []) : []).map((r) => pick(r, true, false)),
+  ].slice(0, 1);
+  const rows = [...stocks, ...golds];
   const parts = [stock.data, gold.data, etf.data, pre.data];
   const buyable = parts.every(Boolean) ? parts.reduce((n, p) => n + (p?.total ?? 0), 0) : null;
-  return { rows, buyable };
+  return { rows, buyable, checking: rows.some((r) => !r.checked) };
 }
 
 /** Big, few words: the facade is seen side-on, so every line is a headline. */
@@ -973,7 +1007,13 @@ function WallStreetBanner({ wall, top }: { wall: WallStreet | null; top: number 
             <li key={r.id} className="ts-wall-row font-mono" style={{ animationDelay: `${k * 160}ms` }}>
               <span className="flex items-baseline justify-end gap-3">
                 <span className="text-[44px] leading-none font-black">{r.symbol}</span>
-                <span className="text-safe text-[40px] leading-none font-black">✓</span>
+                {r.checked ? (
+                  <span className="text-safe text-[40px] leading-none font-black">✓</span>
+                ) : (
+                  <span className="text-[40px] leading-none font-black text-white/40" title="Test buy running">
+                    …
+                  </span>
+                )}
               </span>
               <span className="mt-1 flex items-baseline justify-end gap-3">
                 {r.gold && <span className="text-[26px] font-bold text-[#ffd23f]">GOLD</span>}
@@ -993,6 +1033,7 @@ function WallStreetBanner({ wall, top }: { wall: WallStreet | null; top: number 
           <br />
           Solana now
         </p>
+        {wall?.checking && <p className="mt-2 text-[22px] font-semibold text-white/60">… more being checked</p>}
         <p className="mt-5 text-[20px] leading-snug font-semibold text-white/60">
           ✓ passed a real
           <br />

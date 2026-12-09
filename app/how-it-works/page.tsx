@@ -114,7 +114,7 @@ export default function HowItWorks() {
                     href={e.docs}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-sol-teal hover:underline"
+                    className="text-sol-teal min-w-0 break-all hover:underline"
                   >
                     {e.path}
                   </a>

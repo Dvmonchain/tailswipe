@@ -179,7 +179,7 @@ function TokenBody({ detail }: { detail: TokenDetail }) {
         <SafetyBadge level={c.safety.level} score={c.safety.score} />
       </div>
 
-      <div className="flex items-end justify-between gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="font-mono text-3xl font-semibold tabular-nums">{money(c.priceUsd)}</p>
           <p className="text-muted-foreground text-sm">
@@ -191,7 +191,7 @@ function TokenBody({ detail }: { detail: TokenDetail }) {
             today
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <TokenStar card={c} />
           <ShareMenu card={c} variant="icon" />
           {c.safety.level !== "red" && (

@@ -1,4 +1,5 @@
 import { after } from "next/server";
+import { keepRwaWorkAlive } from "@/lib/rwa/background";
 import { z } from "zod";
 import { trackSoon } from "@/lib/analytics";
 import { handleError, parseQuery, rateLimit } from "@/lib/api/http";
@@ -50,6 +51,7 @@ export async function GET(req: Request) {
 
   try {
     const body = await getSwipeFeed(q.data, schedule);
+    keepRwaWorkAlive();
     trackSoon("feed_served");
     // A still-building tokenized-asset list shouldn't be cached by the browser.
     return Response.json(body, { headers: { "cache-control": `private, max-age=${body.loading ? 0 : 15}` } });

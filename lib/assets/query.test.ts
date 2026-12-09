@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { queryRows, type RowQuery } from "./query";
+import { facetCounts, queryRows, type RowQuery } from "./query";
 import type { AssetRow } from "./types";
 
 const row = (
@@ -116,5 +116,28 @@ describe("screener query", () => {
   it("solanaOnly only drops tokens with no Solana mint; buyStatus filters one status", () => {
     expect(queryRows(gateRows(), { ...base, solanaOnly: true }).total).toBe(6);
     expect(queryRows(gateRows(), { ...base, buyStatus: "restricted" }).rows.map((r) => r.id)).toEqual(["kyc"]);
+  });
+});
+
+describe("facet counts (Analyst menu numbers)", () => {
+  const rows = [
+    row("a", { volume24hUsd: 2_000_000, solanaLiquidityUsd: 2_000_000 }),
+    row("b", { volume24hUsd: 50_000, solanaLiquidityUsd: 20_000, buyStatus: "not_on_solana" }, "yellow"),
+    row("c", { volume24hUsd: 500, solanaLiquidityUsd: 0 }, "red"),
+  ];
+
+  it("each option's count equals what picking it would return", () => {
+    const q: RowQuery = { ...base, showRisky: false, minLiquidity: 10_000 };
+    const f = facetCounts(rows, q);
+    expect(f.minLiquidity).toEqual({ "0": 2, "10000": 2, "100000": 1, "1000000": 1 });
+    expect(f.minVolume["1000000"]).toBe(queryRows(rows, { ...q, minVolume: 1_000_000 }).total);
+    expect(f.buyStatus.not_on_solana).toBe(queryRows(rows, { ...q, buyStatus: "not_on_solana" }).total);
+    expect(f.level).toEqual({ any: 2, green: 1, yellow: 1, red: 0 });
+  });
+
+  it("a menu's own filter never shrinks its own counts", () => {
+    const f = facetCounts(rows, { ...base, minVolume: 1_000_000 });
+    expect(f.minVolume["0"]).toBe(3);
+    expect(f.level.any).toBe(1);
   });
 });

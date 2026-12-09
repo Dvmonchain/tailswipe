@@ -92,7 +92,7 @@ language and local currency, keeps buys small and wallet-approved, and gives
 power users a real screener.
 
 **Quality**
-- 252 unit tests; 84 Playwright e2e tests at 375px and 1440px with axe
+- 254 unit tests; 86 Playwright e2e tests at 375px and 1440px with axe
   accessibility checks.
 - A live check that drives every feature against the real CoinGecko API
   (34/34 passing).

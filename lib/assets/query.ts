@@ -139,3 +139,58 @@ export function queryRows(all: readonly AssetRow[], q: RowQuery): RowQueryResult
 
   return { rows: rows.slice(q.offset, q.offset + q.limit), total: rows.length, hiddenRisky };
 }
+
+/** Thresholds offered by the Analyst liquidity and volume menus (USD). */
+export const LIQ_STEPS = [10_000, 100_000, 1_000_000] as const;
+export const VOL_STEPS = [10_000, 100_000, 1_000_000] as const;
+
+type Facet = "level" | "issuer" | "buyStatus" | "minLiquidity" | "minVolume";
+
+/** How many rows each menu option would give, keeping every other filter as it is. */
+export interface FacetCounts {
+  level: Record<"any" | "green" | "yellow" | "red", number>;
+  issuer: Record<string, number> & { any: number };
+  buyStatus: Record<BuyStatus | "any", number>;
+  minLiquidity: Record<string, number>;
+  minVolume: Record<string, number>;
+}
+
+/**
+ * Facet counts for the Analyst menus. For each menu, rows are filtered by everything except that
+ * menu, then counted per option, so "Liq ≥ $1M (21)" is exactly what picking it would list.
+ */
+export function facetCounts(all: readonly AssetRow[], q: RowQuery): FacetCounts {
+  const without = (skip: Facet) =>
+    queryRows(all, { ...q, [skip]: undefined, offset: 0, limit: Number.MAX_SAFE_INTEGER }).rows;
+
+  const level = { any: 0, green: 0, yellow: 0, red: 0 };
+  for (const r of without("level")) {
+    level.any++;
+    const l = r.score?.level;
+    if (l) level[l]++;
+  }
+  const issuer: FacetCounts["issuer"] = { any: 0 };
+  for (const r of without("issuer")) {
+    issuer.any++;
+    const id = r.rwa?.issuerId;
+    if (id) issuer[id] = (issuer[id] ?? 0) + 1;
+  }
+  const buyStatus = { any: 0, buyable: 0, restricted: 0, no_liquidity: 0, not_on_solana: 0, checking: 0 };
+  for (const r of without("buyStatus")) {
+    buyStatus.any++;
+    buyStatus[r.buyStatus]++;
+  }
+  const steps = (skip: "minLiquidity" | "minVolume", list: readonly number[], v: (r: AssetRow) => number | null) => {
+    const rows = without(skip);
+    const out: Record<string, number> = { "0": rows.length };
+    for (const s of list) out[String(s)] = rows.filter((r) => (v(r) ?? 0) >= s).length;
+    return out;
+  };
+  return {
+    level,
+    issuer,
+    buyStatus,
+    minLiquidity: steps("minLiquidity", LIQ_STEPS, (r) => r.solanaLiquidityUsd),
+    minVolume: steps("minVolume", VOL_STEPS, (r) => r.volume24hUsd),
+  };
+}

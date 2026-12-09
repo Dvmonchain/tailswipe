@@ -39,6 +39,7 @@ import { CardSkeleton } from "./CardSkeleton";
 import { CardStack } from "./CardStack";
 import { CoolingDown, FeedEmpty, FeedError, NoBuyableYet, RwaLoading } from "./FeedStates";
 import { buyBlock } from "@/lib/rwa/buyUi";
+import { DISCLAIMER } from "@/lib/disclaimer";
 import type { SwipeCardHandle } from "./SwipeCard";
 
 /** Loaded on the first Buy tap, so it stays off the first-paint path. */
@@ -172,11 +173,11 @@ export function SwipeScreen({
 
       <Onboarding />
       <footer className="text-muted-foreground flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5 px-4 pb-[max(0.5rem,env(safe-area-inset-bottom))] text-center text-[11px] text-balance sm:justify-between">
-        <span>
-          Not financial advice. Long-tail tokens are high risk; tokenized stocks are not the shares
-          themselves.
+        <span className="sm:hidden">
+          {DISCLAIMER} <CoinGeckoAttribution className="inline text-[11px]" />
         </span>
-        <CoinGeckoAttribution />
+        <span className="hidden sm:inline">{DISCLAIMER}</span>
+        <CoinGeckoAttribution className="hidden sm:inline-flex" />
       </footer>
     </AppShell>
   );

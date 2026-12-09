@@ -11,7 +11,7 @@ import { ApiTag } from "@/components/api/ApiTag";
 import { ModeToggle } from "@/components/shell/ModeToggle";
 import { TokenAvatar } from "@/components/token/TokenAvatar";
 import { assetHref, tradableLabel } from "@/lib/assets/links";
-import { SORT_KEYS, type SortKey } from "@/lib/assets/query";
+import { LIQ_STEPS, SORT_KEYS, VOL_STEPS, type SortKey } from "@/lib/assets/query";
 import type { ScreenerResult } from "@/lib/assets/screener";
 import { ASSET_TABS, type AssetRow, type AssetTab } from "@/lib/assets/types";
 import { fetchJson } from "@/lib/client/api";
@@ -31,8 +31,10 @@ const PAGE = 50;
 type Level = "green" | "yellow" | "red";
 type Resp = ScreenerResult & { nextCursor: number | null; generatedAt: string };
 
-const LIQ_OPTIONS = [0, 10_000, 100_000, 1_000_000];
-const VOL_OPTIONS = [0, 10_000, 100_000, 1_000_000];
+const LIQ_OPTIONS = [0, ...LIQ_STEPS];
+const VOL_OPTIONS = [0, ...VOL_STEPS];
+/** Option label with its live result count, e.g. "Liq ≥ $1M (21)". */
+const withCount = (text: string, n: number | undefined) => (n === undefined ? text : `${text} (${n.toLocaleString("en-US")})`);
 const LEVEL_DOT: Record<Level, string> = { green: "bg-safe", yellow: "bg-warn", red: "bg-danger" };
 const LEVEL_TEXT: Record<Level, string> = { green: "text-safe", yellow: "text-warn", red: "text-danger" };
 const TONE: Record<string, string> = {
@@ -142,7 +144,13 @@ export function Screener() {
     refetchInterval: (q) => (q.state.data?.loading ? 5_000 : 60_000),
   });
   const d = query.data;
+  const f = d?.facets;
   const rows = d?.rows ?? [];
+  const activeFilters = Boolean(s.level || s.issuer || s.buy || s.minLiq || s.minVol || s.q);
+  const clearFilters = () => {
+    setSearch("");
+    set({ level: "", issuer: "", buy: "", minLiq: 0, minVol: 0, q: "" });
+  };
   const from = d && d.total ? s.page * PAGE + 1 : 0;
   const to = d ? Math.min(d.total, (s.page + 1) * PAGE) : 0;
 
@@ -177,12 +185,14 @@ export function Screener() {
           label="Score level"
           value={s.level}
           onChange={(v) => set({ level: v as Level | "" })}
-          options={[
-            ["", "Any level"],
-            ["green", "Green only"],
-            ["yellow", "Yellow only"],
-            ["red", "Red only"],
-          ]}
+          options={(
+            [
+              ["", "Any level", "any"],
+              ["green", "Green only", "green"],
+              ["yellow", "Yellow only", "yellow"],
+              ["red", "Red only", "red"],
+            ] as const
+          ).map(([v, t, k]) => opt(v, t, f?.level[k], s.level))}
         />
         {s.tab !== "meme" && (
           <Select
@@ -190,8 +200,8 @@ export function Screener() {
             value={s.issuer}
             onChange={(v) => set({ issuer: v })}
             options={[
-              ["", "Any issuer"],
-              ...(d?.issuers ?? []).map((i) => [i.id, `${i.name} (${i.count})`] as [string, string]),
+              opt("", "Any issuer", f?.issuer.any, s.issuer),
+              ...(d?.issuers ?? []).map((i) => opt(i.id, i.name, i.count, s.issuer)),
             ]}
           />
         )}
@@ -201,9 +211,9 @@ export function Screener() {
             value={s.buy}
             onChange={(v) => set({ buy: v as BuyStatus | "" })}
             options={[
-              ["", "Any buy status"],
-              ...(["buyable", "restricted", "no_liquidity", "not_on_solana", "checking"] as const).map(
-                (k) => [k, BUY_STATUS_FILTER_LABEL[k]] as [string, string],
+              opt("", "Any buy status", f?.buyStatus.any, s.buy),
+              ...(["buyable", "restricted", "no_liquidity", "not_on_solana", "checking"] as const).map((k) =>
+                opt(k, BUY_STATUS_FILTER_LABEL[k], f?.buyStatus[k], s.buy),
               ),
             ]}
           />
@@ -212,20 +222,37 @@ export function Screener() {
           label="Minimum Solana liquidity"
           value={String(s.minLiq)}
           onChange={(v) => set({ minLiq: Number(v) })}
-          options={LIQ_OPTIONS.map((v) => [
-            String(v),
-            v ? `Liq ≥ ${money(v, { compact: true, whole: true })}` : "Any liquidity",
-          ])}
+          options={LIQ_OPTIONS.map((v) =>
+            opt(
+              String(v),
+              v ? `Liq ≥ ${money(v, { compact: true, whole: true })}` : "Any liquidity",
+              f?.minLiquidity[String(v)],
+              String(s.minLiq),
+            ),
+          )}
         />
         <Select
           label="Minimum 24h volume"
           value={String(s.minVol)}
           onChange={(v) => set({ minVol: Number(v) })}
-          options={VOL_OPTIONS.map((v) => [
-            String(v),
-            v ? `Vol ≥ ${money(v, { compact: true, whole: true })}` : "Any volume",
-          ])}
+          options={VOL_OPTIONS.map((v) =>
+            opt(
+              String(v),
+              v ? `Vol ≥ ${money(v, { compact: true, whole: true })}` : "Any volume",
+              f?.minVolume[String(v)],
+              String(s.minVol),
+            ),
+          )}
         />
+        {activeFilters && (
+          <button
+            type="button"
+            onClick={clearFilters}
+            className="text-muted-foreground hover:text-foreground inline-flex h-9 items-center gap-1 rounded-full px-3 text-sm ring-1 ring-white/10"
+          >
+            <X className="size-3.5" aria-hidden /> Clear filters
+          </button>
+        )}
         {/* Phones: sorting lives in a menu (no column headers on cards). */}
         <Select
           className="md:hidden"
@@ -337,6 +364,14 @@ export function Screener() {
   );
 }
 
+/** [value, label, disabled]. */
+type Opt = [string, string, boolean?];
+
+/** A menu option with its live count; options that would show nothing are disabled (unless selected). */
+function opt(value: string, text: string, count: number | undefined, current: string): Opt {
+  return [value, withCount(text, count), count === 0 && value !== current && value !== ""];
+}
+
 function Select({
   label,
   value,
@@ -347,9 +382,11 @@ function Select({
   label: string;
   value: string;
   onChange: (v: string) => void;
-  options: [string, string][];
+  options: Opt[];
   className?: string;
 }) {
+  // The first option is "Any …": anything else is an active filter and gets highlighted.
+  const active = value !== (options[0]?.[0] ?? "");
   return (
     <label className={cn("relative", className)}>
       <span className="sr-only">{label}</span>
@@ -357,10 +394,13 @@ function Select({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         aria-label={label}
-        className="bg-surface focus-visible:ring-ring h-9 max-w-[200px] rounded-full px-3 text-sm ring-1 ring-white/10 outline-none focus-visible:ring-2"
+        className={cn(
+          "bg-surface focus-visible:ring-ring h-9 max-w-[220px] rounded-full px-3 text-sm ring-1 outline-none focus-visible:ring-2",
+          active ? "bg-honey/10 text-honey ring-honey/60 font-medium" : "ring-white/10",
+        )}
       >
-        {options.map(([v, t]) => (
-          <option key={v} value={v}>
+        {options.map(([v, t, disabled]) => (
+          <option key={v} value={v} disabled={disabled}>
             {t}
           </option>
         ))}

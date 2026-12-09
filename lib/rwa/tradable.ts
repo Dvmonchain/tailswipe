@@ -103,6 +103,8 @@ type Job = { mint: string; priority: number };
 const queue = new Map<string, Job>();
 const retries = new Map<string, number>();
 let running = false;
+/** The drain in progress, so route handlers can hand it to `after()` and keep it alive on Vercel. */
+let draining: Promise<void> | null = null;
 
 /** Cached result, or "checking" (and the mint is queued). */
 export async function getRoute(mint: string, priority = 0): Promise<RouteInfo> {
@@ -132,7 +134,12 @@ export function enqueueTradable(jobs: Job[]) {
     const prev = queue.get(j.mint);
     if (!prev || prev.priority < j.priority) queue.set(j.mint, j);
   }
-  if (!running) void drain();
+  if (!running) draining = drain().finally(() => (draining = null));
+}
+
+/** Buy checks still running in this process, or null. Pass to `after()` from route handlers. */
+export function currentBuyChecks(): Promise<void> | null {
+  return draining;
 }
 
 export function tradableQueueSize() {

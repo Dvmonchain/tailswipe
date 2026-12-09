@@ -317,6 +317,9 @@ test.describe("tokenized stocks (RWA)", () => {
   const shown = (c: typeof spcx) => c!.name.replace(` (${c!.rwa.issuerName})`, "");
 
   test("switch to Stocks → RWA card → swipe → buy sheet pays with USDC", async ({ page }) => {
+    // US market open (Tue 11:00 New York): a closed market adds a note line, and at 375×812 the
+    // card then makes room by hiding the stats row this test reads.
+    await page.clock.setFixedTime(new Date("2026-12-08T16:00:00Z"));
     await installTestWallet(page);
     await mockApi(page, { usdcUnits: 25_000_000 });
     await page.goto("/swipe");
@@ -604,6 +607,39 @@ test.describe("Analyst mode", () => {
     }
     await page.getByRole("combobox", { name: "Buyable on Solana" }).selectOption("restricted");
     await expect.poll(() => urls.some((u) => u.searchParams.get("buyStatus") === "restricted")).toBe(true);
+  });
+
+  test("filter menus show live counts, disable empty options, and highlight what's active", async ({ page }) => {
+    await mockApi(page);
+    const urls = recordAssetRequests(page);
+    // Registered after mockApi, so it wins: the fixture plus the server's per-option counts.
+    await page.route("**/api/assets?*", (r) =>
+      r.fulfill({
+        json: {
+          ...ASSETS,
+          facets: {
+            level: { any: 12, green: 9, yellow: 3, red: 0 },
+            issuer: { any: 12 },
+            buyStatus: { any: 12, buyable: 12, restricted: 0, no_liquidity: 0, not_on_solana: 0, checking: 0 },
+            minLiquidity: { "0": 12, "10000": 8, "100000": 5, "1000000": 2 },
+            minVolume: { "0": 12, "10000": 10, "100000": 6, "1000000": 3 },
+          },
+        },
+      }),
+    );
+    await page.goto("/analyst?class=stock");
+    const liq = page.getByRole("combobox", { name: "Minimum Solana liquidity" });
+    await expect(liq.locator("option", { hasText: "Liq ≥ $1M (2)" })).toHaveCount(1);
+    const buy = page.getByRole("combobox", { name: "Buyable on Solana" });
+    await expect(buy.locator("option[value=restricted]")).toBeDisabled();
+    await expect(buy.locator("option[value=buyable]")).toBeEnabled();
+
+    await liq.selectOption("100000");
+    await expect.poll(() => urls.some((u) => u.searchParams.get("minLiquidity") === "100000")).toBe(true);
+    await expect(liq).toHaveClass(/ring-honey/);
+    await page.getByRole("button", { name: "Clear filters" }).click();
+    await expect(liq).toHaveValue("0");
+    await expect(page.getByRole("button", { name: "Clear filters" })).toHaveCount(0);
   });
 
   test("analyst page is accessible", async ({ page }) => {

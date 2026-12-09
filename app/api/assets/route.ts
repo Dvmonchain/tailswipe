@@ -3,7 +3,7 @@ import { handleError, parseQuery, rateLimit } from "@/lib/api/http";
 import { getScreener } from "@/lib/assets/screener";
 import { ScreenerQuerySchema, toRowQuery } from "@/lib/assets/screenerQuery";
 import type { Scheduler } from "@/lib/feed/pipeline";
-import { currentBuild } from "@/lib/rwa/resolver";
+import { keepRwaWorkAlive } from "@/lib/rwa/background";
 
 // The RWA resolver keeps running after the response; give it room on Vercel.
 export const maxDuration = 300;
@@ -22,8 +22,7 @@ export async function GET(req: Request) {
   try {
     const { tab, rq } = toRowQuery(q);
     const res = await getScreener(tab, rq, schedule);
-    const build = currentBuild();
-    if (build) after(() => build.catch(() => {}));
+    keepRwaWorkAlive();
     const next = q.cursor + q.limit < res.total ? q.cursor + q.limit : null;
     return Response.json(
       { ...res, nextCursor: next, generatedAt: new Date().toISOString() },

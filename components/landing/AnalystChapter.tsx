@@ -91,14 +91,19 @@ function MiniStrip() {
   const money = useMoney();
   const o = useOverview().data;
   const items: { label: string; value: React.ReactNode }[] = [
-    { label: "Crypto market cap", value: o?.totalMarketCapUsd != null ? money(o.totalMarketCapUsd, { compact: true }) : null },
+    {
+      label: "Crypto market cap",
+      value: o?.totalMarketCapUsd != null ? money(o.totalMarketCapUsd, { compact: true }) : null,
+    },
     { label: "BTC dominance", value: o?.btcDominancePct != null ? `${o.btcDominancePct.toFixed(1)}%` : null },
     {
       label: "Fear & Greed",
       value: o?.fearGreed ? (
         <>
           {o.fearGreed.value}{" "}
-          <span className="text-muted-foreground font-sans text-[11px] font-semibold">{o.fearGreed.label}</span>
+          <span className="text-muted-foreground font-sans text-[11px] font-semibold">
+            {o.fearGreed.label}
+          </span>
         </>
       ) : null,
     },
@@ -111,9 +116,13 @@ function MiniStrip() {
     <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
       {items.map((i) => (
         <div key={i.label} className="rounded-xl bg-white/[0.03] px-3 py-2 ring-1 ring-white/[0.05]">
-          <dt className="text-muted-foreground truncate text-[10px] font-semibold tracking-wide uppercase">{i.label}</dt>
+          <dt className="text-muted-foreground truncate text-[10px] font-semibold tracking-wide uppercase">
+            {i.label}
+          </dt>
           <dd className="mt-0.5 truncate font-mono text-sm font-bold tabular-nums">
-            {i.value ?? <span className="bg-muted/50 inline-block h-4 w-16 animate-pulse rounded align-middle" />}
+            {i.value ?? (
+              <span className="bg-muted/50 inline-block h-4 w-16 animate-pulse rounded align-middle" />
+            )}
           </dd>
         </div>
       ))}
@@ -161,11 +170,15 @@ function MiniTable({ rows }: { rows: AssetRow[] }) {
                       <TokenAvatar src={r.imageUrl} symbol={r.symbol} size={22} />
                       <span className="min-w-0">
                         <span className="block truncate font-bold">{r.symbol}</span>
-                        <span className="text-muted-foreground block truncate text-[10px]">{r.rwa?.issuerName}</span>
+                        <span className="text-muted-foreground block truncate text-[10px]">
+                          {r.rwa?.issuerName}
+                        </span>
                       </span>
                     </span>
                   </th>
-                  <td className="px-2 py-1.5 text-right font-mono tabular-nums max-sm:hidden">{money(r.priceUsd, { subscript: true })}</td>
+                  <td className="px-2 py-1.5 text-right font-mono tabular-nums max-sm:hidden">
+                    {money(r.priceUsd, { subscript: true })}
+                  </td>
                   <td
                     className={cn(
                       "px-2 py-1.5 text-right font-mono tabular-nums",
@@ -202,7 +215,9 @@ function MiniTable({ rows }: { rows: AssetRow[] }) {
 }
 
 function MiniHeatmap() {
-  const cells = (useHeatmapData("tokenized").data?.cells ?? []).filter((c) => c.marketCapUsd > 0).slice(0, 12);
+  const cells = (useHeatmapData("tokenized").data?.cells ?? [])
+    .filter((c) => c.marketCapUsd > 0)
+    .slice(0, 12);
   const rects = squarify(
     cells.map((c) => c.marketCapUsd),
     100,
@@ -236,7 +251,9 @@ function MiniHeatmap() {
                     title={`${c.name}: ${pct(c.change24hPct)}`}
                   >
                     <span className={cn("leading-tight", big ? "" : "sr-only")}>
-                      <span className="block truncate text-[10px] font-bold">{c.name.replace(/^Tokenized /, "")}</span>
+                      <span className="block truncate text-[10px] font-bold">
+                        {c.name.replace(/^Tokenized /, "")}
+                      </span>
                       <span className="block font-mono text-[10px] tabular-nums">{pct(c.change24hPct)}</span>
                     </span>
                   </span>
@@ -283,7 +300,15 @@ function MiniCompare({ rows }: { rows: AssetRow[] }) {
               role="img"
               aria-label={`7-day change: ${series.map((s) => `${s.row.symbol} ${pct(s.pts.at(-1))}`).join(", ")}`}
             >
-              <line x1={0} x2={W} y1={y(0)} y2={y(0)} stroke="rgba(255,255,255,.18)" strokeDasharray="2 4" vectorEffect="non-scaling-stroke" />
+              <line
+                x1={0}
+                x2={W}
+                y1={y(0)}
+                y2={y(0)}
+                stroke="rgba(255,255,255,.18)"
+                strokeDasharray="2 4"
+                vectorEffect="non-scaling-stroke"
+              />
               {series.map((s, i) => (
                 <polyline
                   key={s.row.id}
@@ -301,7 +326,15 @@ function MiniCompare({ rows }: { rows: AssetRow[] }) {
               {series.map((s, i) => (
                 <li key={s.row.id} className="flex items-center gap-1.5">
                   <svg width="18" height="6" aria-hidden>
-                    <line x1="0" x2="18" y1="3" y2="3" stroke={SERIES[i].color} strokeWidth="2" strokeDasharray={SERIES[i].dash} />
+                    <line
+                      x1="0"
+                      x2="18"
+                      y1="3"
+                      y2="3"
+                      stroke={SERIES[i].color}
+                      strokeWidth="2"
+                      strokeDasharray={SERIES[i].dash}
+                    />
                   </svg>
                   <span className="font-semibold">{s.row.symbol}</span>
                   <span className="text-muted-foreground font-mono tabular-nums">{pct(s.pts.at(-1))}</span>
@@ -330,14 +363,22 @@ export function AnalystChapter() {
         aria-hidden
         className="bg-safe/[0.06] pointer-events-none absolute top-24 left-1/2 -z-10 h-[460px] w-[980px] -translate-x-1/2 rounded-full blur-3xl"
       />
-      <ChapterHeading id="analyst-h" no="03" kicker="Analyst mode" tone="safe" title="Swipe on your phone." accent="Study on your laptop.">
+      <ChapterHeading
+        id="analyst-h"
+        no="03"
+        kicker="Analyst mode"
+        tone="safe"
+        title="Swipe on your phone."
+        accent="Study on your laptop."
+      >
         Same data, same scores, a different pace. Analyst mode puts{" "}
         {total && !total.loading ? (
           <strong className="text-foreground">{total.total.toLocaleString("en-US")} assets</strong>
         ) : (
           "every asset"
         )}{" "}
-        in one screener, with the whole market above it. For traders who want to see the board before they pick a card.
+        in one screener, with the whole market above it. For traders who want to see the board before they
+        pick a card.
       </ChapterHeading>
 
       <div className="grid items-start gap-6 lg:grid-cols-[1.55fr_1fr] [&>*]:min-w-0">
@@ -359,14 +400,16 @@ export function AnalystChapter() {
 
         <div className="space-y-4">
           <div className="bg-card rounded-[28px] p-6 ring-1 ring-white/[0.07]">
-            <p className="text-safe text-xs font-bold tracking-[0.16em] uppercase">What you&apos;re looking at</p>
+            <p className="text-safe text-xs font-bold tracking-[0.16em] uppercase">
+              What you&apos;re looking at
+            </p>
             <p className="mt-2 text-lg leading-snug font-bold">
-              A live, shrunk-down Analyst screen: the busiest tokenized stocks on Solana that earn a green Quality Score,
-              the tokenized market by category, and how the top three moved this week.
+              A live, shrunk-down Analyst screen: the busiest tokenized stocks on Solana that earn a green
+              Quality Score, the tokenized market by category, and how the top three moved this week.
             </p>
             <p className="text-muted-foreground mt-3 text-sm">
-              Every number above came from the CoinGecko API a moment ago. Turn on “Show API” in the app to see which
-              endpoint fed each section.
+              Every number above came from the CoinGecko API a moment ago. Turn on “Show API” in the app to
+              see which endpoint fed each section.
             </p>
           </div>
           <div className="bg-card rounded-[28px] p-6 ring-1 ring-white/[0.07]">
@@ -374,8 +417,8 @@ export function AnalystChapter() {
             <p className="mt-2 text-sm">
               CoinGecko&apos;s own figure for one tokenized category once showed{" "}
               <span className="text-safe font-mono font-bold">+131%</span> in a day. Its coins had moved{" "}
-              <span className="font-mono font-bold">+0.5%</span>: new coins had joined the category. Above 25%, Tailswipe
-              rebuilds the number from the coins themselves, and says so.
+              <span className="font-mono font-bold">+0.5%</span>: new coins had joined the category. Above
+              25%, Tailswipe rebuilds the number from the coins themselves, and says so.
             </p>
           </div>
           <Link
@@ -402,7 +445,10 @@ export function AnalystChapter() {
       </ul>
 
       <p className="text-muted-foreground flex items-center gap-2 text-sm">
-        <Link href="/analyst/compare" className="text-foreground inline-flex items-center gap-1 font-semibold hover:underline">
+        <Link
+          href="/analyst/compare"
+          className="text-foreground inline-flex items-center gap-1 font-semibold hover:underline"
+        >
           Try Compare <ArrowRight className="size-4" aria-hidden />
         </Link>
         <span aria-hidden>·</span>

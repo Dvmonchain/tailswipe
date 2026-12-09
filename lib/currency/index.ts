@@ -73,9 +73,26 @@ export function detectCurrency(timeZone?: string, locale?: string): Currency {
   if (byTz[tz]) return byTz[tz];
   const region = (locale ?? "").split(/[-_]/)[1]?.toUpperCase();
   const byRegion: Record<string, Currency> = {
-    NG: "NGN", KE: "KES", GH: "GHS", ZA: "ZAR", IN: "INR", PH: "PHP", ID: "IDR",
-    TR: "TRY", MX: "MXN", BR: "BRL", GB: "GBP", CA: "CAD", AU: "AUD",
-    DE: "EUR", FR: "EUR", ES: "EUR", IT: "EUR", NL: "EUR", IE: "EUR", PT: "EUR",
+    NG: "NGN",
+    KE: "KES",
+    GH: "GHS",
+    ZA: "ZAR",
+    IN: "INR",
+    PH: "PHP",
+    ID: "IDR",
+    TR: "TRY",
+    MX: "MXN",
+    BR: "BRL",
+    GB: "GBP",
+    CA: "CAD",
+    AU: "AUD",
+    DE: "EUR",
+    FR: "EUR",
+    ES: "EUR",
+    IT: "EUR",
+    NL: "EUR",
+    IE: "EUR",
+    PT: "EUR",
   };
   if (region && byRegion[region]) return byRegion[region];
   if (tz.startsWith("Europe/")) return "EUR";
@@ -97,8 +114,10 @@ export function formatMoney(
   let o: Intl.NumberFormatOptions;
   // minimumFractionDigits is explicit wherever max < the currency default (2): engines
   // resolve that conflict differently (Node "$1.0M" vs Chrome "$1M"), which broke hydration.
-  if (opts.compact && abs >= 10_000) o = { ...base, notation: "compact", minimumFractionDigits: 0, maximumFractionDigits: 1 };
-  else if (opts.whole && (abs >= 10 || Number.isInteger(amount))) o = { ...base, minimumFractionDigits: 0, maximumFractionDigits: 0 };
+  if (opts.compact && abs >= 10_000)
+    o = { ...base, notation: "compact", minimumFractionDigits: 0, maximumFractionDigits: 1 };
+  else if (opts.whole && (abs >= 10 || Number.isInteger(amount)))
+    o = { ...base, minimumFractionDigits: 0, maximumFractionDigits: 0 };
   else if (abs === 0) o = { ...base, maximumFractionDigits: 2 };
   else if (abs < 0.01) o = { ...base, maximumSignificantDigits: 3 };
   else if (abs < 1) o = { ...base, maximumFractionDigits: 4 };
@@ -123,9 +142,14 @@ export function formatSubscriptMoney(amount: number, currency: Currency): string
     .slice(0, 4)
     .replace(/0+$/, "")
     .padEnd(2, "0");
-  const parts = new Intl.NumberFormat("en-US", { style: "currency", currency, currencyDisplay: "narrowSymbol" }).formatToParts(0);
+  const parts = new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency,
+    currencyDisplay: "narrowSymbol",
+  }).formatToParts(0);
   const symbol = parts.find((p) => p.type === "currency")?.value ?? "";
-  const symbolFirst = parts.findIndex((p) => p.type === "currency") < parts.findIndex((p) => p.type === "integer");
+  const symbolFirst =
+    parts.findIndex((p) => p.type === "currency") < parts.findIndex((p) => p.type === "integer");
   const number = `0.0${toSubscript(zeros)}${digits}`;
   const signed = amount < 0 ? "-" : "";
   return symbolFirst ? `${signed}${symbol}${number}` : `${signed}${number} ${symbol}`;

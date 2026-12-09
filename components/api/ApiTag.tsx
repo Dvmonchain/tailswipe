@@ -17,7 +17,7 @@ export function ApiTag({ section, className }: { section: UiSection; className?:
   return (
     <div
       className={cn(
-        "rounded-lg border border-dashed border-sol-teal/50 bg-sol-teal/5 px-2 py-1.5 font-mono text-[10.5px] leading-snug",
+        "border-sol-teal/50 bg-sol-teal/5 rounded-lg border border-dashed px-2 py-1.5 font-mono text-[10.5px] leading-snug",
         className,
       )}
     >
@@ -29,7 +29,7 @@ export function ApiTag({ section, className }: { section: UiSection; className?:
             href={e.docs}
             target="_blank"
             rel="noopener noreferrer"
-            className="block truncate text-sol-teal hover:underline"
+            className="text-sol-teal block truncate hover:underline"
             title={`${e.purpose} · cached ${e.ttlSeconds}s`}
           >
             GET {e.path} <span className="text-muted-foreground">· {e.ttlSeconds}s</span>
@@ -54,8 +54,10 @@ export function ApiToggle({ className }: { className?: string }) {
       aria-label={showApi ? "Hide API sources" : "Show the API behind each section"}
       title="Show the API"
       className={cn(
-        "grid size-8 place-items-center rounded-full ring-1 ring-inset transition",
-        showApi ? "bg-sol-teal/15 text-sol-teal ring-sol-teal/40" : "text-muted-foreground ring-border hover:text-foreground",
+        "grid size-8 place-items-center rounded-full ring-1 transition ring-inset",
+        showApi
+          ? "bg-sol-teal/15 text-sol-teal ring-sol-teal/40"
+          : "text-muted-foreground ring-border hover:text-foreground",
         className,
       )}
     >

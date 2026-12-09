@@ -96,7 +96,12 @@ export function BuySheet({
   const done = state.step === "success" || state.step === "error";
   const quote = useQuote(card?.mint ?? null, plan, open && !busy && !done);
   // Tokenized assets: test-run this wallet's own transaction on Solana before Confirm.
-  const walletCheck = useWalletCheck(card?.mint ?? null, plan, address ?? null, open && isRwa && connected && !busy && !done);
+  const walletCheck = useWalletCheck(
+    card?.mint ?? null,
+    plan,
+    address ?? null,
+    open && isRwa && connected && !busy && !done,
+  );
 
   // Celebrate (respecting reduced motion).
   useEffect(() => {
@@ -203,14 +208,22 @@ export function BuySheet({
             <div className="space-y-4 px-4">
               {isRwa && <EligibilityNotice compact />}
               {block && (
-                <p className="bg-warn/10 text-warn flex items-start gap-2 rounded-xl p-3 text-sm" role="status">
+                <p
+                  className="bg-warn/10 text-warn flex items-start gap-2 rounded-xl p-3 text-sm"
+                  role="status"
+                >
                   <ShieldAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
                   <span>
                     <strong>{block.label}.</strong> {block.reason}
                     {block.accessUrl && (
                       <>
                         {" "}
-                        <a href={block.accessUrl} target="_blank" rel="noreferrer" className="underline underline-offset-2">
+                        <a
+                          href={block.accessUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="underline underline-offset-2"
+                        >
                           How to get access
                         </a>
                       </>
@@ -485,7 +498,9 @@ export function BuySheet({
                   : "Long-tail tokens are high risk."}
               </p>
               {isRwa && (
-                <p className="text-muted-foreground text-center text-[11px] text-balance">{ELIGIBILITY_LINE}</p>
+                <p className="text-muted-foreground text-center text-[11px] text-balance">
+                  {ELIGIBILITY_LINE}
+                </p>
               )}
               <CoinGeckoAttribution className="justify-center" />
             </SheetFooter>

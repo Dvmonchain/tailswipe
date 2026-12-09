@@ -9,7 +9,9 @@ export type { WatchItem } from "@/lib/watchlist/types";
 
 /** Saved assets (★), shared by Swipe and Analyst. Stored in this browser; optionally synced by wallet. */
 const EMPTY: WatchItem[] = [];
-const store = createLocalStore<WatchItem[]>("tailswipe:watch:v1", EMPTY, (v): v is WatchItem[] => Array.isArray(v));
+const store = createLocalStore<WatchItem[]>("tailswipe:watch:v1", EMPTY, (v): v is WatchItem[] =>
+  Array.isArray(v),
+);
 
 export const useWatchlist = store.use;
 

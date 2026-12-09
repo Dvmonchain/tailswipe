@@ -83,7 +83,9 @@ async function rawFetch(path: string): Promise<unknown> {
     if (res.status === 401 || res.status === 403) {
       const body = await res.text().catch(() => "");
       // Loud in the server log so a bad key is spotted at once (the body never contains the key).
-      console.error(`[coingecko] key refused (${res.status}) on ${path.split("?")[0]}: ${body.slice(0, 200)}`);
+      console.error(
+        `[coingecko] key refused (${res.status}) on ${path.split("?")[0]}: ${body.slice(0, 200)}`,
+      );
       throw new CoinGeckoError(`CoinGecko refused the API key (${res.status})`, res.status, "KEY_REJECTED");
     }
 
@@ -130,7 +132,10 @@ export async function cgGet<S extends z.ZodTypeAny>(
       const json = await rawFetch(path);
       const parsed = schema.safeParse(json);
       if (!parsed.success) {
-        console.error(`[coingecko] invalid response for ${path.split("?")[0]}`, parsed.error.issues.slice(0, 3));
+        console.error(
+          `[coingecko] invalid response for ${path.split("?")[0]}`,
+          parsed.error.issues.slice(0, 3),
+        );
         throw new CoinGeckoError("Unexpected response shape from CoinGecko", 502, "INVALID_RESPONSE");
       }
       await cache.set(key, parsed.data, ttlSeconds);

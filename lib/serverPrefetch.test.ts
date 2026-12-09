@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { prefetchWithin } from "./serverPrefetch";
 
-const later = <T,>(value: T, ms: number) => new Promise<T>((r) => setTimeout(() => r(value), ms));
+const later = <T>(value: T, ms: number) => new Promise<T>((r) => setTimeout(() => r(value), ms));
 
 describe("prefetchWithin", () => {
   afterEach(() => vi.unstubAllEnvs());

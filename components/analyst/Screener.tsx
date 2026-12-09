@@ -1,7 +1,18 @@
 "use client";
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Download, GitCompareArrows, Search, ShieldOff, Star, X } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUp,
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  GitCompareArrows,
+  Search,
+  ShieldOff,
+  Star,
+  X,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -34,7 +45,8 @@ type Resp = ScreenerResult & { nextCursor: number | null; generatedAt: string };
 const LIQ_OPTIONS = [0, ...LIQ_STEPS];
 const VOL_OPTIONS = [0, ...VOL_STEPS];
 /** Option label with its live result count, e.g. "Liq ≥ $1M (21)". */
-const withCount = (text: string, n: number | undefined) => (n === undefined ? text : `${text} (${n.toLocaleString("en-US")})`);
+const withCount = (text: string, n: number | undefined) =>
+  n === undefined ? text : `${text} (${n.toLocaleString("en-US")})`;
 const LEVEL_DOT: Record<Level, string> = { green: "bg-safe", yellow: "bg-warn", red: "bg-danger" };
 const LEVEL_TEXT: Record<Level, string> = { green: "text-safe", yellow: "text-warn", red: "text-danger" };
 const TONE: Record<string, string> = {
@@ -65,7 +77,9 @@ function readState(sp: URLSearchParams): State {
     tab: (ASSET_TABS as readonly string[]).includes(tab ?? "") ? (tab as AssetTab) : "all",
     level: level === "green" || level === "yellow" || level === "red" ? level : "",
     issuer: sp.get("issuer") ?? "",
-    buy: (BUY_STATUSES as readonly string[]).includes(sp.get("buy") ?? "") ? (sp.get("buy") as BuyStatus) : "",
+    buy: (BUY_STATUSES as readonly string[]).includes(sp.get("buy") ?? "")
+      ? (sp.get("buy") as BuyStatus)
+      : "",
     minLiq: Number(sp.get("minLiq")) || 0,
     minVol: Number(sp.get("minVol")) || 0,
     q: sp.get("q") ?? "",
@@ -487,7 +501,11 @@ function CompareTray() {
         {picks.length}/{MAX_COMPARE}
       </span>
       <span className="ml-auto flex items-center gap-2">
-        <button type="button" onClick={clearCompare} className="text-muted-foreground text-xs hover:underline">
+        <button
+          type="button"
+          onClick={clearCompare}
+          className="text-muted-foreground text-xs hover:underline"
+        >
           Clear
         </button>
         {picks.length >= 2 ? (

@@ -1,1 +1,186 @@
-{"group":"memes","cells":[{"id":"meme-token","name":"Meme","marketCapUsd":17855889532.02064,"change24hPct":0.4224824169979326,"volume24hUsd":1365603287.1142638,"topCoins":["dogecoin","shiba-inu","pepe"],"tab":null,"changeSource":"category"},{"id":"solana-meme-coins","name":"Solana Meme","marketCapUsd":1679626216.209637,"change24hPct":0.2842621551914744,"volume24hUsd":291925936.3829678,"topCoins":["official-trump","pudgy-penguins","bonk"],"tab":"meme","changeSource":"category"},{"id":"pump-fun","name":"Pump.fun Ecosystem","marketCapUsd":687902479.1687268,"change24hPct":0.7595911890163237,"volume24hUsd":102866259.77137852,"topCoins":["fartcoin","jelly-my-jelly","comedian"],"tab":null,"changeSource":"category"},{"id":"chinese-meme","name":"Chinese Meme","marketCapUsd":595028777.1901592,"change24hPct":-0.651646395865092,"volume24hUsd":16542527.473355455,"topCoins":["bianrensheng","meme-horse","niu-lai"],"tab":null,"changeSource":"category"},{"id":"four-meme-ecosystem","name":"Four.meme Ecosystem (BNB Memes)","marketCapUsd":574795861.3223319,"change24hPct":-0.9554462809420686,"volume24hUsd":19179059.868679374,"topCoins":["bianrensheng","siren-2","hakimi"],"tab":null,"changeSource":"category"},{"id":"ip-meme","name":"IP Meme","marketCapUsd":361012931.1484481,"change24hPct":0.26727920649855597,"volume24hUsd":118253854.09806558,"topCoins":["pudgy-penguins","apecoin","cat-in-a-dogs-world"],"tab":null,"changeSource":"category"},{"id":"ai-meme-coins","name":"AI Meme","marketCapUsd":269675864.09461975,"change24hPct":0.22732248445557773,"volume24hUsd":48781071.41114053,"topCoins":["fartcoin","turbo","zerebro"],"tab":null,"changeSource":"category"},{"id":"robinhood-chain-meme","name":"Robinhood Chain Meme","marketCapUsd":150053451.10875925,"change24hPct":2.3824723755406767,"volume24hUsd":52760983.25005648,"topCoins":["cash-cat","degen-base","little-john"],"tab":null,"changeSource":"category"},{"id":"base-meme-coins","name":"Base Meme","marketCapUsd":129889872.20363848,"change24hPct":-0.30199202851694557,"volume24hUsd":10293400.368620327,"topCoins":["based-brett","toshi","degen-base"],"tab":null,"changeSource":"category"},{"id":"bitcoin-meme","name":"Bitcoin Meme","marketCapUsd":104569880.46850854,"change24hPct":0.6974587999948024,"volume24hUsd":386333.68468583515,"topCoins":["dog-go-to-the-moon-rune","lobo-the-wolf-pup-runes","magic-internet-money-runes"],"tab":null,"changeSource":"category"},{"id":"letsbonk-fun-ecosystem","name":"BONK.fun Ecosystem","marketCapUsd":92447172.72956975,"change24hPct":8.806447790477566,"volume24hUsd":7110763.862361569,"topCoins":["useless-3","scamcoin","kori"],"tab":null,"changeSource":"category"},{"id":"ton-meme-coins","name":"TON Meme","marketCapUsd":72361003.73101975,"change24hPct":1.063111171952294,"volume24hUsd":5336521.691463926,"topCoins":["notcoin","utya","dogs-2"],"tab":null,"changeSource":"category"},{"id":"tiktok-meme","name":"TikTok Meme","marketCapUsd":53588547.300363585,"change24hPct":3.6042863425886007,"volume24hUsd":12576044.072109891,"topCoins":["moo-deng","claudia-2","chill-guy"],"tab":null,"changeSource":"category"},{"id":"parody-meme-coins","name":"Parody Meme","marketCapUsd":39052492.3794664,"change24hPct":-1.6455364460736515,"volume24hUsd":2580055.0021598316,"topCoins":["troll-2","kekius-maximus","would"],"tab":null,"changeSource":"category"},{"id":"sui-meme","name":"Sui Meme","marketCapUsd":7450735.158883765,"change24hPct":0.47795109076430736,"volume24hUsd":230724.38055245558,"topCoins":["lofi-2","blub","miu-2"],"tab":null,"changeSource":"category"},{"id":"desci-meme","name":"Desci Meme","marketCapUsd":4313737.582324499,"change24hPct":-2.742796792495269,"volume24hUsd":156611.3402586316,"topCoins":["kekius-maximus","transhuman-coin","sci-hub-2"],"tab":null,"changeSource":"category"},{"id":"commodities-meme","name":"Commodities Meme","marketCapUsd":3945723.889469464,"change24hPct":-4.5487368776125505,"volume24hUsd":12985.772410545012,"topCoins":["stairway-to-gold","u-s-oil","american-oil-reserve"],"tab":null,"changeSource":"category"},{"id":"tron-meme","name":"TRON Meme","marketCapUsd":3206375.168802552,"change24hPct":8.148296024168326,"volume24hUsd":256432.4249495395,"topCoins":["puss","tron-bull","sundog"],"tab":null,"changeSource":"category"}],"generatedAt":"2026-12-08T12:23:20.249Z"}
+{
+  "group": "memes",
+  "cells": [
+    {
+      "id": "meme-token",
+      "name": "Meme",
+      "marketCapUsd": 17855889532.02064,
+      "change24hPct": 0.4224824169979326,
+      "volume24hUsd": 1365603287.1142638,
+      "topCoins": ["dogecoin", "shiba-inu", "pepe"],
+      "tab": null,
+      "changeSource": "category"
+    },
+    {
+      "id": "solana-meme-coins",
+      "name": "Solana Meme",
+      "marketCapUsd": 1679626216.209637,
+      "change24hPct": 0.2842621551914744,
+      "volume24hUsd": 291925936.3829678,
+      "topCoins": ["official-trump", "pudgy-penguins", "bonk"],
+      "tab": "meme",
+      "changeSource": "category"
+    },
+    {
+      "id": "pump-fun",
+      "name": "Pump.fun Ecosystem",
+      "marketCapUsd": 687902479.1687268,
+      "change24hPct": 0.7595911890163237,
+      "volume24hUsd": 102866259.77137852,
+      "topCoins": ["fartcoin", "jelly-my-jelly", "comedian"],
+      "tab": null,
+      "changeSource": "category"
+    },
+    {
+      "id": "chinese-meme",
+      "name": "Chinese Meme",
+      "marketCapUsd": 595028777.1901592,
+      "change24hPct": -0.651646395865092,
+      "volume24hUsd": 16542527.473355455,
+      "topCoins": ["bianrensheng", "meme-horse", "niu-lai"],
+      "tab": null,
+      "changeSource": "category"
+    },
+    {
+      "id": "four-meme-ecosystem",
+      "name": "Four.meme Ecosystem (BNB Memes)",
+      "marketCapUsd": 574795861.3223319,
+      "change24hPct": -0.9554462809420686,
+      "volume24hUsd": 19179059.868679374,
+      "topCoins": ["bianrensheng", "siren-2", "hakimi"],
+      "tab": null,
+      "changeSource": "category"
+    },
+    {
+      "id": "ip-meme",
+      "name": "IP Meme",
+      "marketCapUsd": 361012931.1484481,
+      "change24hPct": 0.26727920649855597,
+      "volume24hUsd": 118253854.09806558,
+      "topCoins": ["pudgy-penguins", "apecoin", "cat-in-a-dogs-world"],
+      "tab": null,
+      "changeSource": "category"
+    },
+    {
+      "id": "ai-meme-coins",
+      "name": "AI Meme",
+      "marketCapUsd": 269675864.09461975,
+      "change24hPct": 0.22732248445557773,
+      "volume24hUsd": 48781071.41114053,
+      "topCoins": ["fartcoin", "turbo", "zerebro"],
+      "tab": null,
+      "changeSource": "category"
+    },
+    {
+      "id": "robinhood-chain-meme",
+      "name": "Robinhood Chain Meme",
+      "marketCapUsd": 150053451.10875925,
+      "change24hPct": 2.3824723755406767,
+      "volume24hUsd": 52760983.25005648,
+      "topCoins": ["cash-cat", "degen-base", "little-john"],
+      "tab": null,
+      "changeSource": "category"
+    },
+    {
+      "id": "base-meme-coins",
+      "name": "Base Meme",
+      "marketCapUsd": 129889872.20363848,
+      "change24hPct": -0.30199202851694557,
+      "volume24hUsd": 10293400.368620327,
+      "topCoins": ["based-brett", "toshi", "degen-base"],
+      "tab": null,
+      "changeSource": "category"
+    },
+    {
+      "id": "bitcoin-meme",
+      "name": "Bitcoin Meme",
+      "marketCapUsd": 104569880.46850854,
+      "change24hPct": 0.6974587999948024,
+      "volume24hUsd": 386333.68468583515,
+      "topCoins": ["dog-go-to-the-moon-rune", "lobo-the-wolf-pup-runes", "magic-internet-money-runes"],
+      "tab": null,
+      "changeSource": "category"
+    },
+    {
+      "id": "letsbonk-fun-ecosystem",
+      "name": "BONK.fun Ecosystem",
+      "marketCapUsd": 92447172.72956975,
+      "change24hPct": 8.806447790477566,
+      "volume24hUsd": 7110763.862361569,
+      "topCoins": ["useless-3", "scamcoin", "kori"],
+      "tab": null,
+      "changeSource": "category"
+    },
+    {
+      "id": "ton-meme-coins",
+      "name": "TON Meme",
+      "marketCapUsd": 72361003.73101975,
+      "change24hPct": 1.063111171952294,
+      "volume24hUsd": 5336521.691463926,
+      "topCoins": ["notcoin", "utya", "dogs-2"],
+      "tab": null,
+      "changeSource": "category"
+    },
+    {
+      "id": "tiktok-meme",
+      "name": "TikTok Meme",
+      "marketCapUsd": 53588547.300363585,
+      "change24hPct": 3.6042863425886007,
+      "volume24hUsd": 12576044.072109891,
+      "topCoins": ["moo-deng", "claudia-2", "chill-guy"],
+      "tab": null,
+      "changeSource": "category"
+    },
+    {
+      "id": "parody-meme-coins",
+      "name": "Parody Meme",
+      "marketCapUsd": 39052492.3794664,
+      "change24hPct": -1.6455364460736515,
+      "volume24hUsd": 2580055.0021598316,
+      "topCoins": ["troll-2", "kekius-maximus", "would"],
+      "tab": null,
+      "changeSource": "category"
+    },
+    {
+      "id": "sui-meme",
+      "name": "Sui Meme",
+      "marketCapUsd": 7450735.158883765,
+      "change24hPct": 0.47795109076430736,
+      "volume24hUsd": 230724.38055245558,
+      "topCoins": ["lofi-2", "blub", "miu-2"],
+      "tab": null,
+      "changeSource": "category"
+    },
+    {
+      "id": "desci-meme",
+      "name": "Desci Meme",
+      "marketCapUsd": 4313737.582324499,
+      "change24hPct": -2.742796792495269,
+      "volume24hUsd": 156611.3402586316,
+      "topCoins": ["kekius-maximus", "transhuman-coin", "sci-hub-2"],
+      "tab": null,
+      "changeSource": "category"
+    },
+    {
+      "id": "commodities-meme",
+      "name": "Commodities Meme",
+      "marketCapUsd": 3945723.889469464,
+      "change24hPct": -4.5487368776125505,
+      "volume24hUsd": 12985.772410545012,
+      "topCoins": ["stairway-to-gold", "u-s-oil", "american-oil-reserve"],
+      "tab": null,
+      "changeSource": "category"
+    },
+    {
+      "id": "tron-meme",
+      "name": "TRON Meme",
+      "marketCapUsd": 3206375.168802552,
+      "change24hPct": 8.148296024168326,
+      "volume24hUsd": 256432.4249495395,
+      "topCoins": ["puss", "tron-bull", "sundog"],
+      "tab": null,
+      "changeSource": "category"
+    }
+  ],
+  "generatedAt": "2026-12-08T12:23:20.249Z"
+}

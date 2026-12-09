@@ -28,7 +28,7 @@ function ToggleRow({
     <div className="flex items-start justify-between gap-4">
       <label htmlFor={id} className="space-y-0.5">
         <span className="block text-sm font-medium">{label}</span>
-        <span className="block text-xs text-muted-foreground">{hint}</span>
+        <span className="text-muted-foreground block text-xs">{hint}</span>
       </label>
       <Switch id={id} checked={checked} onCheckedChange={onChange} className="mt-0.5" />
     </div>
@@ -46,7 +46,7 @@ export function SettingsSheet() {
         type="button"
         onClick={() => setOpen(true)}
         aria-label="Settings"
-        className="grid size-8 place-items-center rounded-full text-muted-foreground ring-1 ring-border ring-inset hover:text-foreground"
+        className="text-muted-foreground ring-border hover:text-foreground grid size-8 place-items-center rounded-full ring-1 ring-inset"
       >
         <Settings2 className="size-4" aria-hidden />
       </button>
@@ -73,7 +73,9 @@ export function SettingsSheet() {
                     onClick={() => updateSettings({ defaultBuyUsd: usd })}
                     className={cn(
                       "rounded-xl border py-2 font-mono text-sm",
-                      s.defaultBuyUsd === usd ? "border-safe bg-safe/15 text-safe" : "border-border hover:bg-muted",
+                      s.defaultBuyUsd === usd
+                        ? "border-safe bg-safe/15 text-safe"
+                        : "border-border hover:bg-muted",
                     )}
                   >
                     ${usd}
@@ -103,7 +105,7 @@ export function SettingsSheet() {
 
             <div className="flex items-center justify-between gap-4">
               <span className="text-sm font-medium">Theme</span>
-              <div className="flex gap-1 rounded-full bg-muted p-0.5" role="radiogroup" aria-label="Theme">
+              <div className="bg-muted flex gap-1 rounded-full p-0.5" role="radiogroup" aria-label="Theme">
                 {(
                   [
                     ["dark", Moon],
@@ -127,8 +129,11 @@ export function SettingsSheet() {
               </div>
             </div>
 
-            <div className="grid gap-2 border-t border-border pt-4">
-              <Button variant="outline" onClick={() => (updateSettings({ onboarded: false }), setOpen(false))}>
+            <div className="border-border grid gap-2 border-t pt-4">
+              <Button
+                variant="outline"
+                onClick={() => (updateSettings({ onboarded: false }), setOpen(false))}
+              >
                 Replay the intro
               </Button>
               <Button variant="ghost" asChild>

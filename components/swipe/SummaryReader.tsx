@@ -52,7 +52,10 @@ export function SummaryReader({
         </span>
         <span className="flex items-center gap-2">
           {active && (
-            <span className="relative h-1 w-12 overflow-hidden rounded-full bg-white/10 max-[360px]:hidden" aria-hidden>
+            <span
+              className="relative h-1 w-12 overflow-hidden rounded-full bg-white/10 max-[360px]:hidden"
+              aria-hidden
+            >
               <span className="ts-progress bg-honey absolute inset-0 rounded-full" />
             </span>
           )}
@@ -61,7 +64,7 @@ export function SummaryReader({
               type="button"
               data-no-drag
               onClick={onMore}
-              className="text-foreground focus-visible:ring-ring -my-1 flex shrink-0 items-center gap-0.5 rounded-full whitespace-nowrap bg-white/10 px-2 py-1 text-[10px] font-bold tracking-wider normal-case outline-none hover:bg-white/15 focus-visible:ring-2"
+              className="text-foreground focus-visible:ring-ring -my-1 flex shrink-0 items-center gap-0.5 rounded-full bg-white/10 px-2 py-1 text-[10px] font-bold tracking-wider whitespace-nowrap normal-case outline-none hover:bg-white/15 focus-visible:ring-2"
             >
               Read all <ChevronDown className="size-3" aria-hidden />
             </button>
@@ -73,7 +76,8 @@ export function SummaryReader({
         className={cn(
           "text-[15px] leading-relaxed text-pretty",
           // Whole lines only, the last one fading out: no mid-sentence "…".
-          maxLines > 0 && "overflow-hidden [mask-image:linear-gradient(to_bottom,black_calc(100%-1.2em),transparent)]",
+          maxLines > 0 &&
+            "overflow-hidden [mask-image:linear-gradient(to_bottom,black_calc(100%-1.2em),transparent)]",
         )}
         style={maxLines > 0 ? { maxHeight: `${maxLines * 1.625}em` } : undefined}
       >

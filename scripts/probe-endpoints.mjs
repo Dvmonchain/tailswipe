@@ -27,7 +27,9 @@ const results = [];
 async function probe(name, path) {
   const t0 = Date.now();
   try {
-    const res = await fetch(BASE + path, { headers: { "x-cg-pro-api-key": KEY, accept: "application/json" } });
+    const res = await fetch(BASE + path, {
+      headers: { "x-cg-pro-api-key": KEY, accept: "application/json" },
+    });
     const ms = Date.now() - t0;
     const text = await res.text();
     let body;
@@ -39,7 +41,10 @@ async function probe(name, path) {
     const rl = {};
     for (const [k, v] of res.headers) if (/rate|limit|credit/i.test(k)) rl[k] = v;
     results.push({ name, status: res.status, ms, rateHeaders: rl });
-    await writeFile(new URL(`${name}.json`, OUT), JSON.stringify({ path, status: res.status, sample: trim(body) }, null, 2));
+    await writeFile(
+      new URL(`${name}.json`, OUT),
+      JSON.stringify({ path, status: res.status, sample: trim(body) }, null, 2),
+    );
     return res.ok ? body : null;
   } catch (e) {
     results.push({ name, status: "ERR", ms: Date.now() - t0, error: String(e) });
@@ -56,7 +61,8 @@ await probe(
 );
 
 // Pick a non-SOL base token from the trending list for the per-token probes.
-const pool = trending?.data?.find((p) => !p.relationships?.base_token?.data?.id?.endsWith(SOL)) ?? trending?.data?.[0];
+const pool =
+  trending?.data?.find((p) => !p.relationships?.base_token?.data?.id?.endsWith(SOL)) ?? trending?.data?.[0];
 const poolAddr = pool?.attributes?.address;
 const mint = pool?.relationships?.base_token?.data?.id?.replace(/^solana_/, "");
 const mints = (trending?.data ?? [])

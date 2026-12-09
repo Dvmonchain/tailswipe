@@ -30,7 +30,9 @@ const txBucket = z
   })
   .passthrough();
 
-const relRef = z.object({ data: z.object({ id: z.string(), type: z.string() }).nullable().optional() }).optional();
+const relRef = z
+  .object({ data: z.object({ id: z.string(), type: z.string() }).nullable().optional() })
+  .optional();
 
 export const PoolSchema = z.object({
   id: z.string(),

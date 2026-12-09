@@ -53,7 +53,9 @@ export function buildActionGet(card: FeedCard, origin: string): ActionGetRespons
   // Same rule as the app: no one-tap buys on high-risk tokens.
   if (level === "red") {
     action.disabled = true;
-    action.error = { message: "High risk: Tailswipe doesn't offer quick buys on this token. Open it in the app to see why." };
+    action.error = {
+      message: "High risk: Tailswipe doesn't offer quick buys on this token. Open it in the app to see why.",
+    };
   }
   return action;
 }

@@ -29,7 +29,10 @@ async function step(name, path, check, init) {
       }
       break;
     }
-    if (status !== 200) throw new Error(`HTTP ${status} ${typeof body === "object" ? JSON.stringify(body?.error ?? body).slice(0, 160) : String(body).slice(0, 160)}`);
+    if (status !== 200)
+      throw new Error(
+        `HTTP ${status} ${typeof body === "object" ? JSON.stringify(body?.error ?? body).slice(0, 160) : String(body).slice(0, 160)}`,
+      );
     const note = check(body);
     results.push({ ok: true, name, ms: Date.now() - t0, note });
   } catch (e) {
@@ -54,7 +57,10 @@ let meme = null;
 for (const mode of ["trending", "fresh", "safer"]) {
   const b = await step(`Feed ${mode}`, `/api/feed?mode=${mode}&cursor=1&showRisky=true`, (b) => {
     must(Array.isArray(b.cards) && b.cards.length > 0, "no cards");
-    must(b.cards.every((c) => c.safety && typeof c.safety.score === "number"), "card missing safety score");
+    must(
+      b.cards.every((c) => c.safety && typeof c.safety.score === "number"),
+      "card missing safety score",
+    );
     return `${b.cards.length} cards`;
   });
   if (!meme && b?.cards?.length) meme = b.cards[0];
@@ -63,11 +69,15 @@ for (const mode of ["trending", "fresh", "safer"]) {
 // --- Swipe: tokenized assets
 let rwaCard = null;
 for (const mode of ["movers", "liquid", "newest"]) {
-  const b = await step(`RWA feed ${mode} (stocks)`, `/api/feed?mode=${mode}&assetClass=stock&cursor=1&showRisky=true`, (b) => {
-    must(Array.isArray(b.cards), "no cards array");
-    if (mode !== "newest") must(b.cards.length > 0, "no cards");
-    return `${b.cards.length} cards`;
-  });
+  const b = await step(
+    `RWA feed ${mode} (stocks)`,
+    `/api/feed?mode=${mode}&assetClass=stock&cursor=1&showRisky=true`,
+    (b) => {
+      must(Array.isArray(b.cards), "no cards array");
+      if (mode !== "newest") must(b.cards.length > 0, "no cards");
+      return `${b.cards.length} cards`;
+    },
+  );
   if (!rwaCard && b?.cards?.length) rwaCard = b.cards[0];
 }
 
@@ -115,13 +125,23 @@ const all = await step("Screener (all)", "/api/assets?class=all&showRisky=true&l
   must(b.rows.length > 0, "no rows");
   return `${b.total} assets, ${b.issuers?.length ?? 0} issuers`;
 });
-await step("Screener: stocks, green, by volume", "/api/assets?class=stock&level=green&sort=volume&dir=desc", (b) => {
-  must(b.rows.length > 0, "no green stocks");
-  must(b.rows.every((r) => r.assetClass === "stock" && r.score?.level === "green"), "filter not applied");
-  const v = b.rows.map((r) => r.volume24hUsd ?? -1);
-  must(v.every((x, i) => i === 0 || x <= v[i - 1]), "not sorted by volume");
-  return `${b.rows.length} rows, top ${b.rows[0].symbol}`;
-});
+await step(
+  "Screener: stocks, green, by volume",
+  "/api/assets?class=stock&level=green&sort=volume&dir=desc",
+  (b) => {
+    must(b.rows.length > 0, "no green stocks");
+    must(
+      b.rows.every((r) => r.assetClass === "stock" && r.score?.level === "green"),
+      "filter not applied",
+    );
+    const v = b.rows.map((r) => r.volume24hUsd ?? -1);
+    must(
+      v.every((x, i) => i === 0 || x <= v[i - 1]),
+      "not sorted by volume",
+    );
+    return `${b.rows.length} rows, top ${b.rows[0].symbol}`;
+  },
+);
 await step("Screener: memes", "/api/assets?class=meme&showRisky=true", (b) => {
   must(b.rows.length > 0, "no meme rows");
   return `${b.total} memes`;
@@ -162,23 +182,44 @@ if (assetRow) {
 for (const group of ["tokenized", "memes", "sectors"]) {
   await step(`Heatmap ${group}`, `/api/market/heatmap?group=${group}`, (b) => {
     must(b.cells.length > 5, "too few categories");
-    must(b.cells.every((c) => c.marketCapUsd > 0), "category without market cap");
-    must(b.cells.every((c) => c.change24hPct === null || Math.abs(c.change24hPct) <= 25 || c.changeSource === "coins"), "suspect change not recomputed");
+    must(
+      b.cells.every((c) => c.marketCapUsd > 0),
+      "category without market cap",
+    );
+    must(
+      b.cells.every(
+        (c) => c.change24hPct === null || Math.abs(c.change24hPct) <= 25 || c.changeSource === "coins",
+      ),
+      "suspect change not recomputed",
+    );
     return `${b.cells.length} categories`;
   });
 }
-const cmpIds = [assetRow?.id, all?.rows?.find((r) => r.assetClass !== "meme" && r.solanaMint && r.id !== assetRow?.id)?.id, meme?.mint].filter(Boolean);
+const cmpIds = [
+  assetRow?.id,
+  all?.rows?.find((r) => r.assetClass !== "meme" && r.solanaMint && r.id !== assetRow?.id)?.id,
+  meme?.mint,
+].filter(Boolean);
 for (const tf of ["1d", "7d", "30d"]) {
-  await step(`Compare ${cmpIds.length} assets ${tf}`, `/api/compare?ids=${cmpIds.join(",")}&tf=${tf}`, (b) => {
-    must(b.rows.length >= 2, `only ${b.rows.length} rows`);
-    const drawn = b.series.filter((x) => x.points.length > 1);
-    must(drawn.length >= 2, "fewer than 2 price lines");
-    return b.series.map((x) => `${b.rows.find((r) => r.id === x.id)?.symbol} ${x.points.length}pts`).join(", ");
-  });
+  await step(
+    `Compare ${cmpIds.length} assets ${tf}`,
+    `/api/compare?ids=${cmpIds.join(",")}&tf=${tf}`,
+    (b) => {
+      must(b.rows.length >= 2, `only ${b.rows.length} rows`);
+      const drawn = b.series.filter((x) => x.points.length > 1);
+      must(drawn.length >= 2, "fewer than 2 price lines");
+      return b.series
+        .map((x) => `${b.rows.find((r) => r.id === x.id)?.symbol} ${x.points.length}pts`)
+        .join(", ");
+    },
+  );
 }
 await step("CSV export (stocks, green)", "/api/export.csv?class=stock&level=green", (b) => {
   const lines = String(b).trim().split(/\r?\n/);
-  must(/^# Data by CoinGecko API — exported \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} UTC$/.test(lines[0]), "missing attribution line");
+  must(
+    /^# Data by CoinGecko API — exported \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} UTC$/.test(lines[0]),
+    "missing attribution line",
+  );
   must(lines[1].startsWith("Asset,Symbol,Class"), "missing header");
   must(lines.length > 10, "too few rows");
   return `${lines.length - 2} rows`;
@@ -187,7 +228,8 @@ await step("CSV export (stocks, green)", "/api/export.csv?class=stock&level=gree
 // --- Report
 const pad = (s, w) => String(s).padEnd(w);
 console.log(`\nLive check against ${BASE}\n`);
-for (const r of results) console.log(`${r.ok ? "PASS" : "FAIL"}  ${pad(r.name, 38)} ${pad(r.ms + "ms", 8)} ${r.note ?? ""}`);
+for (const r of results)
+  console.log(`${r.ok ? "PASS" : "FAIL"}  ${pad(r.name, 38)} ${pad(r.ms + "ms", 8)} ${r.note ?? ""}`);
 const failed = results.filter((r) => !r.ok).length;
 console.log(`\n${results.length - failed}/${results.length} passed`);
 process.exit(failed ? 1 : 0);

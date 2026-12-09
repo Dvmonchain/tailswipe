@@ -26,8 +26,22 @@ export function CometMark({ className, animated = false }: { className?: string;
       </defs>
 
       {/* Motion swooshes */}
-      <path d="M44 16 C60 4 82 1 98 8" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" opacity="0.5" />
-      <path d="M58 6 C68 2 78 1 86 3" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" opacity="0.3" />
+      <path
+        d="M44 16 C60 4 82 1 98 8"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="3"
+        strokeLinecap="round"
+        opacity="0.5"
+      />
+      <path
+        d="M58 6 C68 2 78 1 86 3"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        opacity="0.3"
+      />
 
       {/* Striped tail */}
       <path d={TAIL} fill={`url(#${id}-tail)`} />

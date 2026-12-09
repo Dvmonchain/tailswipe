@@ -40,9 +40,9 @@ export function LivePreview() {
 
   return (
     <div className="relative h-[620px] w-full" role="group" aria-label="Live preview of a Tailswipe card">
-      <div className="absolute inset-0 overflow-hidden rounded-[36px] bg-card ring-1 ring-white/[0.06]">
+      <div className="bg-card absolute inset-0 overflow-hidden rounded-[36px] ring-1 ring-white/[0.06]">
         {isError ? (
-          <div className="grid h-full place-items-center p-6 text-center text-sm text-muted-foreground">
+          <div className="text-muted-foreground grid h-full place-items-center p-6 text-center text-sm">
             Live preview unavailable right now.
           </div>
         ) : !card ? (

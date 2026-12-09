@@ -34,12 +34,26 @@ function WaveBand() {
   return (
     <div className="relative h-24 overflow-hidden sm:h-36" aria-hidden>
       {LAYERS.map((l, i) => (
-        <div key={i} className="ts-wave-bob absolute inset-0" style={{ ["--ts-bob" as string]: l.amp, ["--ts-bob-duration" as string]: l.bob }}>
-          <div className="ts-wave absolute inset-y-0 left-0 w-[200%]" style={{ ["--ts-wave-duration" as string]: l.dur }}>
+        <div
+          key={i}
+          className="ts-wave-bob absolute inset-0"
+          style={{ ["--ts-bob" as string]: l.amp, ["--ts-bob-duration" as string]: l.bob }}
+        >
+          <div
+            className="ts-wave absolute inset-y-0 left-0 w-[200%]"
+            style={{ ["--ts-wave-duration" as string]: l.dur }}
+          >
             <svg viewBox={`0 0 ${PERIOD * 2} ${H}`} preserveAspectRatio="none" className="size-full">
               <path d={l.d} fill={l.fill} />
               {i === 1 && (
-                <path d={GOLD} fill="none" stroke="var(--honey-deep)" strokeWidth="2.2" vectorEffect="non-scaling-stroke" opacity="0.85" />
+                <path
+                  d={GOLD}
+                  fill="none"
+                  stroke="var(--honey-deep)"
+                  strokeWidth="2.2"
+                  vectorEffect="non-scaling-stroke"
+                  opacity="0.85"
+                />
               )}
             </svg>
           </div>
@@ -52,8 +66,22 @@ function WaveBand() {
 /* ---------- Footer ---------- */
 
 const LINKS = [
-  { title: "Product", items: [["Start swiping", "/swipe"], ["Watchlist", "/saved"], ["My Snipes", "/wallet"], ["Check a wallet", "/wallet?tab=check"]] },
-  { title: "Learn", items: [["How it works", "/#how-it-works"], ["Safety Score in full", "/how-it-works"]] },
+  {
+    title: "Product",
+    items: [
+      ["Start swiping", "/swipe"],
+      ["Watchlist", "/saved"],
+      ["My Snipes", "/wallet"],
+      ["Check a wallet", "/wallet?tab=check"],
+    ],
+  },
+  {
+    title: "Learn",
+    items: [
+      ["How it works", "/#how-it-works"],
+      ["Safety Score in full", "/how-it-works"],
+    ],
+  },
 ] as const;
 
 export function OceanFooter() {
@@ -72,7 +100,7 @@ export function OceanFooter() {
             </p>
             <Link
               href="/swipe"
-              className="mt-5 inline-flex items-center gap-2 rounded-full bg-honey px-5 py-2.5 text-sm font-black text-honey-foreground hover:brightness-110"
+              className="bg-honey text-honey-foreground mt-5 inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-black hover:brightness-110"
             >
               Start swiping <ArrowRight className="size-4" aria-hidden />
             </Link>

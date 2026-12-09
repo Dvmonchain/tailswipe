@@ -8,7 +8,10 @@ export const PREFETCH_BUDGET_MS = 1500;
  * after the budget, or when SERVER_PREFETCH=off (e2e tests mock the API in the
  * browser). The work keeps running after a timeout, so caches still warm up.
  */
-export async function prefetchWithin<T>(work: () => Promise<T>, budgetMs = PREFETCH_BUDGET_MS): Promise<T | null> {
+export async function prefetchWithin<T>(
+  work: () => Promise<T>,
+  budgetMs = PREFETCH_BUDGET_MS,
+): Promise<T | null> {
   if (process.env.SERVER_PREFETCH === "off") return null;
   const job = work().catch(() => null);
   let timer: ReturnType<typeof setTimeout> | undefined;

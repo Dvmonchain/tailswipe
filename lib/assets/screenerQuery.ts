@@ -26,7 +26,10 @@ export const ScreenerQuerySchema = z.object({
 });
 export type ScreenerQuery = z.infer<typeof ScreenerQuerySchema>;
 
-export function toRowQuery(q: ScreenerQuery, page?: { offset: number; limit: number }): { tab: AssetTab; rq: RowQuery } {
+export function toRowQuery(
+  q: ScreenerQuery,
+  page?: { offset: number; limit: number },
+): { tab: AssetTab; rq: RowQuery } {
   return {
     tab: q.class,
     rq: {

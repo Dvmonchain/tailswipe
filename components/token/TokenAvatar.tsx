@@ -17,7 +17,11 @@ export function TokenAvatar({
 }) {
   const [failed, setFailed] = useState(false);
   const hue = [...symbol].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 360, 7);
-  const initials = symbol.replace(/[^\p{L}\p{N}]/gu, "").slice(0, 2).toUpperCase() || "?";
+  const initials =
+    symbol
+      .replace(/[^\p{L}\p{N}]/gu, "")
+      .slice(0, 2)
+      .toUpperCase() || "?";
 
   if (src && !failed) {
     return (
@@ -32,7 +36,7 @@ export function TokenAvatar({
         loading="lazy"
         decoding="async"
         onError={() => setFailed(true)}
-        className={cn("shrink-0 rounded-full bg-muted object-cover", className)}
+        className={cn("bg-muted shrink-0 rounded-full object-cover", className)}
         style={{ width: size, height: size }}
       />
     );

@@ -52,7 +52,10 @@ export async function getWalletReport(address: string): Promise<WalletReport> {
   const tokens: WalletToken[] = pnl.token_stats
     .filter((t) => t.network === "solana")
     .map((t) => {
-      const x = t as typeof t & { total_buy_token_amount?: string | null; total_sell_token_amount?: string | null };
+      const x = t as typeof t & {
+        total_buy_token_amount?: string | null;
+        total_sell_token_amount?: string | null;
+      };
       const bought = num(x.total_buy_token_amount) ?? 0;
       const sold = num(x.total_sell_token_amount) ?? 0;
       return {

@@ -190,14 +190,13 @@ export function Billboard() {
     staleTime: 60_000,
     refetchInterval: 60_000,
   });
-  const ticker: TickerItem[] = tickerItems(data?.cards ?? [], showRisky, 12)
-    .map((c) => ({
-      key: c.mint,
-      symbol: c.symbol,
-      price: money(c.priceUsd, { subscript: true }),
-      change: c.change24hPct,
-      level: c.safety.level,
-    }));
+  const ticker: TickerItem[] = tickerItems(data?.cards ?? [], showRisky, 12).map((c) => ({
+    key: c.mint,
+    symbol: c.symbol,
+    price: money(c.priceUsd, { subscript: true }),
+    change: c.change24hPct,
+    level: c.safety.level,
+  }));
 
   const wall = useWallStreet(inView && g.wide);
 
@@ -865,7 +864,9 @@ const CURRENCY_TOUR: Currency[] = ["NGN", "KES", "GHS", "ZAR", "INR", "EUR", "BR
 function CurrencyDemo({ lit }: { lit: boolean }) {
   const { currency } = useSettings();
   const fx = useRates().data?.fx;
-  const tour = [...new Set<Currency>([currency === "USD" ? "NGN" : currency, ...CURRENCY_TOUR])].filter((c) => fx?.[c]);
+  const tour = [...new Set<Currency>([currency === "USD" ? "NGN" : currency, ...CURRENCY_TOUR])].filter(
+    (c) => fx?.[c],
+  );
   const [k, setK] = useState(0);
   useEffect(() => {
     if (!lit || tour.length < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -907,7 +908,9 @@ function StocksDemo({ lit }: { lit: boolean }) {
         >
           {r.symbol}
           <span className={(r.change24hPct ?? 0) >= 0 ? "text-safe" : "text-danger"}>
-            {r.change24hPct == null ? "" : `${r.change24hPct >= 0 ? "+" : "−"}${Math.abs(r.change24hPct).toFixed(1)}%`}
+            {r.change24hPct == null
+              ? ""
+              : `${r.change24hPct >= 0 ? "+" : "−"}${Math.abs(r.change24hPct).toFixed(1)}%`}
           </span>
         </span>
       ))}
@@ -939,10 +942,26 @@ const assetsUrl = (q: string, status: "buyable" | "checking" = "buyable") =>
  */
 function useWallStreet(enabled: boolean): WallStreet | null {
   const opts = { enabled, staleTime: 5 * 60_000 } as const;
-  const stock = useQuery({ ...opts, queryKey: ["wall", "stock"], queryFn: () => fetchJson<AssetsPage>(assetsUrl("class=stock&limit=3")) });
-  const gold = useQuery({ ...opts, queryKey: ["wall", "commodity"], queryFn: () => fetchJson<AssetsPage>(assetsUrl("class=commodity&limit=1")) });
-  const etf = useQuery({ ...opts, queryKey: ["wall", "etf"], queryFn: () => fetchJson<AssetsPage>(assetsUrl("class=etf&limit=1")) });
-  const pre = useQuery({ ...opts, queryKey: ["wall", "pre_ipo"], queryFn: () => fetchJson<AssetsPage>(assetsUrl("class=pre_ipo&limit=1")) });
+  const stock = useQuery({
+    ...opts,
+    queryKey: ["wall", "stock"],
+    queryFn: () => fetchJson<AssetsPage>(assetsUrl("class=stock&limit=3")),
+  });
+  const gold = useQuery({
+    ...opts,
+    queryKey: ["wall", "commodity"],
+    queryFn: () => fetchJson<AssetsPage>(assetsUrl("class=commodity&limit=1")),
+  });
+  const etf = useQuery({
+    ...opts,
+    queryKey: ["wall", "etf"],
+    queryFn: () => fetchJson<AssetsPage>(assetsUrl("class=etf&limit=1")),
+  });
+  const pre = useQuery({
+    ...opts,
+    queryKey: ["wall", "pre_ipo"],
+    queryFn: () => fetchJson<AssetsPage>(assetsUrl("class=pre_ipo&limit=1")),
+  });
   // Fresh server: until the test buys finish, fill the sign with liquid Solana tokens still being
   // checked (shown without the ✓), instead of leaving it empty.
   const stockShort = stock.data !== undefined && stock.data.rows.length < 3;
@@ -1010,14 +1029,19 @@ function WallStreetBanner({ wall, top }: { wall: WallStreet | null; top: number 
                 {r.checked ? (
                   <span className="text-safe text-[40px] leading-none font-black">✓</span>
                 ) : (
-                  <span className="text-[40px] leading-none font-black text-white/40" title="Test buy running">
+                  <span
+                    className="text-[40px] leading-none font-black text-white/40"
+                    title="Test buy running"
+                  >
                     …
                   </span>
                 )}
               </span>
               <span className="mt-1 flex items-baseline justify-end gap-3">
                 {r.gold && <span className="text-[26px] font-bold text-[#ffd23f]">GOLD</span>}
-                <span className={cn("text-[28px] font-bold", (r.change ?? 0) >= 0 ? "text-safe" : "text-danger")}>
+                <span
+                  className={cn("text-[28px] font-bold", (r.change ?? 0) >= 0 ? "text-safe" : "text-danger")}
+                >
                   {r.change == null ? "" : `${r.change >= 0 ? "+" : "−"}${Math.abs(r.change).toFixed(1)}%`}
                 </span>
               </span>
@@ -1033,7 +1057,9 @@ function WallStreetBanner({ wall, top }: { wall: WallStreet | null; top: number 
           <br />
           Solana now
         </p>
-        {wall?.checking && <p className="mt-2 text-[22px] font-semibold text-white/60">… more being checked</p>}
+        {wall?.checking && (
+          <p className="mt-2 text-[22px] font-semibold text-white/60">… more being checked</p>
+        )}
         <p className="mt-5 text-[20px] leading-snug font-semibold text-white/60">
           ✓ passed a real
           <br />

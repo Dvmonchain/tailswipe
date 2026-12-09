@@ -3,7 +3,10 @@
 import { chromium } from "@playwright/test";
 const out = process.argv[2];
 const b = await chromium.launch();
-for (const [name, w, h, dpr] of [["desktop", 1440, 900, 1], ["mobile", 390, 844, 1]]) {
+for (const [name, w, h, dpr] of [
+  ["desktop", 1440, 900, 1],
+  ["mobile", 390, 844, 1],
+]) {
   const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: dpr });
   p.on("pageerror", (e) => console.log(name, "pageerror", e.message));
   await p.goto("http://localhost:3100/", { waitUntil: "networkidle" });

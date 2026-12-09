@@ -32,15 +32,15 @@ git push -u origin main
 Paste values straight into Vercel's form. Never commit them or share them in
 chat.
 
-| Variable | Required? | What it does |
-|---|---|---|
-| `COINGECKO_API_KEY` | **Yes** | CoinGecko Pro API key. All market, onchain, tokenized-asset and safety data. |
-| `NEXT_PUBLIC_APP_URL` | Recommended | Your production URL, e.g. `https://tailswipe.vercel.app`. Used for share links and social previews. |
-| `JUPITER_API_KEY` | No | Higher Jupiter rate limits. Swaps work keyless. |
-| `SOLANA_RPC_URL` | No | A private RPC (Helius, Triton…) for wallet balances. Defaults to the public mainnet RPC, which is rate-limited. |
+| Variable                                              | Required?       | What it does                                                                                                                                                                                                 |
+| ----------------------------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `COINGECKO_API_KEY`                                   | **Yes**         | CoinGecko Pro API key. All market, onchain, tokenized-asset and safety data.                                                                                                                                 |
+| `NEXT_PUBLIC_APP_URL`                                 | Recommended     | Your production URL, e.g. `https://tailswipe.vercel.app`. Used for share links and social previews.                                                                                                          |
+| `JUPITER_API_KEY`                                     | No              | Higher Jupiter rate limits. Swaps work keyless.                                                                                                                                                              |
+| `SOLANA_RPC_URL`                                      | No              | A private RPC (Helius, Triton…) for wallet balances. Defaults to the public mainnet RPC, which is rate-limited.                                                                                              |
 | `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | **Recommended** | Shared cache across serverless instances: the tokenized-asset universe is built once and shared, instead of once per instance. It also keeps synced watchlists. Without them each instance caches in memory. |
-| `ANTHROPIC_API_KEY` / `ANTHROPIC_MODEL` | No | AI-written card summaries. Without a key, the built-in template summaries are used. |
-| `ADMIN_SECRET` | No | Protects `GET /api/admin/rwa/refresh` (forces a tokenized-asset rebuild). The route is disabled when unset. |
+| `ANTHROPIC_API_KEY` / `ANTHROPIC_MODEL`               | No              | AI-written card summaries. Without a key, the built-in template summaries are used.                                                                                                                          |
+| `ADMIN_SECRET`                                        | No              | Protects `GET /api/admin/rwa/refresh` (forces a tokenized-asset rebuild). The route is disabled when unset.                                                                                                  |
 
 Leave `SERVER_PREFETCH` unset: it's a test-only switch.
 

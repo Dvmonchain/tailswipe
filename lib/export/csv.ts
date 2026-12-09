@@ -4,7 +4,10 @@ import { BUY_STATUS_FILTER_LABEL } from "@/lib/rwa/buyUi";
 
 /** First line of every export (CoinGecko attribution + when). */
 export function csvAttribution(now: Date) {
-  const ts = now.toISOString().replace("T", " ").replace(/\.\d+Z$/, " UTC");
+  const ts = now
+    .toISOString()
+    .replace("T", " ")
+    .replace(/\.\d+Z$/, " UTC");
   return `# Data by CoinGecko API — exported ${ts}`;
 }
 
@@ -41,12 +44,18 @@ const COLUMNS: { head: string; get: (r: AssetRow) => string | number | boolean |
   { head: "Score", get: (r) => r.score?.score ?? null },
   {
     head: "Level",
-    get: (r) => (r.score ? `${r.score.kind === "quality" ? "Quality" : "Safety"}: ${LEVEL_WORD[r.score.kind][r.score.level]}` : null),
+    get: (r) =>
+      r.score
+        ? `${r.score.kind === "quality" ? "Quality" : "Safety"}: ${LEVEL_WORD[r.score.kind][r.score.level]}`
+        : null,
   },
   { head: "Issuer", get: (r) => r.rwa?.issuerName ?? null },
   { head: "Underlying", get: (r) => r.rwa?.underlyingName ?? null },
   { head: "Tradable", get: (r) => tradableLabel(r).text },
-  { head: "Buyable on Solana", get: (r) => (r.assetClass === "meme" ? "" : BUY_STATUS_FILTER_LABEL[r.buyStatus]) },
+  {
+    head: "Buyable on Solana",
+    get: (r) => (r.assetClass === "meme" ? "" : BUY_STATUS_FILTER_LABEL[r.buyStatus]),
+  },
   { head: "Solana mint", get: (r) => r.solanaMint },
 ];
 

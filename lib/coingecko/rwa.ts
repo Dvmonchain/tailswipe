@@ -21,7 +21,10 @@ const TokenizedMarketSchema = z.object({
   price_change_percentage_1h_in_currency: n,
   price_change_percentage_24h_in_currency: n,
   price_change_percentage_7d_in_currency: n,
-  sparkline_in_7d: z.object({ price: z.array(z.number().nullable()) }).nullable().optional(),
+  sparkline_in_7d: z
+    .object({ price: z.array(z.number().nullable()) })
+    .nullable()
+    .optional(),
   last_updated: z.string().nullable().optional(),
 });
 
@@ -60,7 +63,10 @@ export const RwaIssuerSchema = z.object({ id: z.string(), name: z.string() });
 const TickerSchema = z.object({
   base: z.string().nullable().optional(),
   target: z.string().nullable().optional(),
-  market: z.object({ name: z.string().nullable().optional(), identifier: z.string().nullable().optional() }).nullable().optional(),
+  market: z
+    .object({ name: z.string().nullable().optional(), identifier: z.string().nullable().optional() })
+    .nullable()
+    .optional(),
   last: n,
   converted_last: z.record(z.string(), z.number().nullable()).nullable().optional(),
   converted_volume: z.record(z.string(), z.number().nullable()).nullable().optional(),

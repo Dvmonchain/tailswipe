@@ -45,7 +45,8 @@ describe("convertUsd", () => {
 describe("detectCurrency", () => {
   it("maps Lagos to NGN", () => expect(detectCurrency("Africa/Lagos")).toBe("NGN"));
   it("maps Nairobi to KES", () => expect(detectCurrency("Africa/Nairobi")).toBe("KES"));
-  it("uses locale region when timezone is unknown", () => expect(detectCurrency("Etc/UTC", "en-GH")).toBe("GHS"));
+  it("uses locale region when timezone is unknown", () =>
+    expect(detectCurrency("Etc/UTC", "en-GH")).toBe("GHS"));
   it("defaults European zones to EUR", () => expect(detectCurrency("Europe/Berlin")).toBe("EUR"));
   it("defaults to USD", () => expect(detectCurrency("America/Chicago", "en-US")).toBe("USD"));
 });
@@ -108,7 +109,9 @@ describe("renderMoneyTokens", async () => {
   it("replaces usd tokens with the formatter output", () => {
     const text = `Liquidity ${usdToken(16_300)} — thin`;
     expect(renderMoneyTokens(text, formatUsdCompact)).toBe("Liquidity $16.3K — thin");
-    expect(renderMoneyTokens(text, (u) => formatMoney(u * 1355, "NGN", { compact: true }))).toBe("Liquidity ₦22.1M — thin");
+    expect(renderMoneyTokens(text, (u) => formatMoney(u * 1355, "NGN", { compact: true }))).toBe(
+      "Liquidity ₦22.1M — thin",
+    );
   });
   it("leaves text without tokens untouched", () => {
     expect(renderMoneyTokens("Mint authority renounced", formatUsdCompact)).toBe("Mint authority renounced");
@@ -124,7 +127,7 @@ describe("formatMoney whole option", () => {
 
 describe("subscript prices", () => {
   it("counts the zeros after the decimal point", () => {
-    expect(formatMoney(0.00001230, "USD", { subscript: true })).toBe("$0.0₄123");
+    expect(formatMoney(0.0000123, "USD", { subscript: true })).toBe("$0.0₄123");
     expect(formatMoney(0.0001627, "USD", { subscript: true })).toBe("$0.0₃1627");
     expect(formatMoney(0.000002128, "NGN", { subscript: true })).toBe("₦0.0₅2128");
   });

@@ -149,7 +149,12 @@ export function tradableQueueSize() {
 /** Couldn't tell (busy, timeout, network): not cached, retried later. */
 class Inconclusive extends Error {}
 
-async function order(inputMint: string, outputMint: string, amount: string, taker?: string): Promise<{ verdict: OrderVerdict; tx: string | null }> {
+async function order(
+  inputMint: string,
+  outputMint: string,
+  amount: string,
+  taker?: string,
+): Promise<{ verdict: OrderVerdict; tx: string | null }> {
   try {
     const o = await jupOrder({ inputMint, outputMint, amount, taker });
     const verdict = classifyOrder({
@@ -202,7 +207,9 @@ export async function checkBuyability(mint: string, taker = env.BUY_CHECK_TAKER)
   const result = decideBuyStatus({ facts, usdc: usdc.verdict, sim, sol });
   if (result.status !== "buyable" || result.reason !== "ok") {
     // The raw reason is logged for diagnosis; people see BUY_REASON[reason].
-    console.info(`[buy-check] ${mint} ${result.status} (${result.reason}: ${BUY_REASON[result.reason]}) raw=${result.raw ?? "-"}`);
+    console.info(
+      `[buy-check] ${mint} ${result.status} (${result.reason}: ${BUY_REASON[result.reason]}) raw=${result.raw ?? "-"}`,
+    );
   }
   return result;
 }
@@ -231,7 +238,8 @@ async function drain() {
         if (!(e instanceof Inconclusive)) console.warn(`[buy-check] ${next.mint} error`, e);
         // Busy or unreachable: back off and try this mint again later, at lower priority.
         retries.set(next.mint, (retries.get(next.mint) ?? 0) + 1);
-        if (retries.get(next.mint)! <= 3) queue.set(next.mint, { mint: next.mint, priority: next.priority - 1 });
+        if (retries.get(next.mint)! <= 3)
+          queue.set(next.mint, { mint: next.mint, priority: next.priority - 1 });
         await wait(10_000);
       }
     }

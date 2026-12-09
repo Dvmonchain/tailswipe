@@ -45,7 +45,11 @@ export function scoreUniverseAsset(a: UniverseAsset, route: RouteInfo): RwaQuali
     result.reasonDetails.push(
       closed
         ? { text: "Buys open during US market hours only (Jupiter)", tone: "info", priority: 45 }
-        : { text: "Bought through Jupiter's market makers (RFQ), not public pools", tone: "info", priority: 40 },
+        : {
+            text: "Bought through Jupiter's market makers (RFQ), not public pools",
+            tone: "info",
+            priority: 40,
+          },
     );
     result.reasonDetails.sort((x, y) => y.priority - x.priority);
     result.reasons = result.reasonDetails.map((r) => r.text);
@@ -53,7 +57,11 @@ export function scoreUniverseAsset(a: UniverseAsset, route: RouteInfo): RwaQuali
   return result;
 }
 
-export function toAssetRow(a: UniverseAsset, route: RouteInfo, issuerSiteUrl: string | null = null): AssetRow {
+export function toAssetRow(
+  a: UniverseAsset,
+  route: RouteInfo,
+  issuerSiteUrl: string | null = null,
+): AssetRow {
   const q = scoreUniverseAsset(a, route);
   const tradable = route.tradable;
   return {
@@ -76,7 +84,14 @@ export function toAssetRow(a: UniverseAsset, route: RouteInfo, issuerSiteUrl: st
     holders: a.holders,
     sparkline7d: a.market.sparkline7d,
     score: q
-      ? { kind: "quality", version: q.version, score: q.score, level: q.level, flags: q.flags, reasons: q.reasonDetails.slice(0, 3) }
+      ? {
+          kind: "quality",
+          version: q.version,
+          score: q.score,
+          level: q.level,
+          flags: q.flags,
+          reasons: q.reasonDetails.slice(0, 3),
+        }
       : null,
     tradable: a.solanaMint ? tradable : false,
     via: route.via,

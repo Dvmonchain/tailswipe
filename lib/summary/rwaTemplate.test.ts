@@ -34,24 +34,37 @@ describe("RWA summary template", () => {
   });
 
   it("explains market-maker routing, market hours and missing routes", () => {
-    expect(rwaTemplateSummary({ ...base, via: "rfq" })).toContain("Jupiter fills orders through market makers.");
-    expect(rwaTemplateSummary({ ...base, tradable: "market_closed" })).toContain("Buys open during US market hours.");
-    expect(rwaTemplateSummary({ ...base, tradable: false })).toContain("Jupiter found no buy route right now.");
+    expect(rwaTemplateSummary({ ...base, via: "rfq" })).toContain(
+      "Jupiter fills orders through market makers.",
+    );
+    expect(rwaTemplateSummary({ ...base, tradable: "market_closed" })).toContain(
+      "Buys open during US market hours.",
+    );
+    expect(rwaTemplateSummary({ ...base, tradable: false })).toContain(
+      "Jupiter found no buy route right now.",
+    );
   });
 
   it("flags an issuer CoinGecko doesn't list, and words ETFs, commodities and pre-IPO naturally", () => {
-    expect(rwaTemplateSummary({ ...base, issuerRecognized: false })).toContain("an issuer CoinGecko doesn't list");
-    expect(rwaTemplateSummary({ ...base, assetClass: "etf", underlyingName: "SPDR S&P 500", underlying: "SPY" })).toContain(
-      "tracking the ETF SPDR S&P 500 (SPY)",
-    );
-    expect(rwaTemplateSummary({ ...base, assetClass: "commodity", underlyingName: "Gold", underlying: "XAU" })).toContain(
-      "tracking Gold (XAU)",
-    );
-    expect(rwaTemplateSummary({ ...base, assetClass: "pre_ipo", underlyingName: "OpenAI", underlying: "OPENAI" })).toContain(
-      "pre-IPO exposure to OpenAI,",
+    expect(rwaTemplateSummary({ ...base, issuerRecognized: false })).toContain(
+      "an issuer CoinGecko doesn't list",
     );
     expect(
-      rwaTemplateSummary({ ...base, assetClass: "pre_ipo", underlyingName: "Polymarket (Pre-IPO)", underlying: "POLYMARKET" }),
+      rwaTemplateSummary({ ...base, assetClass: "etf", underlyingName: "SPDR S&P 500", underlying: "SPY" }),
+    ).toContain("tracking the ETF SPDR S&P 500 (SPY)");
+    expect(
+      rwaTemplateSummary({ ...base, assetClass: "commodity", underlyingName: "Gold", underlying: "XAU" }),
+    ).toContain("tracking Gold (XAU)");
+    expect(
+      rwaTemplateSummary({ ...base, assetClass: "pre_ipo", underlyingName: "OpenAI", underlying: "OPENAI" }),
+    ).toContain("pre-IPO exposure to OpenAI,");
+    expect(
+      rwaTemplateSummary({
+        ...base,
+        assetClass: "pre_ipo",
+        underlyingName: "Polymarket (Pre-IPO)",
+        underlying: "POLYMARKET",
+      }),
     ).toContain("pre-IPO exposure to Polymarket,");
   });
 

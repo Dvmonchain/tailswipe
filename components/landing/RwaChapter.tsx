@@ -1,7 +1,17 @@
 "use client";
 
 import { m, useInView, useMotionValueEvent, useReducedMotion, useScroll } from "framer-motion";
-import { ArrowRight, BadgeCheck, Clock3, Coins, Gem, Globe2, Landmark, LineChart, Rocket } from "lucide-react";
+import {
+  ArrowRight,
+  BadgeCheck,
+  Clock3,
+  Coins,
+  Gem,
+  Globe2,
+  Landmark,
+  LineChart,
+  Rocket,
+} from "lucide-react";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { CoinGeckoAttribution } from "@/components/CoinGeckoAttribution";
@@ -29,7 +39,11 @@ const CLASSES: { tab: AssetTab; label: string; Icon: typeof Landmark; blurb: str
 const FACTORS: { key: keyof typeof RWA_CONFIG.weights; label: string; hint: string }[] = [
   { key: "issuer", label: "Recognised issuer", hint: "Is the issuer on CoinGecko's RWA issuer list?" },
   { key: "liquidity", label: "Solana liquidity", hint: "Can you actually buy and sell it on Solana?" },
-  { key: "tracking", label: "Tracks the market", hint: "Is its price in line with the average across versions?" },
+  {
+    key: "tracking",
+    label: "Tracks the market",
+    hint: "Is its price in line with the average across versions?",
+  },
   { key: "volume", label: "24h volume on Solana", hint: "Is anyone trading it?" },
   { key: "venues", label: "Trading venues", hint: "How many places trade this asset?" },
   { key: "holders", label: "Holders", hint: "How many wallets hold it?" },
@@ -53,8 +67,15 @@ function Stat({
     <div className="bg-card/80 min-w-0 rounded-3xl p-4 ring-1 ring-white/[0.07] sm:p-5">
       <dt className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">{label}</dt>
       <dd className="mt-2">
-        <span ref={ref} className="block truncate font-mono text-2xl font-black tracking-tight tabular-nums sm:text-4xl">
-          {shown === null ? <span className="bg-muted/60 inline-block h-8 w-24 animate-pulse rounded-lg align-middle" /> : format(shown)}
+        <span
+          ref={ref}
+          className="block truncate font-mono text-2xl font-black tracking-tight tabular-nums sm:text-4xl"
+        >
+          {shown === null ? (
+            <span className="bg-muted/60 inline-block h-8 w-24 animate-pulse rounded-lg align-middle" />
+          ) : (
+            format(shown)
+          )}
         </span>
         <span className="text-muted-foreground mt-1 block text-xs sm:text-sm">{sub}</span>
       </dd>
@@ -76,13 +97,17 @@ function ClassTile({ tab, label, Icon, blurb }: (typeof CLASSES)[number]) {
           <span className="text-lg font-black">{label}</span>
         </span>
         {q.data && !q.data.loading && (
-          <span className="text-muted-foreground font-mono text-xs tabular-nums">{q.data.total.toLocaleString("en-US")} live</span>
+          <span className="text-muted-foreground font-mono text-xs tabular-nums">
+            {q.data.total.toLocaleString("en-US")} live
+          </span>
         )}
       </div>
       <p className="text-muted-foreground mt-1 text-sm">{blurb}</p>
       <ul className="mt-4 flex-1 space-y-2" aria-label={`Top ${label.toLowerCase()} by 24h volume`}>
         {rows.length === 0
-          ? [0, 1, 2].map((i) => <li key={i} className="bg-muted/40 h-10 animate-pulse rounded-xl" aria-hidden />)
+          ? [0, 1, 2].map((i) => (
+              <li key={i} className="bg-muted/40 h-10 animate-pulse rounded-xl" aria-hidden />
+            ))
           : rows.map((r) => (
               <li key={r.id} className="flex items-center gap-2.5">
                 <TokenAvatar src={r.imageUrl} symbol={r.symbol} size={32} />
@@ -93,7 +118,9 @@ function ClassTile({ tab, label, Icon, blurb }: (typeof CLASSES)[number]) {
                   </span>
                 </span>
                 <span className="text-right">
-                  <span className="block font-mono text-sm tabular-nums">{money(r.priceUsd, { subscript: true })}</span>
+                  <span className="block font-mono text-sm tabular-nums">
+                    {money(r.priceUsd, { subscript: true })}
+                  </span>
                   <span
                     className={cn(
                       "block font-mono text-[11px] tabular-nums",
@@ -157,7 +184,8 @@ function OneStockManyTokens() {
     <div className="bg-card rounded-[32px] p-5 ring-1 ring-white/[0.07] sm:p-7">
       <p className="text-xs font-bold tracking-[0.16em] text-sky-300 uppercase">Live example</p>
       <h3 className="mt-2 text-2xl font-black tracking-tight sm:text-3xl">
-        One stock. {n ? `${n} tokens.` : "Many tokens."} <span className="text-muted-foreground">Not equal.</span>
+        One stock. {n ? `${n} tokens.` : "Many tokens."}{" "}
+        <span className="text-muted-foreground">Not equal.</span>
       </h3>
       <p className="text-muted-foreground mt-2 text-sm">
         Every Tesla token on Solana right now, from different issuers, ranked by Quality Score.
@@ -176,7 +204,9 @@ function OneStockManyTokens() {
         onPointerLeave={() => setPointed(null)}
       >
         {n === 0
-          ? [0, 1, 2, 3].map((i) => <li key={i} className="bg-muted/40 h-16 animate-pulse rounded-2xl" aria-hidden />)
+          ? [0, 1, 2, 3].map((i) => (
+              <li key={i} className="bg-muted/40 h-16 animate-pulse rounded-2xl" aria-hidden />
+            ))
           : versions.map((r, i) => {
               const tl = tradableLabel(r);
               const on = i === active;
@@ -203,17 +233,27 @@ function OneStockManyTokens() {
                     )}
                   >
                     <span className="flex items-center gap-3">
-                      <span className={cn("w-4 font-mono text-xs transition-colors", on ? tone.text : "text-muted-foreground")}>
+                      <span
+                        className={cn(
+                          "w-4 font-mono text-xs transition-colors",
+                          on ? tone.text : "text-muted-foreground",
+                        )}
+                      >
                         {i + 1}
                       </span>
-                      <span className={cn("shrink-0 transition-[filter] duration-300", on ? "" : "grayscale")}>
+                      <span
+                        className={cn("shrink-0 transition-[filter] duration-300", on ? "" : "grayscale")}
+                      >
                         <TokenAvatar src={r.imageUrl} symbol={r.symbol} size={36} />
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="flex items-center gap-1.5">
                           <span className="truncate font-bold">{r.rwa?.issuerName}</span>
                           {r.rwa?.issuerRecognized && (
-                            <BadgeCheck className="size-4 shrink-0 text-sky-400" aria-label="Recognised issuer" />
+                            <BadgeCheck
+                              className="size-4 shrink-0 text-sky-400"
+                              aria-label="Recognised issuer"
+                            />
                           )}
                           {i === 0 && (
                             <span className="bg-safe text-safe-foreground shrink-0 rounded-full px-2 py-0.5 text-[10px] font-black tracking-wide uppercase max-sm:hidden">
@@ -246,12 +286,17 @@ function OneStockManyTokens() {
       <div className="mt-3 flex min-h-[64px] items-start gap-2.5 rounded-2xl bg-white/[0.03] px-4 py-3 text-sm ring-1 ring-white/[0.06]">
         {activeRow?.score ? (
           <p key={activeRow.id} className="ts-pop flex items-start gap-2.5">
-            <span className={cn("mt-1.5 size-2 shrink-0 rounded-full", LEVEL_TONE[activeRow.score.level].dot)} aria-hidden />
+            <span
+              className={cn("mt-1.5 size-2 shrink-0 rounded-full", LEVEL_TONE[activeRow.score.level].dot)}
+              aria-hidden
+            />
             <span>
               <span className="font-semibold">
                 {activeRow.rwa?.issuerName} · {activeRow.score.score}:
               </span>{" "}
-              <span className="text-foreground/85">{activeRow.score.reasons[0] ? t(activeRow.score.reasons[0].text) : "No standout factor."}</span>
+              <span className="text-foreground/85">
+                {activeRow.score.reasons[0] ? t(activeRow.score.reasons[0].text) : "No standout factor."}
+              </span>
             </span>
           </p>
         ) : (
@@ -279,8 +324,12 @@ function QualityBars() {
   const reduced = useReducedMotion() ?? false;
   return (
     <div ref={ref} className="bg-card rounded-[32px] p-5 ring-1 ring-white/[0.07] sm:p-7">
-      <p className="text-xs font-bold tracking-[0.16em] text-sky-300 uppercase">Asset Quality Score · 0–100</p>
-      <h3 className="mt-2 text-2xl font-black tracking-tight sm:text-3xl">Six questions, answered for every version.</h3>
+      <p className="text-xs font-bold tracking-[0.16em] text-sky-300 uppercase">
+        Asset Quality Score · 0–100
+      </p>
+      <h3 className="mt-2 text-2xl font-black tracking-tight sm:text-3xl">
+        Six questions, answered for every version.
+      </h3>
       <ul className="mt-5 space-y-3.5">
         {FACTORS.map((f, i) => {
           const w = RWA_CONFIG.weights[f.key] * 100;
@@ -307,7 +356,8 @@ function QualityBars() {
       <div className="bg-danger/[0.08] ring-danger/25 mt-5 rounded-2xl p-3.5 text-sm ring-1">
         <p className="text-danger font-bold">Straight to red, whatever the rest says:</p>
         <p className="text-muted-foreground mt-1">
-          an unknown issuer, no Solana liquidity and no Jupiter route, or a price more than 5% off the market average.
+          an unknown issuer, no Solana liquidity and no Jupiter route, or a price more than 5% off the market
+          average.
         </p>
       </div>
     </div>
@@ -323,14 +373,21 @@ function MarketHoursStrip() {
   return (
     <div className="grid gap-4 md:grid-cols-3">
       <div className="bg-card flex items-start gap-3 rounded-3xl p-5 ring-1 ring-white/[0.07]">
-        <Clock3 className={cn("mt-0.5 size-5 shrink-0", s?.open ? "text-safe" : "text-muted-foreground")} aria-hidden />
+        <Clock3
+          className={cn("mt-0.5 size-5 shrink-0", s?.open ? "text-safe" : "text-muted-foreground")}
+          aria-hidden
+        />
         <div>
           <p className="font-bold" role="status">
-            {s === null ? "US market hours" : s.open ? "US market is open right now" : "US market is closed right now"}
+            {s === null
+              ? "US market hours"
+              : s.open
+                ? "US market is open right now"
+                : "US market is closed right now"}
           </p>
           <p className="text-muted-foreground mt-1 text-sm">
-            Stock and ETF cards show NYSE hours live, with a countdown. Tokens trade 24/7, so we warn when prices may drift
-            and pause buys when there&apos;s no route.
+            Stock and ETF cards show NYSE hours live, with a countdown. Tokens trade 24/7, so we warn when
+            prices may drift and pause buys when there&apos;s no route.
           </p>
         </div>
       </div>
@@ -339,11 +396,13 @@ function MarketHoursStrip() {
         <div>
           <p className="font-bold">
             {money(1, { whole: true })} buys{" "}
-            <span className="font-mono">{units === null ? "a slice of" : `${formatUnits(units)} ${tsla?.symbol}`}</span>
+            <span className="font-mono">
+              {units === null ? "a slice of" : `${formatUnits(units)} ${tsla?.symbol}`}
+            </span>
           </p>
           <p className="text-muted-foreground mt-1 text-sm">
-            Fractional by default. Tokenized assets are paid in USDC through Jupiter, approved in your own wallet. Capped at
-            $100 a buy.
+            Fractional by default. Tokenized assets are paid in USDC through Jupiter, approved in your own
+            wallet. Capped at $100 a buy.
           </p>
         </div>
       </div>
@@ -352,8 +411,8 @@ function MarketHoursStrip() {
         <div>
           <p className="font-bold">Honest about what it is</p>
           <p className="text-muted-foreground mt-1 text-sm">
-            A tokenized stock is a token from its issuer, not the share itself, and may not be available in your country
-            (e.g. not for US persons). Every card and buy sheet says so.
+            A tokenized stock is a token from its issuer, not the share itself, and may not be available in
+            your country (e.g. not for US persons). Every card and buy sheet says so.
           </p>
         </div>
       </div>
@@ -377,11 +436,19 @@ export function RwaChapter() {
         aria-hidden
         className="pointer-events-none absolute top-10 left-1/2 -z-10 h-[420px] w-[900px] -translate-x-1/2 rounded-full bg-sky-500/[0.07] blur-3xl"
       />
-      <ChapterHeading id="stocks-h" no="02" kicker="Real-world assets" tone="sky" title="Wall Street is on Solana now." accent="Swipe it with your eyes open.">
-        Tokenized stocks, ETFs, gold and even pre-IPO shares trade as Solana tokens, around the clock, from as little as{" "}
-        {money(1, { whole: true })}. But one stock can have four tokens from four issuers: some deep and liquid, some barely
-        trading. Tailswipe gives every version an <strong className="text-foreground">Asset Quality Score</strong>, so you know
-        which one you&apos;re buying.
+      <ChapterHeading
+        id="stocks-h"
+        no="02"
+        kicker="Real-world assets"
+        tone="sky"
+        title="Wall Street is on Solana now."
+        accent="Swipe it with your eyes open."
+      >
+        Tokenized stocks, ETFs, gold and even pre-IPO shares trade as Solana tokens, around the clock, from as
+        little as {money(1, { whole: true })}. But one stock can have four tokens from four issuers: some deep
+        and liquid, some barely trading. Tailswipe gives every version an{" "}
+        <strong className="text-foreground">Asset Quality Score</strong>, so you know which one you&apos;re
+        buying.
       </ChapterHeading>
 
       <dl className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
@@ -389,13 +456,21 @@ export function RwaChapter() {
           label="Tokenized stocks"
           value={o?.tokenizedStocks?.marketCapUsd}
           format={(n) => money(n, { compact: true })}
-          sub={o?.tokenizedStocks ? `market cap across ${o.tokenizedStocks.assets.toLocaleString("en-US")} stocks` : "market cap"}
+          sub={
+            o?.tokenizedStocks
+              ? `market cap across ${o.tokenizedStocks.assets.toLocaleString("en-US")} stocks`
+              : "market cap"
+          }
         />
         <Stat
           label="All tokenized assets"
           value={o?.tokenizedAll?.marketCapUsd}
           format={(n) => money(n, { compact: true })}
-          sub={o?.tokenizedAll ? `${o.tokenizedAll.assets.toLocaleString("en-US")} assets, every chain` : "market cap"}
+          sub={
+            o?.tokenizedAll
+              ? `${o.tokenizedAll.assets.toLocaleString("en-US")} assets, every chain`
+              : "market cap"
+          }
         />
         <Stat
           label="Solana tokens tracked"

@@ -78,7 +78,11 @@ export function fearGreedLabel(value: number, sentiment?: string | null): string
 
 /** Sums CoinGecko's tokenized market cap and volume per underlying (each RWA counted once). */
 export function sumTokenized(
-  assets: { rwaId: string; assetClass: string; ref: { marketCapUsd: number | null; volume24hUsd: number | null } }[],
+  assets: {
+    rwaId: string;
+    assetClass: string;
+    ref: { marketCapUsd: number | null; volume24hUsd: number | null };
+  }[],
   cls?: string,
 ) {
   const seen = new Set<string>();
@@ -96,8 +100,14 @@ export function sumTokenized(
 export async function getMarketOverview(): Promise<MarketOverview> {
   const [g, d, chart, u] = await Promise.all([
     cgGet("/global", GlobalSchema, ENDPOINTS.global.ttlSeconds).catch(() => null),
-    cgGet("/global/decentralized_finance_defi", DefiSchema, ENDPOINTS.global_defi.ttlSeconds).catch(() => null),
-    cgGet("/global/market_cap_chart?days=7", McapChartSchema, ENDPOINTS.global_market_cap_chart.ttlSeconds).catch(() => null),
+    cgGet("/global/decentralized_finance_defi", DefiSchema, ENDPOINTS.global_defi.ttlSeconds).catch(
+      () => null,
+    ),
+    cgGet(
+      "/global/market_cap_chart?days=7",
+      McapChartSchema,
+      ENDPOINTS.global_market_cap_chart.ttlSeconds,
+    ).catch(() => null),
     readUniverse(),
   ]);
 

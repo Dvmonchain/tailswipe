@@ -8,7 +8,10 @@ p.on("console", (m) => m.type() === "error" && console.log("console", m.text()))
 await p.goto("http://localhost:3100/", { waitUntil: "networkidle" });
 const el = p.locator(id.startsWith("css=") ? id.slice(4) : `#${id}`);
 await el.scrollIntoViewIfNeeded();
-for (let i = 0; i < 6; i++) { await p.mouse.wheel(0, 300); await p.waitForTimeout(300); }
+for (let i = 0; i < 6; i++) {
+  await p.mouse.wheel(0, 300);
+  await p.waitForTimeout(300);
+}
 await el.scrollIntoViewIfNeeded();
 await p.waitForTimeout(4000);
 await el.screenshot({ path: out });

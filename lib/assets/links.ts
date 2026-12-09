@@ -1,7 +1,9 @@
 import type { AssetRow } from "./types";
 
 /** Where a screener row opens: memes → /token/[mint], tokenized assets → /asset/[id]. */
-export function assetHref(r: Pick<AssetRow, "id" | "assetClass" | "solanaMint" | "poolAddress" | "rwa">): string {
+export function assetHref(
+  r: Pick<AssetRow, "id" | "assetClass" | "solanaMint" | "poolAddress" | "rwa">,
+): string {
   if (r.assetClass === "meme" && r.solanaMint) {
     return `/token/${r.solanaMint}${r.poolAddress ? `?pool=${r.poolAddress}` : ""}`;
   }

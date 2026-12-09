@@ -93,7 +93,7 @@ export function SwipeCard({
   return (
     <m.article
       aria-label={`${card.name}, ${card.symbol}. Swipe left to skip, right to buy, up for details.`}
-      className="absolute inset-0 cursor-grab touch-none overflow-hidden rounded-[28px] bg-card shadow-[0_30px_80px_-20px_rgba(0,0,0,0.7)] ring-1 ring-white/[0.08] select-none active:cursor-grabbing"
+      className="bg-card absolute inset-0 cursor-grab touch-none overflow-hidden rounded-[28px] shadow-[0_30px_80px_-20px_rgba(0,0,0,0.7)] ring-1 ring-white/[0.08] select-none active:cursor-grabbing"
       style={{ x, y, rotate }}
       drag
       dragMomentum={false}
@@ -106,21 +106,21 @@ export function SwipeCard({
       <m.div
         aria-hidden
         style={{ opacity: skipOpacity }}
-        className="pointer-events-none absolute top-24 right-5 rotate-12 rounded-xl border-[5px] border-danger bg-danger/10 px-4 py-1 text-4xl font-black tracking-widest text-danger backdrop-blur-sm"
+        className="border-danger bg-danger/10 text-danger pointer-events-none absolute top-24 right-5 rotate-12 rounded-xl border-[5px] px-4 py-1 text-4xl font-black tracking-widest backdrop-blur-sm"
       >
         NOPE
       </m.div>
       <m.div
         aria-hidden
         style={{ opacity: buyOpacity }}
-        className="pointer-events-none absolute top-24 left-5 -rotate-12 rounded-xl border-[5px] border-honey bg-honey/10 px-4 py-1 text-4xl font-black tracking-widest text-honey backdrop-blur-sm"
+        className="border-honey bg-honey/10 text-honey pointer-events-none absolute top-24 left-5 -rotate-12 rounded-xl border-[5px] px-4 py-1 text-4xl font-black tracking-widest backdrop-blur-sm"
       >
         {card.rwa ? "BUY" : "SNIPE"}
       </m.div>
       <m.div
         aria-hidden
         style={{ opacity: upOpacity }}
-        className="pointer-events-none absolute inset-x-0 bottom-16 mx-auto w-fit rounded-xl border-[5px] border-sol-teal bg-sol-teal/10 px-4 py-1 text-3xl font-black tracking-widest text-sol-teal backdrop-blur-sm"
+        className="border-sol-teal bg-sol-teal/10 text-sol-teal pointer-events-none absolute inset-x-0 bottom-16 mx-auto w-fit rounded-xl border-[5px] px-4 py-1 text-3xl font-black tracking-widest backdrop-blur-sm"
       >
         DETAILS
       </m.div>

@@ -49,7 +49,10 @@ export async function POST(req: Request) {
     const prev = z.array(WatchItemSchema).safeParse(stored);
     const merged = mergeWatchlists(prev.success ? prev.data : [], body.items);
     await getCache().set(key, merged, TTL_SECONDS);
-    return Response.json({ items: merged, syncedAt: new Date().toISOString() }, { headers: { "cache-control": "no-store" } });
+    return Response.json(
+      { items: merged, syncedAt: new Date().toISOString() },
+      { headers: { "cache-control": "no-store" } },
+    );
   } catch (e) {
     return handleError(e);
   }

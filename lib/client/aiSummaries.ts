@@ -28,8 +28,16 @@ function merge(next: Record<string, string>, disabled: boolean) {
  * Anthropic key we stop asking. Returns the cards with summaries applied.
  */
 export function useAiSummaries(cards: FeedCard[]): FeedCard[] {
-  const current = useSyncExternalStore(subscribe, () => map, () => EMPTY);
-  const disabled = useSyncExternalStore(subscribe, () => off, () => true);
+  const current = useSyncExternalStore(
+    subscribe,
+    () => map,
+    () => EMPTY,
+  );
+  const disabled = useSyncExternalStore(
+    subscribe,
+    () => off,
+    () => true,
+  );
 
   const want = cards
     .slice(0, LOOKAHEAD)

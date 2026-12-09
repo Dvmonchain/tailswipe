@@ -27,7 +27,12 @@ function WalletRuntime({
 }) {
   return (
     <ConnectionProvider endpoint={ENDPOINT}>
-      <WalletProvider wallets={NO_ADAPTERS} autoConnect onError={onError} localStorageKey={WALLET_STORAGE_KEY}>
+      <WalletProvider
+        wallets={NO_ADAPTERS}
+        autoConnect
+        onError={onError}
+        localStorageKey={WALLET_STORAGE_KEY}
+      >
         <Bridge onChange={onChange} />
       </WalletProvider>
     </ConnectionProvider>
@@ -38,7 +43,17 @@ function WalletRuntime({
 export default memo(WalletRuntime);
 
 function Bridge({ onChange }: { onChange: (s: WalletState) => void }) {
-  const { wallets, wallet, publicKey, connected, connecting, select, disconnect, signTransaction, signMessage } = useWallet();
+  const {
+    wallets,
+    wallet,
+    publicKey,
+    connected,
+    connecting,
+    select,
+    disconnect,
+    signTransaction,
+    signMessage,
+  } = useWallet();
 
   useEffect(() => {
     onChange({
@@ -53,7 +68,8 @@ function Bridge({ onChange }: { onChange: (s: WalletState) => void }) {
         .map((w) => ({
           name: w.adapter.name,
           icon: w.adapter.icon,
-          installed: w.readyState === WalletReadyState.Installed || w.readyState === WalletReadyState.Loadable,
+          installed:
+            w.readyState === WalletReadyState.Installed || w.readyState === WalletReadyState.Loadable,
         })),
       select: (name) => select(name as WalletName),
       disconnect,
@@ -65,7 +81,18 @@ function Bridge({ onChange }: { onChange: (s: WalletState) => void }) {
         : null,
       signMessage: signMessage ?? null,
     });
-  }, [wallets, wallet, publicKey, connected, connecting, select, disconnect, signTransaction, signMessage, onChange]);
+  }, [
+    wallets,
+    wallet,
+    publicKey,
+    connected,
+    connecting,
+    select,
+    disconnect,
+    signTransaction,
+    signMessage,
+    onChange,
+  ]);
 
   return null;
 }

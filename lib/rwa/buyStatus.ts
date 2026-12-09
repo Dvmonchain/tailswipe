@@ -39,13 +39,17 @@ export interface MintFacts {
 export const TOKEN_PROGRAM = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA";
 export const TOKEN_2022_PROGRAM = "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb";
 
-const Ext = z.object({ extension: z.string(), state: z.record(z.string(), z.unknown()).optional() }).passthrough();
+const Ext = z
+  .object({ extension: z.string(), state: z.record(z.string(), z.unknown()).optional() })
+  .passthrough();
 const MintAccount = z
   .object({
     owner: z.string(),
     data: z.object({
       parsed: z.object({
-        info: z.object({ decimals: z.number().optional(), extensions: z.array(Ext).optional() }).passthrough(),
+        info: z
+          .object({ decimals: z.number().optional(), extensions: z.array(Ext).optional() })
+          .passthrough(),
       }),
     }),
   })
@@ -81,7 +85,11 @@ export function parseMintFacts(account: unknown, nowSec: number): MintFacts | nu
   }
   return {
     program:
-      p.data.owner === TOKEN_2022_PROGRAM ? "token-2022" : p.data.owner === TOKEN_PROGRAM ? "spl-token" : "unknown",
+      p.data.owner === TOKEN_2022_PROGRAM
+        ? "token-2022"
+        : p.data.owner === TOKEN_PROGRAM
+          ? "spl-token"
+          : "unknown",
     decimals: info.decimals ?? null,
     frozenByDefault: das?.accountState === "frozen",
     hookProgram: typeof hook?.programId === "string" && hook.programId ? hook.programId : null,
@@ -142,7 +150,11 @@ export function classifySimulation(
   if (/paused/i.test(logs) && (facts?.paused || tokenFailed)) {
     return { kind: "restricted", reason: "paused", raw };
   }
-  if (/(not (on )?(the )?(allow|white)[ -]?list|not (whitelisted|allowlisted)|owner not allowed|not allowed|kyc|unauthori[sz]ed|not authori[sz]ed|permission denied)/i.test(logs)) {
+  if (
+    /(not (on )?(the )?(allow|white)[ -]?list|not (whitelisted|allowlisted)|owner not allowed|not allowed|kyc|unauthori[sz]ed|not authori[sz]ed|permission denied)/i.test(
+      logs,
+    )
+  ) {
     return { kind: "restricted", reason: "not_allowed", raw };
   }
   if (
@@ -173,7 +185,14 @@ export type OrderVerdict =
 
 export function classifyOrder(
   res:
-    | { ok: true; outAmount: string; transaction?: string | null; router?: string | null; error?: string | null; errorCode?: number | null }
+    | {
+        ok: true;
+        outAmount: string;
+        transaction?: string | null;
+        router?: string | null;
+        error?: string | null;
+        errorCode?: number | null;
+      }
     | { ok: false; message: string },
 ): OrderVerdict {
   if (!res.ok) {
@@ -237,19 +256,30 @@ export function decideBuyStatus(input: {
   if (facts?.paused) return { ...base, status: "restricted", reason: "paused", via, payWith: [] };
   if (usdc.kind === "no_route" || usdc.kind === "pay_token_refused" || usdc.kind === "min_size") {
     // No market, and new holders start frozen: the reason there's no market is the issuer's KYC gate.
-    if (facts?.frozenByDefault) return { ...base, status: "restricted", reason: "account_frozen", raw: usdc.raw, via, payWith: [] };
+    if (facts?.frozenByDefault)
+      return { ...base, status: "restricted", reason: "account_frozen", raw: usdc.raw, via, payWith: [] };
     return { ...base, status: "no_liquidity", reason: "no_route", raw: usdc.raw, via, payWith: [] };
   }
   if (usdc.kind === "market_closed") {
     // Jupiter only says "market hours" for tokens it fills during them: a route exists.
-    return { ...base, status: "buyable", reason: "market_closed", raw: usdc.raw, marketClosed: true, via: "rfq", payWith };
+    return {
+      ...base,
+      status: "buyable",
+      reason: "market_closed",
+      raw: usdc.raw,
+      marketClosed: true,
+      via: "rfq",
+      payWith,
+    };
   }
   if (!sim || sim.kind === "unfunded") {
     // Couldn't test the transaction itself (test wallet empty or no transaction): route only.
-    if (facts?.frozenByDefault) return { ...base, status: "restricted", reason: "account_frozen", via, payWith: [] };
+    if (facts?.frozenByDefault)
+      return { ...base, status: "restricted", reason: "account_frozen", via, payWith: [] };
     return { ...base, status: "buyable", reason: "ok_unsimulated", raw: sim?.raw ?? null, via, payWith };
   }
   if (sim.kind === "ok") return { ...base, status: "buyable", reason: "ok", simulated: true, via, payWith };
-  if (sim.kind === "restricted") return { ...base, status: "restricted", reason: sim.reason, raw: sim.raw, via, payWith: [] };
+  if (sim.kind === "restricted")
+    return { ...base, status: "restricted", reason: sim.reason, raw: sim.raw, via, payWith: [] };
   return { ...base, status: "no_liquidity", reason: "sim_failed", raw: sim.raw, via, payWith: [] };
 }

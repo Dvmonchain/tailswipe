@@ -1,1 +1,57 @@
-{"address":"EyjaajvTyS2TEaqSmHpQfTCGmmrVa4wL6Zk4kHd2MRuz","realizedUsd":1293.2499333338349,"unrealizedUsd":-73.37882124811772,"totalTokens":4,"tokens":[{"mint":"FXVbzeS1eRQypmB7h3bGKSQXKtzEBc2WWqrFSpGkpump","symbol":"FEPE","name":"Pump Quantum Fepe","realizedUsd":778.7977361676291,"unrealizedUsd":null,"boughtUsd":322.83542865590596,"soldUsd":1101.633164823535,"held":false,"major":false,"risk":null},{"mint":"5eeQMRFhxKZgvhP3Qo7js3mzVEFg2hQYgTZjThK9pump","symbol":"FEPE","name":"Pump Quantum Fepe","realizedUsd":512.7224863338917,"unrealizedUsd":null,"boughtUsd":324.1086024318615,"soldUsd":836.8310887657532,"held":false,"major":false,"risk":null},{"mint":"So11111111111111111111111111111111111111112","symbol":"SOL","name":"Wrapped SOL","realizedUsd":1.7297108323141634,"unrealizedUsd":-73.37882124811767,"boughtUsd":1938.464253589288,"soldUsd":972.6129378256273,"held":true,"major":true,"risk":null},{"mint":"5pw5jABqGauY2eM34yij1UxvX2r1HGtkqyWRuZF9pump","symbol":"FEPE","name":"Pump Quantum Fepe","realizedUsd":0,"unrealizedUsd":null,"boughtUsd":325.66890673785997,"soldUsd":0,"held":true,"major":false,"risk":{"level":"green","issues":[],"gtScore":56.48172727272727}}],"riskSummary":{"checked":1,"red":0,"yellow":0,"green":1}}
+{
+  "address": "EyjaajvTyS2TEaqSmHpQfTCGmmrVa4wL6Zk4kHd2MRuz",
+  "realizedUsd": 1293.2499333338349,
+  "unrealizedUsd": -73.37882124811772,
+  "totalTokens": 4,
+  "tokens": [
+    {
+      "mint": "FXVbzeS1eRQypmB7h3bGKSQXKtzEBc2WWqrFSpGkpump",
+      "symbol": "FEPE",
+      "name": "Pump Quantum Fepe",
+      "realizedUsd": 778.7977361676291,
+      "unrealizedUsd": null,
+      "boughtUsd": 322.83542865590596,
+      "soldUsd": 1101.633164823535,
+      "held": false,
+      "major": false,
+      "risk": null
+    },
+    {
+      "mint": "5eeQMRFhxKZgvhP3Qo7js3mzVEFg2hQYgTZjThK9pump",
+      "symbol": "FEPE",
+      "name": "Pump Quantum Fepe",
+      "realizedUsd": 512.7224863338917,
+      "unrealizedUsd": null,
+      "boughtUsd": 324.1086024318615,
+      "soldUsd": 836.8310887657532,
+      "held": false,
+      "major": false,
+      "risk": null
+    },
+    {
+      "mint": "So11111111111111111111111111111111111111112",
+      "symbol": "SOL",
+      "name": "Wrapped SOL",
+      "realizedUsd": 1.7297108323141634,
+      "unrealizedUsd": -73.37882124811767,
+      "boughtUsd": 1938.464253589288,
+      "soldUsd": 972.6129378256273,
+      "held": true,
+      "major": true,
+      "risk": null
+    },
+    {
+      "mint": "5pw5jABqGauY2eM34yij1UxvX2r1HGtkqyWRuZF9pump",
+      "symbol": "FEPE",
+      "name": "Pump Quantum Fepe",
+      "realizedUsd": 0,
+      "unrealizedUsd": null,
+      "boughtUsd": 325.66890673785997,
+      "soldUsd": 0,
+      "held": true,
+      "major": false,
+      "risk": { "level": "green", "issues": [], "gtScore": 56.48172727272727 }
+    }
+  ],
+  "riskSummary": { "checked": 1, "red": 0, "yellow": 0, "green": 1 }
+}

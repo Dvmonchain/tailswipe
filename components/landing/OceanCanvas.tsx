@@ -242,7 +242,10 @@ export function OceanCanvas({ horizon = 0.55, className }: { horizon?: number; c
       />
       <canvas
         ref={ref}
-        className={cn("absolute inset-0 size-full transition-opacity duration-1000", ready ? "opacity-100" : "opacity-0")}
+        className={cn(
+          "absolute inset-0 size-full transition-opacity duration-1000",
+          ready ? "opacity-100" : "opacity-0",
+        )}
       />
     </div>
   );

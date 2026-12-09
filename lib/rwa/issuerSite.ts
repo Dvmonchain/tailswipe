@@ -12,9 +12,15 @@ import { CoinIdSchema } from "@/lib/assets/types";
 const TTL_SECONDS = 24 * 60 * 60;
 const key = (id: string) => `rwa:site:v1:${id}`;
 
-const CoinLinksSchema = z.object({
-  links: z.object({ homepage: z.array(z.string()).nullable().optional() }).passthrough().nullable().optional(),
-}).passthrough();
+const CoinLinksSchema = z
+  .object({
+    links: z
+      .object({ homepage: z.array(z.string()).nullable().optional() })
+      .passthrough()
+      .nullable()
+      .optional(),
+  })
+  .passthrough();
 
 /** First https homepage, or null. Pure. */
 export function pickHomepage(homepage: readonly string[] | null | undefined): string | null {

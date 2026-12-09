@@ -40,7 +40,8 @@ export function planBuy(args: {
 }): BuyPlan {
   const { amountUsd, pay, solPriceUsd, balances } = args;
   const inputMint = PAY_MINT[pay];
-  if (!(amountUsd > 0) || amountUsd > MAX_BUY_USD) return { inputMint, amount: "0", problem: { kind: "BAD_AMOUNT" } };
+  if (!(amountUsd > 0) || amountUsd > MAX_BUY_USD)
+    return { inputMint, amount: "0", problem: { kind: "BAD_AMOUNT" } };
 
   if (pay === "USDC") {
     const units = Math.floor(amountUsd * 10 ** USDC_DECIMALS);

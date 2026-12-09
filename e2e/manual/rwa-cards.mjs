@@ -21,7 +21,13 @@ take((await get("class=all&level=yellow&sort=volume&limit=20")).rows, 1);
 take((await get("class=all&level=red&sort=volume&limit=20")).rows, 1);
 
 const usd = (n) =>
-  n == null ? "—" : n >= 1e6 ? `$${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `$${(n / 1e3).toFixed(0)}K` : `$${n.toFixed(2)}`;
+  n == null
+    ? "—"
+    : n >= 1e6
+      ? `$${(n / 1e6).toFixed(1)}M`
+      : n >= 1e3
+        ? `$${(n / 1e3).toFixed(0)}K`
+        : `$${n.toFixed(2)}`;
 const pct = (n) => (n == null ? "—" : `${n >= 0 ? "+" : ""}${n.toFixed(2)}%`);
 let i = 0;
 for (const r of pick.values()) {

@@ -7,7 +7,9 @@ export async function GET(req: Request) {
   if (limited) return limited;
   try {
     const body = await getMarketOverview();
-    return Response.json(body, { headers: { "cache-control": "public, max-age=60, stale-while-revalidate=300" } });
+    return Response.json(body, {
+      headers: { "cache-control": "public, max-age=60, stale-while-revalidate=300" },
+    });
   } catch (e) {
     return handleError(e);
   }

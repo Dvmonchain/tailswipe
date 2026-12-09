@@ -27,11 +27,21 @@ function deepLinks() {
   ];
 }
 
-export function ConnectWalletDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
+export function ConnectWalletDialog({
+  open,
+  onOpenChange,
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+}) {
   const { ready, wallets, select, connected, connecting } = useWalletShell();
   // Browser-only values; the server snapshot keeps SSR deterministic.
   const mobile = useSyncExternalStore(noopSubscribe, isMobileUA, () => false);
-  const href = useSyncExternalStore(noopSubscribe, () => window.location.href, () => "");
+  const href = useSyncExternalStore(
+    noopSubscribe,
+    () => window.location.href,
+    () => "",
+  );
   const links = useMemo(() => (href ? deepLinks() : []), [href]);
 
   useEffect(() => {
@@ -41,7 +51,10 @@ export function ConnectWalletDialog({ open, onOpenChange }: { open: boolean; onO
     }
   }, [connected, open, onOpenChange]);
 
-  const detected = useMemo(() => wallets.filter((w) => w.installed).sort((a, b) => rank(a) - rank(b)), [wallets]);
+  const detected = useMemo(
+    () => wallets.filter((w) => w.installed).sort((a, b) => rank(a) - rank(b)),
+    [wallets],
+  );
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -54,7 +67,7 @@ export function ConnectWalletDialog({ open, onOpenChange }: { open: boolean; onO
         </DialogHeader>
 
         {!ready && (
-          <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status">
+          <p className="text-muted-foreground flex items-center gap-2 text-sm" role="status">
             <Loader2 className="size-4 animate-spin" aria-hidden /> Looking for wallets…
           </p>
         )}
@@ -67,12 +80,12 @@ export function ConnectWalletDialog({ open, onOpenChange }: { open: boolean; onO
                   type="button"
                   disabled={connecting}
                   onClick={() => select(w.name)}
-                  className="flex w-full items-center gap-3 rounded-xl border border-border px-3 py-2.5 text-left hover:bg-muted disabled:opacity-60"
+                  className="border-border hover:bg-muted flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left disabled:opacity-60"
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element -- wallet icons are data URIs */}
                   <img src={w.icon} alt="" width={28} height={28} className="size-7 rounded-md" />
                   <span className="flex-1 font-medium">{w.name}</span>
-                  <span className="text-xs text-safe">{connecting ? "Connecting…" : "Detected"}</span>
+                  <span className="text-safe text-xs">{connecting ? "Connecting…" : "Detected"}</span>
                 </button>
               </li>
             ))}
@@ -81,16 +94,16 @@ export function ConnectWalletDialog({ open, onOpenChange }: { open: boolean; onO
 
         {ready && detected.length === 0 && mobile && (
           <div className="space-y-2">
-            <p className="flex items-center gap-2 text-sm text-muted-foreground">
+            <p className="text-muted-foreground flex items-center gap-2 text-sm">
               <Smartphone className="size-4" aria-hidden /> Open Tailswipe inside your wallet app:
             </p>
             {links.map((l) => (
               <a
                 key={l.name}
                 href={l.href}
-                className="flex items-center justify-between rounded-xl border border-border px-3 py-2.5 font-medium hover:bg-muted"
+                className="border-border hover:bg-muted flex items-center justify-between rounded-xl border px-3 py-2.5 font-medium"
               >
-                Open in {l.name} <ExternalLink className="size-4 text-muted-foreground" aria-hidden />
+                Open in {l.name} <ExternalLink className="text-muted-foreground size-4" aria-hidden />
               </a>
             ))}
           </div>
@@ -103,11 +116,13 @@ export function ConnectWalletDialog({ open, onOpenChange }: { open: boolean; onO
               href="https://phantom.com/download"
               target="_blank"
               rel="noreferrer"
-              className="flex items-center justify-between rounded-xl border border-border px-3 py-2.5 font-medium hover:bg-muted"
+              className="border-border hover:bg-muted flex items-center justify-between rounded-xl border px-3 py-2.5 font-medium"
             >
-              Get Phantom <ExternalLink className="size-4 text-muted-foreground" aria-hidden />
+              Get Phantom <ExternalLink className="text-muted-foreground size-4" aria-hidden />
             </a>
-            <p className="text-xs text-muted-foreground">Already installed? Refresh this page after unlocking it.</p>
+            <p className="text-muted-foreground text-xs">
+              Already installed? Refresh this page after unlocking it.
+            </p>
           </div>
         )}
       </DialogContent>

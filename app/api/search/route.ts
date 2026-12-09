@@ -27,7 +27,10 @@ export async function GET(req: Request) {
           poolAddress: a.address,
           symbol: c.base?.attributes.symbol ?? "?",
           name: c.base?.attributes.name ?? a.name ?? "Unknown",
-          imageUrl: c.base?.attributes.image_url && c.base.attributes.image_url !== "missing.png" ? c.base.attributes.image_url : null,
+          imageUrl:
+            c.base?.attributes.image_url && c.base.attributes.image_url !== "missing.png"
+              ? c.base.attributes.image_url
+              : null,
           dex: c.dex?.attributes.name ?? null,
           priceUsd: num(a.base_token_price_usd),
           change24hPct: num(a.price_change_percentage?.h24),
@@ -36,7 +39,9 @@ export async function GET(req: Request) {
         };
       });
     // A pasted mint goes straight to its token page (even if search found nothing).
-    const directMint = isSolanaAddress(q) ? (results.find((r) => r.mint === q || r.poolAddress === q)?.mint ?? q) : null;
+    const directMint = isSolanaAddress(q)
+      ? (results.find((r) => r.mint === q || r.poolAddress === q)?.mint ?? q)
+      : null;
     const body: SearchResponse = { query: q, directMint, results };
     return Response.json(body, { headers: { "cache-control": "private, max-age=30" } });
   } catch (e) {

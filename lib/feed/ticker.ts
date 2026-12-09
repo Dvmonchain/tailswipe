@@ -20,11 +20,17 @@ export function tickerEligible(c: FeedCard, showRisky: boolean): boolean {
 export function tickerItems(cards: readonly FeedCard[], showRisky: boolean, max = TICKER_MAX): FeedCard[] {
   const ok = cards.filter((c) => tickerEligible(c, showRisky));
   const memes = ok.some((c) => !c.rwa);
-  return (memes ? [...ok].sort((a, b) => Math.abs(b.change24hPct ?? 0) - Math.abs(a.change24hPct ?? 0)) : ok).slice(0, max);
+  return (
+    memes ? [...ok].sort((a, b) => Math.abs(b.change24hPct ?? 0) - Math.abs(a.change24hPct ?? 0)) : ok
+  ).slice(0, max);
 }
 
 /** "All" tab: real-world assets and safe memes, alternating. */
-export function mixTicker(rwas: readonly FeedCard[], memes: readonly FeedCard[], max = TICKER_MAX): FeedCard[] {
+export function mixTicker(
+  rwas: readonly FeedCard[],
+  memes: readonly FeedCard[],
+  max = TICKER_MAX,
+): FeedCard[] {
   const out: FeedCard[] = [];
   for (let i = 0; out.length < max && (i < rwas.length || i < memes.length); i++) {
     if (rwas[i]) out.push(rwas[i]!);
@@ -34,7 +40,10 @@ export function mixTicker(rwas: readonly FeedCard[], memes: readonly FeedCard[],
 }
 
 /** What the ticker should load for a tab: the meme feed, an asset-class feed, or both ("all"). */
-export function tickerSources(tab: AssetTab): { meme: boolean; rwaClass: Exclude<AssetTab, "all" | "meme"> | null } {
+export function tickerSources(tab: AssetTab): {
+  meme: boolean;
+  rwaClass: Exclude<AssetTab, "all" | "meme"> | null;
+} {
   if (tab === "meme") return { meme: true, rwaClass: null };
   if (tab === "all") return { meme: true, rwaClass: "stock" };
   return { meme: false, rwaClass: tab };

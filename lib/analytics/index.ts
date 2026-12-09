@@ -12,7 +12,8 @@ const PREFIX = "ts:v1:stats";
 const DAY_TTL = 40 * 24 * 3600;
 
 const day = (d = new Date()) => d.toISOString().slice(0, 10);
-const daysBack = (n: number) => Array.from({ length: n }, (_, i) => day(new Date(Date.now() - i * 86_400_000)));
+const daysBack = (n: number) =>
+  Array.from({ length: n }, (_, i) => day(new Date(Date.now() - i * 86_400_000)));
 
 const g = globalThis as unknown as { __tsStats?: Map<string, number> };
 const mem = (g.__tsStats ??= new Map<string, number>());

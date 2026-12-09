@@ -6,7 +6,10 @@ import { verifyWalletSignature } from "./verifySignature";
 function wallet() {
   const { publicKey, privateKey } = generateKeyPairSync("ed25519");
   const raw = Buffer.from(publicKey.export({ format: "jwk" }).x!, "base64url");
-  return { address: new PublicKey(raw).toBase58(), sign: (m: string) => sign(null, Buffer.from(m), privateKey) };
+  return {
+    address: new PublicKey(raw).toBase58(),
+    sign: (m: string) => sign(null, Buffer.from(m), privateKey),
+  };
 }
 
 describe("wallet signature check", () => {

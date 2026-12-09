@@ -2,7 +2,13 @@ import "server-only";
 import { getCache } from "@/lib/cache";
 import { CoinGeckoError } from "@/lib/coingecko/client";
 import { ENDPOINTS } from "@/lib/coingecko/registry";
-import { getFreshPools, getNewPools, getSaferPools, getTokenInfo, getTrendingPools } from "@/lib/coingecko/endpoints";
+import {
+  getFreshPools,
+  getNewPools,
+  getSaferPools,
+  getTokenInfo,
+  getTrendingPools,
+} from "@/lib/coingecko/endpoints";
 import type { Included, Pool, PoolList, TokenInfo } from "@/lib/coingecko/schemas";
 import { num } from "@/lib/format";
 import { computeSafety, toTriState, type SafetyInput } from "@/lib/safety/score";
@@ -45,7 +51,11 @@ export function ageHoursFrom(iso: string | null | undefined, now = Date.now()): 
 }
 
 /** Runs async work over items with a concurrency cap. `fn` must not throw. */
-async function mapLimit<T>(items: T[], limit: number, fn: (t: T, idx: number) => Promise<void>): Promise<void> {
+async function mapLimit<T>(
+  items: T[],
+  limit: number,
+  fn: (t: T, idx: number) => Promise<void>,
+): Promise<void> {
   let i = 0;
   const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
     while (i < items.length) {

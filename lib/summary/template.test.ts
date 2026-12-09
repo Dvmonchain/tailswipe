@@ -25,9 +25,13 @@ describe("templateSummary", () => {
   });
   it("names the main risk for yellow/red", () => {
     expect(templateSummary(base)).toContain("Main risk: it's very new, with almost no track record.");
-    expect(templateSummary({ ...base, level: "red", topRisk: "Freeze authority active — the creator can freeze your tokens" })).toContain(
-      "High risk: the creator can freeze holders' tokens.",
-    );
+    expect(
+      templateSummary({
+        ...base,
+        level: "red",
+        topRisk: "Freeze authority active — the creator can freeze your tokens",
+      }),
+    ).toContain("High risk: the creator can freeze holders' tokens.");
   });
   it("mentions a caveat for green tokens when there is one", () => {
     const s = templateSummary({ ...base, level: "green", topRisk: "Top 10 wallets hold 75% — concentrated" });
@@ -44,7 +48,13 @@ describe("templateSummary", () => {
     expect(templateSummary({ ...base, change24hPct: 0.2 })).toContain("Price flat today");
   });
   it("handles unknown data without inventing numbers", () => {
-    const s = templateSummary({ ...base, ageHours: null, liquidityUsd: null, volume24hUsd: null, change24hPct: null });
+    const s = templateSummary({
+      ...base,
+      ageHours: null,
+      liquidityUsd: null,
+      volume24hUsd: null,
+      change24hPct: null,
+    });
     expect(s).toContain("launch date is unknown");
     expect(s).not.toMatch(/\{\{usd:/);
   });
@@ -63,7 +73,11 @@ describe("template wording", () => {
     expect(explainRisk("Something new happened")).toBe("something new happened");
   });
   it("stays within 40 words even with everything present", () => {
-    const s = templateSummary({ ...base, dex: "Meteora DLMM", topRisk: "Couldn't verify mint or freeze authority" });
+    const s = templateSummary({
+      ...base,
+      dex: "Meteora DLMM",
+      topRisk: "Couldn't verify mint or freeze authority",
+    });
     expect(s.split(/\s+/).length).toBeLessThanOrEqual(40);
     expect(s.endsWith("…")).toBe(false);
   });

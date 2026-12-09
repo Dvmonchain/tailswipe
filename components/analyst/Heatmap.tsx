@@ -6,7 +6,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ApiTag } from "@/components/api/ApiTag";
 import { fetchJson } from "@/lib/client/api";
 import { useMoney } from "@/lib/client/rates";
-import { HEAT_GROUP_LABEL, HEAT_GROUPS, heatStep, type HeatCell, type HeatGroup } from "@/lib/market/categories";
+import {
+  HEAT_GROUP_LABEL,
+  HEAT_GROUPS,
+  heatStep,
+  type HeatCell,
+  type HeatGroup,
+} from "@/lib/market/categories";
 import type { Heatmap as HeatmapData } from "@/lib/market/heatmap";
 import { squarify } from "@/lib/market/treemap";
 import { cn } from "@/lib/utils";
@@ -37,7 +43,9 @@ const LEGEND: { step: number; label: string }[] = [
 ];
 
 const pct = (v: number | null) =>
-  v === null ? "—" : `${v >= 0 ? "+" : "−"}${Math.abs(v) >= 100 ? Math.round(Math.abs(v)) : Math.abs(v).toFixed(1)}%`;
+  v === null
+    ? "—"
+    : `${v >= 0 ? "+" : "−"}${Math.abs(v) >= 100 ? Math.round(Math.abs(v)) : Math.abs(v).toFixed(1)}%`;
 
 function useSize<T extends HTMLElement>() {
   const ref = useRef<T>(null);
@@ -70,7 +78,14 @@ export function Heatmap() {
   const cells = useMemo(() => q.data?.cells ?? [], [q.data]);
   const [boxRef, box] = useSize<HTMLDivElement>();
   const rects = useMemo(
-    () => (box.w && box.h ? squarify(cells.map((c) => c.marketCapUsd), box.w, box.h) : []),
+    () =>
+      box.w && box.h
+        ? squarify(
+            cells.map((c) => c.marketCapUsd),
+            box.w,
+            box.h,
+          )
+        : [],
     [cells, box.w, box.h],
   );
   const shown = cells.find((c) => c.id === active) ?? cells[0] ?? null;
@@ -155,7 +170,12 @@ export function Heatmap() {
                     </span>
                   )}
                   {(big || mid) && (
-                    <span className={cn("block font-mono tabular-nums", big ? "text-sm font-bold" : "text-[10px]")}>
+                    <span
+                      className={cn(
+                        "block font-mono tabular-nums",
+                        big ? "text-sm font-bold" : "text-[10px]",
+                      )}
+                    >
                       {pct(c.change24hPct)}
                     </span>
                   )}
@@ -174,11 +194,24 @@ export function Heatmap() {
               return (
                 <div role="listitem" key={c.id}>
                   {c.tab ? (
-                    <Link href={`/analyst?class=${c.tab}`} aria-label={label} className={cls} style={style} {...events}>
+                    <Link
+                      href={`/analyst?class=${c.tab}`}
+                      aria-label={label}
+                      className={cls}
+                      style={style}
+                      {...events}
+                    >
                       {body}
                     </Link>
                   ) : (
-                    <span role="img" tabIndex={0} aria-label={label} className={cls} style={style} {...events}>
+                    <span
+                      role="img"
+                      tabIndex={0}
+                      aria-label={label}
+                      className={cls}
+                      style={style}
+                      {...events}
+                    >
                       {body}
                     </span>
                   )}
@@ -188,13 +221,21 @@ export function Heatmap() {
           </div>
 
           {/* Readout for the hovered/focused/tapped cell (the map's tooltip, also on touch). */}
-          <div role="status" className="min-h-[44px] rounded-xl bg-white/[0.03] px-3 py-2 text-xs ring-1 ring-white/[0.06]">
+          <div
+            role="status"
+            className="min-h-[44px] rounded-xl bg-white/[0.03] px-3 py-2 text-xs ring-1 ring-white/[0.06]"
+          >
             {shown ? (
               <span className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
                 <span className="font-semibold">{shown.name}</span>
                 <span>
                   24h{" "}
-                  <span className={cn("font-mono font-semibold tabular-nums", (shown.change24hPct ?? 0) >= 0 ? "text-safe" : "text-danger")}>
+                  <span
+                    className={cn(
+                      "font-mono font-semibold tabular-nums",
+                      (shown.change24hPct ?? 0) >= 0 ? "text-safe" : "text-danger",
+                    )}
+                  >
                     {pct(shown.change24hPct)}
                   </span>
                   {shown.changeSource === "coins" && (
@@ -202,11 +243,17 @@ export function Heatmap() {
                   )}
                 </span>
                 <span>
-                  Mkt cap <span className="font-mono tabular-nums">{money(shown.marketCapUsd, { compact: true })}</span>
+                  Mkt cap{" "}
+                  <span className="font-mono tabular-nums">
+                    {money(shown.marketCapUsd, { compact: true })}
+                  </span>
                 </span>
                 {shown.volume24hUsd !== null && (
                   <span>
-                    24h vol <span className="font-mono tabular-nums">{money(shown.volume24hUsd, { compact: true })}</span>
+                    24h vol{" "}
+                    <span className="font-mono tabular-nums">
+                      {money(shown.volume24hUsd, { compact: true })}
+                    </span>
                   </span>
                 )}
                 {shown.topCoins.length > 0 && (
@@ -231,7 +278,11 @@ export function Heatmap() {
           <span className="flex gap-[2px]">
             {LEGEND.map((l) => (
               <span key={l.step} className="flex flex-col items-center gap-0.5">
-                <span aria-hidden className="block h-2.5 w-9 rounded-[3px]" style={{ background: FILL[l.step] }} />
+                <span
+                  aria-hidden
+                  className="block h-2.5 w-9 rounded-[3px]"
+                  style={{ background: FILL[l.step] }}
+                />
                 <span className="text-muted-foreground font-mono">{l.label}</span>
               </span>
             ))}
@@ -240,9 +291,10 @@ export function Heatmap() {
         <ApiTag section="analyst.heatmap" />
       </div>
       <p className="text-muted-foreground text-[11px]">
-        Size is market cap, colour is 24h change; a dashed outline means CoinGecko has no 24h change for it. Categories overlap (a coin can sit in several), so sizes don&apos;t add up.
-        When CoinGecko&apos;s category figure jumps because coins joined or left, the change is recomputed from the
-        category&apos;s own coins.
+        Size is market cap, colour is 24h change; a dashed outline means CoinGecko has no 24h change for it.
+        Categories overlap (a coin can sit in several), so sizes don&apos;t add up. When CoinGecko&apos;s
+        category figure jumps because coins joined or left, the change is recomputed from the category&apos;s
+        own coins.
       </p>
     </section>
   );
@@ -256,10 +308,18 @@ function HeatTable({ cells }: { cells: HeatCell[] }) {
         <caption className="sr-only">Categories by market cap</caption>
         <thead className="text-muted-foreground bg-white/[0.03] text-left text-[11px] uppercase">
           <tr>
-            <th scope="col" className="px-3 py-2 font-medium">Category</th>
-            <th scope="col" className="px-3 py-2 text-right font-medium">Market cap</th>
-            <th scope="col" className="px-3 py-2 text-right font-medium">24h</th>
-            <th scope="col" className="px-3 py-2 text-right font-medium">24h volume</th>
+            <th scope="col" className="px-3 py-2 font-medium">
+              Category
+            </th>
+            <th scope="col" className="px-3 py-2 text-right font-medium">
+              Market cap
+            </th>
+            <th scope="col" className="px-3 py-2 text-right font-medium">
+              24h
+            </th>
+            <th scope="col" className="px-3 py-2 text-right font-medium">
+              24h volume
+            </th>
           </tr>
         </thead>
         <tbody className="divide-border/60 divide-y">
@@ -274,7 +334,9 @@ function HeatTable({ cells }: { cells: HeatCell[] }) {
                   c.name
                 )}
               </td>
-              <td className="px-3 py-1.5 text-right font-mono tabular-nums">{money(c.marketCapUsd, { compact: true })}</td>
+              <td className="px-3 py-1.5 text-right font-mono tabular-nums">
+                {money(c.marketCapUsd, { compact: true })}
+              </td>
               <td
                 className={cn(
                   "px-3 py-1.5 text-right font-mono tabular-nums",
@@ -292,7 +354,9 @@ function HeatTable({ cells }: { cells: HeatCell[] }) {
         </tbody>
       </table>
       {cells.some((c) => c.changeSource === "coins") && (
-        <p className="text-muted-foreground px-3 py-2 text-[11px]">* Recomputed from the category&apos;s coins.</p>
+        <p className="text-muted-foreground px-3 py-2 text-[11px]">
+          * Recomputed from the category&apos;s coins.
+        </p>
       )}
     </div>
   );

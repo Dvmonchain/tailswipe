@@ -27,7 +27,14 @@ function activity(t: SummaryInput): string {
   const { liquidityUsd: liq, volume24hUsd: vol } = t;
   if (vol !== null && liq !== null && liq > 0) {
     const turnover = vol / liq;
-    const pace = turnover >= 20 ? "Very heavy trading" : turnover >= 3 ? "Busy trading" : turnover < 0.3 ? "Quiet trading" : "Steady trading";
+    const pace =
+      turnover >= 20
+        ? "Very heavy trading"
+        : turnover >= 3
+          ? "Busy trading"
+          : turnover < 0.3
+            ? "Quiet trading"
+            : "Steady trading";
     out.push(`${pace}: ${usdToken(vol)} in 24h against ${usdToken(liq)} of liquidity.`);
   } else if (liq !== null) {
     out.push(`${capitalize(usdToken(liq))} of liquidity.`);
@@ -37,9 +44,14 @@ function activity(t: SummaryInput): string {
   const bits: string[] = [];
   if (t.change24hPct !== null) {
     const pct = Math.round(t.change24hPct);
-    bits.push(pct === 0 ? "Price flat today" : `Price ${pct > 0 ? "up" : "down"} ${Math.abs(pct).toLocaleString("en-US")}% today`);
+    bits.push(
+      pct === 0
+        ? "Price flat today"
+        : `Price ${pct > 0 ? "up" : "down"} ${Math.abs(pct).toLocaleString("en-US")}% today`,
+    );
   }
-  if (t.holders !== null && t.holders > 0) bits.push(`${bits.length ? "" : "It has "}${formatCountCompact(t.holders)} holders`);
+  if (t.holders !== null && t.holders > 0)
+    bits.push(`${bits.length ? "" : "It has "}${formatCountCompact(t.holders)} holders`);
   if (bits.length) out.push(bits.join(", ") + ".");
   return out.join(" ");
 }
@@ -87,5 +99,10 @@ const lowerFirst = (s: string) => (/^[A-Z][a-z]/.test(s) ? s.charAt(0).toLowerCa
 export function clampWords(s: string, max: number): string {
   const words = s.split(/\s+/);
   if (words.length <= max) return s;
-  return words.slice(0, max).join(" ").replace(/[,;:]$/, "") + "…";
+  return (
+    words
+      .slice(0, max)
+      .join(" ")
+      .replace(/[,;:]$/, "") + "…"
+  );
 }

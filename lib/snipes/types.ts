@@ -21,7 +21,13 @@ export interface Snipe {
 export interface PricesResponse {
   prices: Record<
     string,
-    { priceUsd: number | null; decimals: number | null; name: string | null; symbol: string | null; imageUrl: string | null }
+    {
+      priceUsd: number | null;
+      decimals: number | null;
+      name: string | null;
+      symbol: string | null;
+      imageUrl: string | null;
+    }
   >;
   updatedAt: string;
 }

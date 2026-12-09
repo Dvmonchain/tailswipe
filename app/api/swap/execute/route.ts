@@ -14,8 +14,15 @@ const Body = z.object({
     .min(100)
     .max(1700)
     .regex(/^[A-Za-z0-9+/]+={0,2}$/, "must be base64"),
-  requestId: z.string().min(8).max(100).regex(/^[\w-]+$/),
-  lastValidBlockHeight: z.string().regex(/^\d{1,20}$/).optional(),
+  requestId: z
+    .string()
+    .min(8)
+    .max(100)
+    .regex(/^[\w-]+$/),
+  lastValidBlockHeight: z
+    .string()
+    .regex(/^\d{1,20}$/)
+    .optional(),
 });
 
 /**

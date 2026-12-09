@@ -83,7 +83,12 @@ export function tokenFootnote(a: {
 }
 
 /** Precious metals priced per troy ounce by CoinGecko (XAU gold, XAG silver, XPT, XPD). */
-const OUNCE_METALS: Record<string, string> = { XAU: "gold", XAG: "silver", XPT: "platinum", XPD: "palladium" };
+const OUNCE_METALS: Record<string, string> = {
+  XAU: "gold",
+  XAG: "silver",
+  XPT: "platinum",
+  XPD: "palladium",
+};
 
 /**
  * "≈ 0.00026 XAUT0 ≈ 0.00026 oz of gold". The second part only appears when it can be backed by

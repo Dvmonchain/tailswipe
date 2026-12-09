@@ -3,12 +3,12 @@ export function CardSkeleton() {
   const bar = "animate-pulse rounded-md bg-muted";
   return (
     <div
-      className="flex h-full flex-col gap-4 rounded-3xl border border-border bg-card p-5"
+      className="border-border bg-card flex h-full flex-col gap-4 rounded-3xl border p-5"
       role="status"
       aria-label="Loading tokens"
     >
       <div className="flex items-center gap-3">
-        <div className="size-11 animate-pulse rounded-full bg-muted" />
+        <div className="bg-muted size-11 animate-pulse rounded-full" />
         <div className="flex-1 space-y-2">
           <div className={`${bar} h-4 w-32`} />
           <div className={`${bar} h-3 w-20`} />

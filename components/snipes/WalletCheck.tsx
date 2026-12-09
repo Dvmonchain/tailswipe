@@ -52,7 +52,7 @@ export function WalletCheck({ defaultAddress }: { defaultAddress: string | null 
           autoComplete="off"
           spellCheck={false}
           className={cn(
-            "min-w-0 flex-1 rounded-xl border bg-transparent px-3 py-2 font-mono text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            "focus-visible:ring-ring min-w-0 flex-1 rounded-xl border bg-transparent px-3 py-2 font-mono text-sm outline-none focus-visible:ring-2",
             input && !valid ? "border-danger" : "border-border",
           )}
           aria-invalid={Boolean(input) && !valid}
@@ -61,12 +61,16 @@ export function WalletCheck({ defaultAddress }: { defaultAddress: string | null 
           <Search aria-hidden /> Check
         </Button>
       </form>
-      <p className="text-xs text-muted-foreground">Read-only: checking a wallet never connects to it or moves funds.</p>
+      <p className="text-muted-foreground text-xs">
+        Read-only: checking a wallet never connects to it or moves funds.
+      </p>
 
-      {address && q.isPending && <div className="h-40 animate-pulse rounded-2xl bg-muted/60" />}
+      {address && q.isPending && <div className="bg-muted/60 h-40 animate-pulse rounded-2xl" />}
       {q.isError && (
-        <p className="rounded-2xl border border-border p-4 text-sm text-muted-foreground">
-          {q.error.message.includes("Not found") ? "No trading history found for this wallet." : q.error.message}
+        <p className="border-border text-muted-foreground rounded-2xl border p-4 text-sm">
+          {q.error.message.includes("Not found")
+            ? "No trading history found for this wallet."
+            : q.error.message}
         </p>
       )}
       {q.data && <Report r={q.data} />}
@@ -87,22 +91,40 @@ function Report({ r }: { r: WalletReport }) {
 
   return (
     <div className="space-y-4">
-      <section className="grid grid-cols-2 gap-2 rounded-2xl border border-border p-4 text-center" aria-label="Profit and loss">
+      <section
+        className="border-border grid grid-cols-2 gap-2 rounded-2xl border p-4 text-center"
+        aria-label="Profit and loss"
+      >
         <div>
-          <p className="text-xs text-muted-foreground">Realized P&L</p>
-          <p className={cn("font-mono text-lg font-semibold tabular-nums", (r.realizedUsd ?? 0) >= 0 ? "text-safe" : "text-danger")}>
+          <p className="text-muted-foreground text-xs">Realized P&L</p>
+          <p
+            className={cn(
+              "font-mono text-lg font-semibold tabular-nums",
+              (r.realizedUsd ?? 0) >= 0 ? "text-safe" : "text-danger",
+            )}
+          >
             {signed(money, r.realizedUsd)}
           </p>
         </div>
         <div>
-          <p className="text-xs text-muted-foreground">Unrealized P&L</p>
-          <p className={cn("font-mono text-lg font-semibold tabular-nums", (r.unrealizedUsd ?? 0) >= 0 ? "text-safe" : "text-danger")}>
+          <p className="text-muted-foreground text-xs">Unrealized P&L</p>
+          <p
+            className={cn(
+              "font-mono text-lg font-semibold tabular-nums",
+              (r.unrealizedUsd ?? 0) >= 0 ? "text-safe" : "text-danger",
+            )}
+          >
             {signed(money, r.unrealizedUsd)}
           </p>
         </div>
-        <p className="col-span-2 text-xs text-muted-foreground">
+        <p className="text-muted-foreground col-span-2 text-xs">
           {r.totalTokens} tokens traded ·{" "}
-          <a href={solscanAccount(r.address)} target="_blank" rel="noreferrer" className="underline underline-offset-2">
+          <a
+            href={solscanAccount(r.address)}
+            target="_blank"
+            rel="noreferrer"
+            className="underline underline-offset-2"
+          >
             Solscan
           </a>
         </p>
@@ -112,7 +134,7 @@ function Report({ r }: { r: WalletReport }) {
       <section className="space-y-2" aria-label="Risk check">
         <h3 className="font-semibold">Risk check</h3>
         {checked === 0 ? (
-          <p className="text-sm text-muted-foreground">No long-tail tokens held right now.</p>
+          <p className="text-muted-foreground text-sm">No long-tail tokens held right now.</p>
         ) : (
           <p
             className={cn(
@@ -129,12 +151,12 @@ function Report({ r }: { r: WalletReport }) {
                   : `All ${checked} held tokens passed the quick check.`}
           </p>
         )}
-        <ul className="divide-y divide-border rounded-2xl border border-border">
+        <ul className="divide-border border-border divide-y rounded-2xl border">
           {held.map((t) => (
             <TokenRow key={t.mint} t={t} money={money} />
           ))}
         </ul>
-        <p className="text-xs text-muted-foreground">
+        <p className="text-muted-foreground text-xs">
           Quick check uses CoinGecko token info: honeypot, freeze/mint authority and GeckoTerminal score.
         </p>
         <ApiTag section="wallet.risk" />
@@ -143,7 +165,7 @@ function Report({ r }: { r: WalletReport }) {
       {past.length > 0 && (
         <section className="space-y-2" aria-label="Past trades">
           <h3 className="font-semibold">Sold</h3>
-          <ul className="divide-y divide-border rounded-2xl border border-border">
+          <ul className="divide-border border-border divide-y rounded-2xl border">
             {past.map((t) => (
               <TokenRow key={t.mint} t={t} money={money} />
             ))}
@@ -172,11 +194,18 @@ function TokenRow({ t, money }: { t: WalletToken; money: ReturnType<typeof useMo
           )}
           {t.risk && <SafetyBadge level={t.risk.level} size="sm" />}
         </div>
-        <p className="truncate text-xs text-muted-foreground">
-          {t.risk?.issues.length ? t.risk.issues.join(" · ") : `bought ${money(t.boughtUsd, { compact: true })}`}
+        <p className="text-muted-foreground truncate text-xs">
+          {t.risk?.issues.length
+            ? t.risk.issues.join(" · ")
+            : `bought ${money(t.boughtUsd, { compact: true })}`}
         </p>
       </div>
-      <p className={cn("font-mono text-sm tabular-nums", pnl === null ? "text-muted-foreground" : pnl >= 0 ? "text-safe" : "text-danger")}>
+      <p
+        className={cn(
+          "font-mono text-sm tabular-nums",
+          pnl === null ? "text-muted-foreground" : pnl >= 0 ? "text-safe" : "text-danger",
+        )}
+      >
         {signed(money, pnl)}
       </p>
     </li>

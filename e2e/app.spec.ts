@@ -36,13 +36,18 @@ test.describe("landing & info pages", () => {
     await page.getByRole("navigation").getByRole("link", { name: "Stocks & RWAs" }).first().click();
     await expect(page.getByRole("heading", { name: /Wall Street is on Solana now/ })).toBeInViewport();
     await expect(page.getByRole("list", { name: "Asset classes" }).locator(":scope > li")).toHaveCount(4);
-    await expect(page.getByRole("list", { name: "Tesla tokens on Solana by Quality Score" }).getByRole("link").first()).toBeVisible();
+    await expect(
+      page.getByRole("list", { name: "Tesla tokens on Solana by Quality Score" }).getByRole("link").first(),
+    ).toBeVisible();
     // Analyst chapter: a live mini screener.
     const analyst = page.locator("#analyst");
     await analyst.scrollIntoViewIfNeeded();
     await expect(analyst.getByRole("heading", { name: /Swipe on your phone/ })).toBeVisible();
     await expect(analyst.getByRole("table").getByRole("row").nth(1)).toBeVisible();
-    await expect(analyst.getByRole("link", { name: "Open Analyst mode" })).toHaveAttribute("href", "/analyst");
+    await expect(analyst.getByRole("link", { name: "Open Analyst mode" })).toHaveAttribute(
+      "href",
+      "/analyst",
+    );
     // Under the hood: every CoinGecko endpoint is listed.
     await expect(page.getByRole("heading", { name: /Every number is live/ })).toBeAttached();
     await expectAccessible(page);
@@ -221,9 +226,16 @@ test.describe("swipe deck", () => {
     await mockApi(page);
     await page.goto("/swipe");
     // Under 380px the currency picker lives in Settings; wider screens have it in the top bar.
-    const picker = page.getByRole("combobox", { name: /Display currency/ }).locator("visible=true").first();
+    const picker = page
+      .getByRole("combobox", { name: /Display currency/ })
+      .locator("visible=true")
+      .first();
     if (!(await picker.isVisible())) await page.getByRole("button", { name: "Settings" }).click();
-    await page.getByRole("combobox", { name: /Display currency/ }).locator("visible=true").first().click();
+    await page
+      .getByRole("combobox", { name: /Display currency/ })
+      .locator("visible=true")
+      .first()
+      .click();
     await page.getByRole("option", { name: /Kenyan shilling/ }).click();
     await page.keyboard.press("Escape");
     await expect(page.locator("section[aria-label$='tokens']").getByText(/KES/).first()).toBeVisible();
@@ -347,10 +359,7 @@ test.describe("tokenized stocks (RWA)", () => {
     await expect(page.getByRole("heading", { name: shown(nvdax), exact: true })).toBeVisible();
 
     await connectTestWallet(page);
-    await page
-      .getByRole("button", { name: /^Buy /, exact: false })
-      .first()
-      .click();
+    await page.getByRole("button", { name: /^Buy /, exact: false }).first().click();
     const sheet = page.getByRole("dialog", { name: `Buy ${nvdax!.symbol}` });
     await expect(sheet).toBeVisible();
     await expect(sheet.getByRole("radio", { name: "USDC" })).toHaveAttribute("aria-checked", "true");
@@ -366,10 +375,7 @@ test.describe("tokenized stocks (RWA)", () => {
     await page.goto("/swipe");
     await page.getByRole("button", { name: "Stocks", exact: true }).click();
     await connectTestWallet(page);
-    await page
-      .getByRole("button", { name: /^Buy /, exact: false })
-      .first()
-      .click();
+    await page.getByRole("button", { name: /^Buy /, exact: false }).first().click();
     const sheet = page.getByRole("dialog", { name: `Buy ${spcx!.symbol}` });
     await expect(
       sheet.getByText("No USDC in your wallet, so this buy uses SOL.", { exact: false }),
@@ -392,7 +398,10 @@ test.describe("tokenized stocks (RWA)", () => {
     await mockApi(page, { settings: { rwaNoticeSeen: true } });
     await page.goto("/swipe?class=stock");
     await expect(page.getByRole("heading", { name: shown(spcx), exact: true })).toBeVisible();
-    await page.getByRole("button", { name: /^Read all/ }).first().click();
+    await page
+      .getByRole("button", { name: /^Read all/ })
+      .first()
+      .click();
     const read = page.getByRole("dialog", { name: /15-second read|AI summary/ });
     await expect(read).toBeVisible();
     // The full text, no "…".
@@ -414,10 +423,7 @@ test.describe("tokenized stocks (RWA)", () => {
     await page.getByRole("button", { name: /^Skip/ }).click();
     await expect(page.getByRole("heading", { name: "Closed Market xStock" })).toBeVisible();
     await connectTestWallet(page);
-    await page
-      .getByRole("button", { name: /^Buy /, exact: false })
-      .first()
-      .click();
+    await page.getByRole("button", { name: /^Buy /, exact: false }).first().click();
     const sheet = page.getByRole("dialog", { name: "Buy CLOSEDX" });
     await expect(sheet.getByText("Buys open when the US market opens.", { exact: false })).toBeVisible();
     await expect(sheet.getByRole("button", { name: "Opens with the US market" })).toBeDisabled();
@@ -446,7 +452,10 @@ test.describe("RWA buyability", () => {
     await expect(page.getByText("View only · Issuer restricted")).toBeVisible();
     const buy = page.getByRole("button", { name: /^Issuer restricted/ });
     await expect(buy).toBeDisabled();
-    await expect(page.getByRole("link", { name: "How to get access" })).toHaveAttribute("href", "https://xstocks.com/");
+    await expect(page.getByRole("link", { name: "How to get access" })).toHaveAttribute(
+      "href",
+      "https://xstocks.com/",
+    );
   });
 
   test("swipe right on a non-buyable card saves it to the watchlist", async ({ page }) => {
@@ -465,7 +474,9 @@ test.describe("RWA buyability", () => {
     await expect(page.getByRole("heading", { name: shownName(noMarket), exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: /^No Solana market yet/ })).toBeDisabled();
     await page.goto("/saved");
-    await expect(page.getByRole("button", { name: `Remove ${restricted.symbol} from watchlist` })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: `Remove ${restricted.symbol} from watchlist` }),
+    ).toBeVisible();
   });
 
   test("a tab with nothing buyable explains why and offers the view-only list", async ({ page }) => {
@@ -609,7 +620,9 @@ test.describe("Analyst mode", () => {
     await expect.poll(() => urls.some((u) => u.searchParams.get("buyStatus") === "restricted")).toBe(true);
   });
 
-  test("filter menus show live counts, disable empty options, and highlight what's active", async ({ page }) => {
+  test("filter menus show live counts, disable empty options, and highlight what's active", async ({
+    page,
+  }) => {
     await mockApi(page);
     const urls = recordAssetRequests(page);
     // Registered after mockApi, so it wins: the fixture plus the server's per-option counts.
@@ -620,7 +633,14 @@ test.describe("Analyst mode", () => {
           facets: {
             level: { any: 12, green: 9, yellow: 3, red: 0 },
             issuer: { any: 12 },
-            buyStatus: { any: 12, buyable: 12, restricted: 0, no_liquidity: 0, not_on_solana: 0, checking: 0 },
+            buyStatus: {
+              any: 12,
+              buyable: 12,
+              restricted: 0,
+              no_liquidity: 0,
+              not_on_solana: 0,
+              checking: 0,
+            },
             minLiquidity: { "0": 12, "10000": 8, "100000": 5, "1000000": 2 },
             minVolume: { "0": 12, "10000": 10, "100000": 6, "1000000": 3 },
           },
@@ -658,13 +678,19 @@ test.describe("Analyst P1: compare, CSV export, heatmap", () => {
     const scope = isMobile ? page.getByRole("list", { name: "Screener results" }) : page.getByRole("table");
     await scope.getByRole("button", { name: `Add ${a.symbol} to compare` }).click();
     await scope.getByRole("button", { name: `Add ${b.symbol} to compare` }).click();
-    await expect(scope.getByRole("button", { name: `Remove ${a.symbol} from compare` })).toHaveAttribute("aria-pressed", "true");
+    await expect(scope.getByRole("button", { name: `Remove ${a.symbol} from compare` })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
     const tray = page.getByRole("region", { name: "Compare tray" });
     await expect(tray.getByRole("list", { name: "Picked assets" }).getByRole("listitem")).toHaveCount(2);
     await tray.getByRole("link", { name: "Compare 2" }).click();
   }
 
-  test("compare 2 assets: chart with readout, range switch, side-by-side table", async ({ page, isMobile }) => {
+  test("compare 2 assets: chart with readout, range switch, side-by-side table", async ({
+    page,
+    isMobile,
+  }) => {
     await mockApi(page);
     const tfs: string[] = [];
     page.on("request", (r) => {
@@ -693,7 +719,9 @@ test.describe("Analyst P1: compare, CSV export, heatmap", () => {
 
     const table = page.getByRole("table", { name: "Side-by-side figures" });
     await expect(table.getByRole("rowheader", { name: "Solana liquidity" })).toBeVisible();
-    await expect(table.getByRole("columnheader", { name: new RegExp(COMPARE.rows[1]!.symbol) })).toBeVisible();
+    await expect(
+      table.getByRole("columnheader", { name: new RegExp(COMPARE.rows[1]!.symbol) }),
+    ).toBeVisible();
 
     // Removing one leaves a single asset: the page asks for another pick.
     await table.getByRole("button", { name: `Remove ${COMPARE.rows[1]!.symbol} from compare` }).click();
@@ -704,7 +732,8 @@ test.describe("Analyst P1: compare, CSV export, heatmap", () => {
     await mockApi(page);
     await page.goto("/analyst?class=stock&level=green");
     const scope = isMobile ? page.getByRole("list", { name: "Screener results" }) : page.getByRole("table");
-    for (const r of ASSETS.rows.slice(0, 3)) await scope.getByRole("button", { name: `Add ${r.symbol} to compare` }).click();
+    for (const r of ASSETS.rows.slice(0, 3))
+      await scope.getByRole("button", { name: `Add ${r.symbol} to compare` }).click();
     await scope.getByRole("button", { name: `Add ${ASSETS.rows[3]!.symbol} to compare` }).click();
     await expect(page.getByText("Compare up to 3 assets")).toBeVisible();
     await expect(page.getByRole("region", { name: "Compare tray" })).toContainText("3/3");
@@ -721,14 +750,17 @@ test.describe("Analyst P1: compare, CSV export, heatmap", () => {
     expect(href.searchParams.has("cursor")).toBe(false);
     const [download] = await Promise.all([page.waitForEvent("download"), link.click()]);
     const text = await (await import("node:fs/promises")).readFile((await download.path())!, "utf8");
-    expect(text.split("\r\n")[0]).toMatch(/^# Data by CoinGecko API — exported \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} UTC$/);
+    expect(text.split("\r\n")[0]).toMatch(
+      /^# Data by CoinGecko API — exported \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} UTC$/,
+    );
   });
 
   test("category heatmap: cells, readout, groups, table view, link to screener", async ({ page }) => {
     await mockApi(page);
     const groups: string[] = [];
     page.on("request", (r) => {
-      if (r.url().includes("/api/market/heatmap?")) groups.push(new URL(r.url()).searchParams.get("group") ?? "");
+      if (r.url().includes("/api/market/heatmap?"))
+        groups.push(new URL(r.url()).searchParams.get("group") ?? "");
     });
     await page.goto("/analyst");
     const section = page.getByRole("region", { name: "Category heatmap" });

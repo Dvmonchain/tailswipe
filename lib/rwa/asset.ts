@@ -54,12 +54,7 @@ export async function getAssetDetail(id: string): Promise<AssetLookup> {
   const sibs = u.assets.filter((x) => x.rwaId === a.rwaId && x.id !== a.id);
   const routes = await peekRoutes(sibs.flatMap((s) => (s.solanaMint ? [s.solanaMint] : [])));
   const siblings = sibs
-    .map((s) =>
-      toAssetRow(
-        s,
-        s.solanaMint ? (routes.get(s.solanaMint) ?? PENDING_ROUTE) : NOT_ON_SOLANA,
-      ),
-    )
+    .map((s) => toAssetRow(s, s.solanaMint ? (routes.get(s.solanaMint) ?? PENDING_ROUTE) : NOT_ON_SOLANA))
     .sort(
       (x, y) =>
         (y.solanaLiquidityUsd ?? -1) - (x.solanaLiquidityUsd ?? -1) ||

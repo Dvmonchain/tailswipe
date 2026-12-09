@@ -17,14 +17,14 @@ a robot reading text.
 
 ## Lines
 
-| File | Segment | Line |
-| --- | --- | --- |
-| `talia-1.m4a` | Breaking | Good evening, swipers! Fresh pools just dropped. Let's see what's hot. |
-| `talia-2.m4a` | Safety desk | Our safety desk checks six things before you can even blink. I blinked. They were done. |
-| `talia-3.m4a` | Red flag alert | Honeypot? Freeze authority? Red card. Hidden. You'll never even see it. |
-| `talia-4.m4a` | Field report | Too busy for charts? I'll give you fifteen seconds. Tops. Starting... now. |
-| `talia-5.m4a` | Markets | Like what you see? Swipe right. One dollar. Your wallet, your call. |
-| `talia-6.m4a` | Going viral | And that's the news! Swipe up, tap Share, and your friends get a Blink link to buy with their own wallet. Good night! |
+| File          | Segment        | Line                                                                                                                  |
+| ------------- | -------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `talia-1.m4a` | Breaking       | Good evening, swipers! Fresh pools just dropped. Let's see what's hot.                                                |
+| `talia-2.m4a` | Safety desk    | Our safety desk checks six things before you can even blink. I blinked. They were done.                               |
+| `talia-3.m4a` | Red flag alert | Honeypot? Freeze authority? Red card. Hidden. You'll never even see it.                                               |
+| `talia-4.m4a` | Field report   | Too busy for charts? I'll give you fifteen seconds. Tops. Starting... now.                                            |
+| `talia-5.m4a` | Markets        | Like what you see? Swipe right. One dollar. Your wallet, your call.                                                   |
+| `talia-6.m4a` | Going viral    | And that's the news! Swipe up, tap Share, and your friends get a Blink link to buy with their own wallet. Good night! |
 
 ## File format
 

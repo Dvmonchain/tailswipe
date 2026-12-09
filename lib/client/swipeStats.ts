@@ -27,7 +27,8 @@ const store = createLocalStore<SwipeStats>(
 
 export const useSwipeStats = store.use;
 
-const dayKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const dayKey = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
 /** Pure: next stats after one swipe (exported for tests). */
 export function nextStats(

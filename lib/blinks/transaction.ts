@@ -27,7 +27,11 @@ export class BlinkBuildError extends Error {
 const toIx = (i: JupInstruction) =>
   new TransactionInstruction({
     programId: new PublicKey(i.programId),
-    keys: i.accounts.map((a) => ({ pubkey: new PublicKey(a.pubkey), isSigner: a.isSigner, isWritable: a.isWritable })),
+    keys: i.accounts.map((a) => ({
+      pubkey: new PublicKey(a.pubkey),
+      isSigner: a.isSigner,
+      isWritable: a.isWritable,
+    })),
     data: Buffer.from(i.data, "base64"),
   });
 
@@ -59,9 +63,11 @@ function assemble(b: JupBuild, payer: PublicKey, cuLimit: number) {
   ];
   // A 32-byte blockhash base58-encodes exactly like a public key.
   const recentBlockhash = new PublicKey(Uint8Array.from(b.blockhashWithMetadata.blockhash)).toBase58();
-  const message = new TransactionMessage({ payerKey: payer, recentBlockhash, instructions: ixs }).compileToV0Message(
-    lookupTables(b),
-  );
+  const message = new TransactionMessage({
+    payerKey: payer,
+    recentBlockhash,
+    instructions: ixs,
+  }).compileToV0Message(lookupTables(b));
   return new VersionedTransaction(message);
 }
 
@@ -81,7 +87,9 @@ export async function buildBlinkSwap(args: { account: string; outputMint: string
 
   const sim = await simulateTransaction(bytesToBase64(assemble(build, payer, MAX_CU).serialize()));
   if (!sim.ok) {
-    throw new BlinkBuildError("This swap would fail right now (price moved or no route). Nothing was sent; try again.");
+    throw new BlinkBuildError(
+      "This swap would fail right now (price moved or no route). Nothing was sent; try again.",
+    );
   }
   const units = Math.min(MAX_CU, Math.ceil((sim.unitsConsumed ?? 300_000) * 1.2) + 10_000);
   const tx = assemble(build, payer, units);

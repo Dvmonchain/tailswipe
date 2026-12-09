@@ -5,7 +5,12 @@ export interface TokenDetail {
   card: FeedCard;
   safety: { factors: FactorResult[]; reasons: Reason[]; flags: string[] };
   lockedLiquidityPct: number | null;
-  distribution: { top10: number | null; top11to20: number | null; top21to40: number | null; rest: number | null } | null;
+  distribution: {
+    top10: number | null;
+    top11to20: number | null;
+    top21to40: number | null;
+    rest: number | null;
+  } | null;
   developerHoldingPct: number | null;
   gtScore: number | null;
   description: string | null;

@@ -4,7 +4,11 @@ const out = process.argv[2];
 const tab = process.argv[3] ?? "Stocks";
 const b = await chromium.launch();
 const p = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
-await p.addInitScript((seen) => localStorage.setItem("tailswipe:settings:v1", JSON.stringify({ onboarded: true, rwaNoticeSeen: seen })), process.env.NOTICE_SEEN === "1");
+await p.addInitScript(
+  (seen) =>
+    localStorage.setItem("tailswipe:settings:v1", JSON.stringify({ onboarded: true, rwaNoticeSeen: seen })),
+  process.env.NOTICE_SEEN === "1",
+);
 p.on("pageerror", (e) => console.log("pageerror", e.message));
 await p.goto("http://localhost:3100/swipe", { waitUntil: "networkidle" });
 await p.getByRole("button", { name: tab, exact: true }).click();

@@ -87,8 +87,8 @@ export function RightRail({ top, cards }: { top: FeedCard | null; cards: FeedCar
         <CoinGeckoAttribution />
       </div>
       <p className="text-muted-foreground border-t border-white/[0.06] px-4 py-3 text-xs">
-        Keys: <kbd>←</kbd> skip · <kbd>→</kbd> {top?.rwa ? "buy" : "snipe"} · <kbd>↑</kbd> details · <kbd>S</kbd> save · <kbd>/</kbd>{" "}
-        search
+        Keys: <kbd>←</kbd> skip · <kbd>→</kbd> {top?.rwa ? "buy" : "snipe"} · <kbd>↑</kbd> details ·{" "}
+        <kbd>S</kbd> save · <kbd>/</kbd> search
       </p>
     </aside>
   );

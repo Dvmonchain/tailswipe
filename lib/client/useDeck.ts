@@ -39,7 +39,9 @@ export function useDeck(
   const { showRisky, showViewOnly } = useSettings();
   // "Show view-only assets" applies to the tokenized-asset class tabs only.
   const viewOnly = showViewOnly && assetClass !== "all" && assetClass !== "meme";
-  const [seen, setSeen] = useState<Set<string>>(() => (typeof window === "undefined" ? new Set() : loadSeen()));
+  const [seen, setSeen] = useState<Set<string>>(() =>
+    typeof window === "undefined" ? new Set() : loadSeen(),
+  );
   // Server-rendered cards show immediately; `seen` is applied by the merge effect
   // after hydration (sessionStorage isn't available on the server).
   const [queue, setQueue] = useState<FeedCard[]>(() =>

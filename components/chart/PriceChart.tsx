@@ -44,7 +44,12 @@ export function PriceChart({ mint, pool }: { mint: string; pool: string }) {
             <>
               {money(h[4])}{" "}
               <span className="text-muted-foreground">
-                {new Date(h[0] * 1000).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
+                {new Date(h[0] * 1000).toLocaleString(undefined, {
+                  month: "short",
+                  day: "numeric",
+                  hour: "numeric",
+                  minute: "2-digit",
+                })}
               </span>
             </>
           ) : change !== null ? (
@@ -56,7 +61,7 @@ export function PriceChart({ mint, pool }: { mint: string; pool: string }) {
             " "
           )}
         </p>
-        <div role="tablist" aria-label="Chart timeframe" className="flex gap-1 rounded-full bg-muted p-0.5">
+        <div role="tablist" aria-label="Chart timeframe" className="bg-muted flex gap-1 rounded-full p-0.5">
           {CHART_TF_LIST.map((t) => (
             <button
               key={t}
@@ -65,7 +70,9 @@ export function PriceChart({ mint, pool }: { mint: string; pool: string }) {
               onClick={() => setTf(t)}
               className={cn(
                 "rounded-full px-2.5 py-1 text-xs font-medium",
-                tf === t ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
+                tf === t
+                  ? "bg-background text-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground",
               )}
             >
               {t}
@@ -74,9 +81,9 @@ export function PriceChart({ mint, pool }: { mint: string; pool: string }) {
         </div>
       </div>
       {isPending ? (
-        <div className="h-[200px] animate-pulse rounded-xl bg-muted/60" aria-hidden />
+        <div className="bg-muted/60 h-[200px] animate-pulse rounded-xl" aria-hidden />
       ) : isError || !path ? (
-        <div className="grid h-[200px] place-items-center rounded-xl bg-muted/40 text-sm text-muted-foreground">
+        <div className="bg-muted/40 text-muted-foreground grid h-[200px] place-items-center rounded-xl text-sm">
           Chart unavailable for this timeframe
         </div>
       ) : (
@@ -97,10 +104,25 @@ export function PriceChart({ mint, pool }: { mint: string; pool: string }) {
             </linearGradient>
           </defs>
           <path d={`${path} L${W - PAD},${H} L${PAD},${H} Z`} fill={`url(#${gradId})`} />
-          <path d={path} fill="none" stroke={stroke} strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+          <path
+            d={path}
+            fill="none"
+            stroke={stroke}
+            strokeWidth="2"
+            vectorEffect="non-scaling-stroke"
+            strokeLinejoin="round"
+          />
           {hover !== null && closes[hover] !== undefined && (
             <>
-              <line x1={xAt(hover)} x2={xAt(hover)} y1={0} y2={H} stroke="currentColor" strokeOpacity="0.25" vectorEffect="non-scaling-stroke" />
+              <line
+                x1={xAt(hover)}
+                x2={xAt(hover)}
+                y1={0}
+                y2={H}
+                stroke="currentColor"
+                strokeOpacity="0.25"
+                vectorEffect="non-scaling-stroke"
+              />
               <circle cx={xAt(hover)} cy={yAt(closes[hover]!)} r="4" fill={stroke} />
             </>
           )}

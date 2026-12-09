@@ -15,7 +15,10 @@ export async function GET(req: Request, ctx: RouteContext<"/api/token/[mint]/cha
   if (limited) return limited;
   const { mint } = await ctx.params;
   if (!SolanaAddressSchema.safeParse(mint).success) {
-    return Response.json({ error: { code: "BAD_REQUEST", message: "mint: must be a valid Solana address" } }, { status: 400 });
+    return Response.json(
+      { error: { code: "BAD_REQUEST", message: "mint: must be a valid Solana address" } },
+      { status: 400 },
+    );
   }
   const q = parseQuery(req.url, Query);
   if (!q.ok) return q.response;
@@ -27,7 +30,9 @@ export async function GET(req: Request, ctx: RouteContext<"/api/token/[mint]/cha
       .map((r) => [r[0], r[1], r[2], r[3], r[4], r[5]] as ChartResponse["candles"][number])
       .sort((a, b) => a[0] - b[0]);
     const body: ChartResponse = { tf: q.data.tf, candles };
-    return Response.json(body, { headers: { "cache-control": "public, max-age=60, stale-while-revalidate=120" } });
+    return Response.json(body, {
+      headers: { "cache-control": "public, max-age=60, stale-while-revalidate=120" },
+    });
   } catch (e) {
     return handleError(e);
   }

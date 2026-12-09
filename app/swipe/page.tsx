@@ -39,7 +39,9 @@ async function SwipeWithFeed({
   const tab = AssetTabSchema.safeParse((await searchParams).class);
   if (tab.success && tab.data !== "all") return <SwipeScreen initialFeed={null} initialTab={tab.data} />;
   const schedule: Scheduler = (work) => after(() => work.catch(() => {}));
-  const feed = await prefetchWithin(() => getSwipeFeed({ assetClass: "all", mode: "trending", cursor: 1, showRisky: false }, schedule));
+  const feed = await prefetchWithin(() =>
+    getSwipeFeed({ assetClass: "all", mode: "trending", cursor: 1, showRisky: false }, schedule),
+  );
   if (feed) trackSoon("feed_served");
   return <SwipeScreen initialFeed={feed} />;
 }

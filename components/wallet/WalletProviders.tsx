@@ -44,7 +44,9 @@ export function WalletProviders({ children }: { children: React.ReactNode }) {
     } catch {
       // storage blocked: treat as a new visitor
     }
-    const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number };
+    const w = window as Window & {
+      requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number;
+    };
     let idleId: number | undefined;
     const t = setTimeout(
       () => {

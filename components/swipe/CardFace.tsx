@@ -1,6 +1,19 @@
 "use client";
 
-import { Activity, AlertTriangle, BadgeCheck, Check, Clock, Droplets, Eye, Info, Landmark, Scale, Users, X } from "lucide-react";
+import {
+  Activity,
+  AlertTriangle,
+  BadgeCheck,
+  Check,
+  Clock,
+  Droplets,
+  Eye,
+  Info,
+  Landmark,
+  Scale,
+  Users,
+  X,
+} from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Sparkline, StaticSparkline } from "@/components/chart/Sparkline";
 import { CoinGeckoAttribution } from "@/components/CoinGeckoAttribution";
@@ -99,7 +112,9 @@ function Chip({ icon: Icon, label, value }: { icon: typeof Clock; label: string;
     <div className="@container min-w-0 rounded-xl bg-white/[0.04] px-2 py-1.5 ring-1 ring-white/[0.06] ring-inset">
       <dt
         className="text-muted-foreground flex items-center gap-1 font-medium tracking-wider whitespace-nowrap uppercase"
-        style={{ fontSize: `clamp(8px, calc((100cqw - 16px) / ${(Math.max(4, [...label].length) * 0.74).toFixed(2)}), 10px)` }}
+        style={{
+          fontSize: `clamp(8px, calc((100cqw - 16px) / ${(Math.max(4, [...label].length) * 0.74).toFixed(2)}), 10px)`,
+        }}
       >
         <Icon className="size-3 shrink-0" aria-hidden />
         {label}
@@ -204,7 +219,9 @@ function MarketHours({ card }: { card: FeedCard }) {
         {line.text}
       </p>
       {line.note && (
-        <p className="text-muted-foreground mt-0.5 text-pretty [@media(max-height:700px)]:sr-only">{line.note}</p>
+        <p className="text-muted-foreground mt-0.5 text-pretty [@media(max-height:700px)]:sr-only">
+          {line.note}
+        </p>
       )}
     </div>
   );
@@ -321,11 +338,7 @@ export function CardFace({ card, isTop }: { card: FeedCard; isTop: boolean }) {
         {rwa && buyBlock(rwa) ? <ViewOnlyLine card={card} /> : rwa && <MarketHours card={card} />}
 
         {/* Short phone screens: the chart moves to Details so the 15-second read stays whole. */}
-        <div
-          className="[@media(max-height:700px)]:hidden"
-          hidden={hide >= 1}
-          ref={chartRef}
-        >
+        <div className="[@media(max-height:700px)]:hidden" hidden={hide >= 1} ref={chartRef}>
           {rwa ? (
             <StaticSparkline points={card.sparkline7d} height={48} />
           ) : (
@@ -354,11 +367,7 @@ export function CardFace({ card, isTop }: { card: FeedCard; isTop: boolean }) {
             />
           </dl>
         ) : (
-          <dl
-            className="grid grid-cols-4 gap-1.5"
-            hidden={hide >= 2}
-            ref={chipsRef}
-          >
+          <dl className="grid grid-cols-4 gap-1.5" hidden={hide >= 2} ref={chipsRef}>
             <Chip icon={Droplets} label="Liq" value={money(card.liquidityUsd, { compact: true })} />
             <Chip icon={Activity} label="Vol" value={money(card.volume24hUsd, { compact: true })} />
             <Chip

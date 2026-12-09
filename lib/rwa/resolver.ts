@@ -4,7 +4,13 @@ import { getCache } from "@/lib/cache";
 import { cgGet, CoinGeckoError, msSinceRateLimited } from "@/lib/coingecko/client";
 import { getTokenInfo, getTokensMulti } from "@/lib/coingecko/endpoints";
 import { ENDPOINTS } from "@/lib/coingecko/registry";
-import { getRwaDetail, getRwaIssuers, getRwaMarkets, getRwaTickers, type RwaMarket } from "@/lib/coingecko/rwa";
+import {
+  getRwaDetail,
+  getRwaIssuers,
+  getRwaMarkets,
+  getRwaTickers,
+  type RwaMarket,
+} from "@/lib/coingecko/rwa";
 import { num } from "@/lib/format";
 import type { AssetClass } from "@/lib/assets/types";
 import { enqueueTradable } from "./tradable";
@@ -124,7 +130,10 @@ const CoinMarketSchema = z.object({
   price_change_percentage_1h_in_currency: z.number().nullable().optional(),
   price_change_percentage_24h_in_currency: z.number().nullable().optional(),
   price_change_percentage_7d_in_currency: z.number().nullable().optional(),
-  sparkline_in_7d: z.object({ price: z.array(z.number().nullable()) }).nullable().optional(),
+  sparkline_in_7d: z
+    .object({ price: z.array(z.number().nullable()) })
+    .nullable()
+    .optional(),
 });
 
 function getCoinMarkets(ids: string[]) {
@@ -226,7 +235,9 @@ async function buildUniverse(): Promise<Universe> {
     markets.push(...page);
     if (page.length < 250) break;
   }
-  markets.sort((a, b) => (b.tokenized_market_data?.total_volume ?? 0) - (a.tokenized_market_data?.total_volume ?? 0));
+  markets.sort(
+    (a, b) => (b.tokenized_market_data?.total_volume ?? 0) - (a.tokenized_market_data?.total_volume ?? 0),
+  );
   const issuers = await paced(() => getRwaIssuers()).catch(() => []);
   const recognized = new Map(issuers.map((i) => [i.id, i.name]));
 
@@ -236,14 +247,20 @@ async function buildUniverse(): Promise<Universe> {
   let detailsDone = 0;
   const addDetail = async (m: RwaMarket) => {
     if (++detailsDone % 200 === 0) {
-      console.info(`[rwa] details ${detailsDone}/${markets.length} (${((Date.now() - started) / 1000).toFixed(0)}s)`);
+      console.info(
+        `[rwa] details ${detailsDone}/${markets.length} (${((Date.now() - started) / 1000).toFixed(0)}s)`,
+      );
     }
     const d = await paced(() => getRwaDetail(m.id)).catch((e) => {
       if (e instanceof CoinGeckoError && e.code === "RATE_LIMITED") throw e;
       return null;
     });
     const md = m.tokenized_market_data;
-    const ref = { priceUsd: md?.current_price ?? null, marketCapUsd: md?.market_cap ?? null, volume24hUsd: md?.total_volume ?? null };
+    const ref = {
+      priceUsd: md?.current_price ?? null,
+      marketCapUsd: md?.market_cap ?? null,
+      volume24hUsd: md?.total_volume ?? null,
+    };
     const base = {
       rwaId: m.id,
       underlying: m.symbol.toUpperCase(),
@@ -343,7 +360,10 @@ async function buildUniverse(): Promise<Universe> {
     }
     // Queue Jupiter route checks, most liquid first.
     enqueueTradable(
-      fresh.map((a) => ({ mint: a.solanaMint!, priority: (a.sol?.liquidityUsd ?? 0) + (a.market.volume24hUsd ?? 0) / 10 })),
+      fresh.map((a) => ({
+        mint: a.solanaMint!,
+        priority: (a.sol?.liquidityUsd ?? 0) + (a.market.volume24hUsd ?? 0) / 10,
+      })),
     );
   };
 
@@ -382,9 +402,12 @@ async function buildUniverse(): Promise<Universe> {
     const at = info?.data.attributes;
     if (at) {
       a.holders = num(at.holders?.count) ?? null;
-      a.mintAuthority = at.mint_authority == null ? null : String(at.mint_authority) === "yes" || at.mint_authority === true;
+      a.mintAuthority =
+        at.mint_authority == null ? null : String(at.mint_authority) === "yes" || at.mint_authority === true;
       a.freezeAuthority =
-        at.freeze_authority == null ? null : String(at.freeze_authority) === "yes" || at.freeze_authority === true;
+        at.freeze_authority == null
+          ? null
+          : String(at.freeze_authority) === "yes" || at.freeze_authority === true;
     }
   });
   {
@@ -392,7 +415,8 @@ async function buildUniverse(): Promise<Universe> {
     const rwaIds = [...new Set(liquid.map((a) => a.rwaId))];
     await pool(rwaIds, 4, async (id) => {
       const t = await paced(() => getRwaTickers(id)).catch(() => null);
-      if (t) venueByRwa.set(id, new Set(t.tickers.map((x) => x.market?.identifier ?? x.market?.name ?? "")).size);
+      if (t)
+        venueByRwa.set(id, new Set(t.tickers.map((x) => x.market?.identifier ?? x.market?.name ?? "")).size);
     });
     for (const a of byId.values()) a.venueCount = venueByRwa.get(a.rwaId) ?? a.venueCount;
   }

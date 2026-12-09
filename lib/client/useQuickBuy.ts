@@ -39,7 +39,10 @@ export function useQuickBuy(openSheet: (card: FeedCard) => void, onBought?: (car
       // Quick buy only for assets whose $1 test buy passed on Solana (the sheet re-tests with the wallet).
       const rwaReady =
         !card.rwa ||
-        (rwaNoticeSeen && card.rwa.tradable === true && card.rwa.buyStatus === "buyable" && card.rwa.buyReason === "ok");
+        (rwaNoticeSeen &&
+          card.rwa.tradable === true &&
+          card.rwa.buyStatus === "buyable" &&
+          card.rwa.buyReason === "ok");
       const eligible =
         quickMode &&
         card.safety.level === "green" &&

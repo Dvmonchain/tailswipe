@@ -40,7 +40,12 @@ describe("nextStats", () => {
   });
 
   it("crosses month boundaries", () => {
-    const s = nextStats({ ...EMPTY, streakDays: 5, lastDay: "2026-11-30" }, "skip", green, new Date(2026, 11, 1));
+    const s = nextStats(
+      { ...EMPTY, streakDays: 5, lastDay: "2026-11-30" },
+      "skip",
+      green,
+      new Date(2026, 11, 1),
+    );
     expect(s.streakDays).toBe(6);
   });
 });

@@ -54,7 +54,7 @@ export function CardStack({
               key={card.mint}
               aria-hidden
               inert
-              className="absolute inset-0 overflow-hidden rounded-[28px] bg-card ring-1 ring-white/[0.06]"
+              className="bg-card absolute inset-0 overflow-hidden rounded-[28px] ring-1 ring-white/[0.06]"
               style={{ zIndex: 30 - i * 10 }}
               initial={false}
               animate={{ scale: 1 - i * 0.04, y: i * 14 }}
@@ -63,7 +63,7 @@ export function CardStack({
               <CardFace card={card} isTop={false} />
               {/* Dim with an opaque overlay (not opacity) so cards never show through each other, and go
                   fully solid at the bottom, where this card peeks out under the top one. */}
-              <div className="absolute inset-0 bg-background" style={{ opacity: 0.35 + i * 0.15 }} />
+              <div className="bg-background absolute inset-0" style={{ opacity: 0.35 + i * 0.15 }} />
               <div className="from-background absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-35% to-transparent" />
             </m.div>
           );

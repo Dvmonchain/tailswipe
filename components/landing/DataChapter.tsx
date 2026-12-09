@@ -48,7 +48,11 @@ const GROUPS: {
 
 const FLOW = [
   { Icon: Database, title: "CoinGecko API", body: `${ALL.length} endpoints, Pro plan` },
-  { Icon: ServerCog, title: "Tailswipe server", body: "Caches, cross-checks and scores. Your key never leaves it." },
+  {
+    Icon: ServerCog,
+    title: "Tailswipe server",
+    body: "Caches, cross-checks and scores. Your key never leaves it.",
+  },
   { Icon: Smartphone, title: "Your card", body: "Summary, score, chart, red flags in plain words" },
   { Icon: Wallet, title: "Your wallet", body: "Jupiter quote, you approve. Non-custodial." },
 ];
@@ -115,7 +119,12 @@ function Flow() {
                 className="absolute z-10 max-md:top-full max-md:left-9 max-md:h-6 max-md:w-0.5 md:top-1/2 md:left-full md:h-0.5 md:w-8 md:-translate-y-1/2"
               >
                 <span className="bg-sol-teal/20 absolute inset-0" />
-                {lit && <span key={step} className="ts-pulse bg-sol-teal absolute size-2 rounded-full shadow-[0_0_10px_2px_var(--sol-teal)]" />}
+                {lit && (
+                  <span
+                    key={step}
+                    className="ts-pulse bg-sol-teal absolute size-2 rounded-full shadow-[0_0_10px_2px_var(--sol-teal)]"
+                  />
+                )}
               </span>
             )}
           </m.li>
@@ -152,7 +161,10 @@ function EndpointGroup({ g, index }: { g: (typeof GROUPS)[number]; index: number
       {!reduced && (
         <m.span
           aria-hidden
-          className={cn("pointer-events-none absolute inset-x-0 h-24 bg-gradient-to-b from-transparent to-transparent", g.scan)}
+          className={cn(
+            "pointer-events-none absolute inset-x-0 h-24 bg-gradient-to-b from-transparent to-transparent",
+            g.scan,
+          )}
           initial={{ top: "-25%" }}
           animate={{ top: "110%" }}
           transition={{ duration: 4.5, repeat: Infinity, ease: "linear", delay: index * 1.5 }}
@@ -160,7 +172,9 @@ function EndpointGroup({ g, index }: { g: (typeof GROUPS)[number]; index: number
       )}
       <h3 className="relative flex items-center gap-2 font-black">
         <span className="relative flex size-2" aria-hidden>
-          <span className={cn("absolute inline-flex size-full animate-ping rounded-full opacity-60", g.dot)} />
+          <span
+            className={cn("absolute inline-flex size-full animate-ping rounded-full opacity-60", g.dot)}
+          />
           <span className={cn("relative inline-flex size-2 rounded-full", g.dot)} />
         </span>
         {g.title}
@@ -183,7 +197,13 @@ function EndpointGroup({ g, index }: { g: (typeof GROUPS)[number]; index: number
               title={`${e.path}: ${e.purpose}`}
               className="group/e flex items-center gap-2 rounded-xl px-2.5 py-1.5 ring-1 ring-white/[0.05] transition-[transform,background-color,box-shadow] duration-200 hover:translate-x-1 hover:bg-white/[0.06] hover:ring-white/15"
             >
-              <span className={cn("size-1.5 shrink-0 rounded-full opacity-40 transition-opacity group-hover/e:opacity-100", g.dot)} aria-hidden />
+              <span
+                className={cn(
+                  "size-1.5 shrink-0 rounded-full opacity-40 transition-opacity group-hover/e:opacity-100",
+                  g.dot,
+                )}
+                aria-hidden
+              />
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-mono text-[11px] text-white/80 transition-colors group-hover/e:text-white">
                   {e.path}
@@ -220,10 +240,17 @@ export function DataChapter() {
         aria-hidden
         className="bg-sol-teal/[0.06] pointer-events-none absolute top-40 left-1/2 -z-10 h-[420px] w-[900px] -translate-x-1/2 rounded-full blur-3xl"
       />
-      <ChapterHeading id="data-h" no="04" kicker="Under the hood" tone="teal" title="Every number is live." accent="Every source is named.">
-        Nothing on a card is typed in by hand. Tailswipe reads {ALL.length} CoinGecko API endpoints ({PAID} of them paid-plan),
-        cross-checks them, and turns them into scores you can read in a second. Every screen carries “Data by CoinGecko API”,
-        and “Show API” in the app labels the endpoint behind each section.
+      <ChapterHeading
+        id="data-h"
+        no="04"
+        kicker="Under the hood"
+        tone="teal"
+        title="Every number is live."
+        accent="Every source is named."
+      >
+        Nothing on a card is typed in by hand. Tailswipe reads {ALL.length} CoinGecko API endpoints ({PAID} of
+        them paid-plan), cross-checks them, and turns them into scores you can read in a second. Every screen
+        carries “Data by CoinGecko API”, and “Show API” in the app labels the endpoint behind each section.
       </ChapterHeading>
 
       <Flow />

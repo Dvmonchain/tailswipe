@@ -134,10 +134,20 @@ export async function getRwaFeed(req: RwaFeedRequest): Promise<FeedResponse> {
   // Counts for the "Show view-only assets" toggle and the empty-tab explainer (first page only).
   const counts =
     req.cursor === 1
-      ? await getRwaRows({ tab: req.tab, feed: "viewOnly", showRisky: true, sort: "volume", dir: "desc", offset: 0, limit: 100_000 })
+      ? await getRwaRows({
+          tab: req.tab,
+          feed: "viewOnly",
+          showRisky: true,
+          sort: "volume",
+          dir: "desc",
+          offset: 0,
+          limit: 100_000,
+        })
       : null;
   const buyableTotal = counts?.rows.filter((r) => r.buyStatus === "buyable").length;
-  const viewOnlyTotal = counts?.rows.filter((r) => r.buyStatus === "restricted" || r.buyStatus === "no_liquidity").length;
+  const viewOnlyTotal = counts?.rows.filter(
+    (r) => r.buyStatus === "restricted" || r.buyStatus === "no_liquidity",
+  ).length;
   const more = offset + RWA_PAGE_SIZE < res.total;
   return {
     mode: req.mode,

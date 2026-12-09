@@ -74,7 +74,10 @@ export async function mockApi(page: Page, o: MockOptions = {}) {
   );
   await page.route("**/api/market/overview", (r) => r.fulfill({ json: marketOverview }));
   await page.route("**/api/market/heatmap?*", (r) =>
-    r.fulfill({ json: new URL(r.request().url()).searchParams.get("group") === "memes" ? heatmapMemes : heatmapTokenized }),
+    r.fulfill({
+      json:
+        new URL(r.request().url()).searchParams.get("group") === "memes" ? heatmapMemes : heatmapTokenized,
+    }),
   );
   await page.route("**/api/compare?*", (r) => {
     const tf = new URL(r.request().url()).searchParams.get("tf") ?? "7d";
@@ -83,7 +86,10 @@ export async function mockApi(page: Page, o: MockOptions = {}) {
   await page.route("**/api/export.csv?*", (r) =>
     r.fulfill({
       body: "# Data by CoinGecko API — exported 2026-12-11 09:00:00 UTC\r\nAsset,Symbol\r\nTesla xStock,TSLAX\r\n",
-      headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": 'attachment; filename="tailswipe-stock.csv"' },
+      headers: {
+        "content-type": "text/csv; charset=utf-8",
+        "content-disposition": 'attachment; filename="tailswipe-stock.csv"',
+      },
     }),
   );
   await page.route(/\/api\/asset\/[^/?]+(\?.*)?$/, (r) => r.fulfill({ json: assetDetail }));

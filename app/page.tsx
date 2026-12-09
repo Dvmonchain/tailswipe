@@ -28,10 +28,7 @@ export default function Landing() {
           >
             How it works
           </SectionLink>
-          <SectionLink
-            to="stocks"
-            className="text-muted-foreground hover:text-foreground px-2 max-md:hidden"
-          >
+          <SectionLink to="stocks" className="text-muted-foreground hover:text-foreground px-2 max-md:hidden">
             Stocks &amp; RWAs
           </SectionLink>
           <SectionLink
@@ -58,7 +55,7 @@ export default function Landing() {
       {/* Phones: the same section links, one tap away */}
       <nav
         aria-label="On this page"
-        className="-mt-2 flex gap-2 overflow-x-auto px-5 pb-3 text-sm whitespace-nowrap [scrollbar-width:none] md:hidden"
+        className="-mt-2 flex [scrollbar-width:none] gap-2 overflow-x-auto px-5 pb-3 text-sm whitespace-nowrap md:hidden"
       >
         <SectionLink
           to="how-it-works"
@@ -106,9 +103,9 @@ export default function Landing() {
               Swipe the long tail. <span className="ts-honey-text">Skip the rugs.</span>
             </h1>
             <p className="text-muted-foreground mt-6 max-w-xl text-lg text-pretty">
-              Solana memecoins and tokenized Tesla, Nvidia, S&amp;P 500 and gold, one card at a time, like your
-              favourite short-video feed. Read the 15-second summary, check the score, then swipe right to buy
-              just $1. Risky tokens are flagged and hidden by default.
+              Solana memecoins and tokenized Tesla, Nvidia, S&amp;P 500 and gold, one card at a time, like
+              your favourite short-video feed. Read the 15-second summary, check the score, then swipe right
+              to buy just $1. Risky tokens are flagged and hidden by default.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <Link

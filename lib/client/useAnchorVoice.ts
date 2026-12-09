@@ -46,7 +46,8 @@ const FEMALE = [
   "Microsoft Zira",
   "Microsoft Hazel",
 ];
-const MALE = /\b(male|daniel|alex|fred|tom|aaron|arthur|oliver|rishi|gordon|lee|guy|david|mark|george|ryan|eric|christopher|brian|andrew|roger|steffan|thomas|william)\b/i;
+const MALE =
+  /\b(male|daniel|alex|fred|tom|aaron|arthur|oliver|rishi|gordon|lee|guy|david|mark|george|ryan|eric|christopher|brian|andrew|roger|steffan|thomas|william)\b/i;
 
 /** Higher is better; below zero means "never pick if anything else exists". */
 export function scoreVoice(v: { name: string; lang: string }): number {

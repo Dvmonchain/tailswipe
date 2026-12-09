@@ -9,7 +9,7 @@ import { FEED_MODE_LABEL, type FeedMode } from "@/lib/feed/types";
 
 function Frame({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-4 rounded-3xl border border-dashed border-border bg-card/60 p-8 text-center">
+    <div className="border-border bg-card/60 flex h-full flex-col items-center justify-center gap-4 rounded-3xl border border-dashed p-8 text-center">
       {children}
     </div>
   );
@@ -24,10 +24,10 @@ export function CoolingDown({ seconds = 10 }: { seconds?: number }) {
   }, [seconds]);
   return (
     <Frame>
-      <Snowflake aria-hidden className="size-10 text-sol-teal" />
+      <Snowflake aria-hidden className="text-sol-teal size-10" />
       <div role="status" aria-live="polite">
         <p className="text-lg font-semibold">Cooling down</p>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-muted-foreground text-sm">
           Fresh cards in <span className="font-mono tabular-nums">{left}s</span>
         </p>
       </div>
@@ -42,13 +42,13 @@ export function FeedError({ error, onRetry }: { error: unknown; onRetry: () => v
   return (
     <Frame>
       {offline ? (
-        <WifiOff aria-hidden className="size-10 text-muted-foreground" />
+        <WifiOff aria-hidden className="text-muted-foreground size-10" />
       ) : (
-        <RefreshCw aria-hidden className="size-10 text-muted-foreground" />
+        <RefreshCw aria-hidden className="text-muted-foreground size-10" />
       )}
       <div role="alert">
         <p className="text-lg font-semibold">{offline ? "You're offline" : "Couldn't load tokens"}</p>
-        <p className="mt-1 max-w-xs text-sm text-muted-foreground">{message}</p>
+        <p className="text-muted-foreground mt-1 max-w-xs text-sm">{message}</p>
       </div>
       <Button onClick={onRetry}>
         <RefreshCw aria-hidden /> Try again
@@ -63,11 +63,12 @@ const MODE_LABEL = FEED_MODE_LABEL;
 export function RwaLoading() {
   return (
     <Frame>
-      <Landmark aria-hidden className="size-10 animate-pulse text-honey" />
+      <Landmark aria-hidden className="text-honey size-10 animate-pulse" />
       <div role="status" aria-live="polite">
         <p className="text-lg font-semibold">Loading tokenized stocks…</p>
-        <p className="mt-1 max-w-xs text-sm text-muted-foreground">
-          Checking every tokenized stock, ETF and commodity on Solana. This takes a few seconds the first time.
+        <p className="text-muted-foreground mt-1 max-w-xs text-sm">
+          Checking every tokenized stock, ETF and commodity on Solana. This takes a few seconds the first
+          time.
         </p>
       </div>
     </Frame>
@@ -90,13 +91,13 @@ export function NoBuyableYet({
   const label = ASSET_TAB_LABEL[assetClass].toLowerCase();
   return (
     <Frame>
-      <Landmark aria-hidden className="size-10 text-honey" />
+      <Landmark aria-hidden className="text-honey size-10" />
       <div>
         <p className="text-lg font-semibold">No {label} you can buy on Solana right now</p>
-        <p className="mt-1 max-w-xs text-sm text-muted-foreground text-pretty">
-          Before showing a Buy button we test a real $1 buy on Solana for every token. Right now none of
-          the {label} here pass: either Jupiter has no market for them yet, or the issuer only lets
-          approved (KYC) wallets hold them.
+        <p className="text-muted-foreground mt-1 max-w-xs text-sm text-pretty">
+          Before showing a Buy button we test a real $1 buy on Solana for every token. Right now none of the{" "}
+          {label} here pass: either Jupiter has no market for them yet, or the issuer only lets approved (KYC)
+          wallets hold them.
         </p>
       </div>
       {viewOnly > 0 && (
@@ -125,10 +126,10 @@ export function FeedEmpty({
 }) {
   return (
     <Frame>
-      <Sparkles aria-hidden className="size-10 text-safe" />
+      <Sparkles aria-hidden className="text-safe size-10" />
       <div>
         <p className="text-lg font-semibold">You&apos;re all caught up on {MODE_LABEL[mode]}</p>
-        <p className="mt-1 max-w-xs text-sm text-muted-foreground">
+        <p className="text-muted-foreground mt-1 max-w-xs text-sm">
           {!showRisky && hiddenRisky > 0
             ? `${hiddenRisky} high-risk token${hiddenRisky === 1 ? " was" : "s were"} hidden to keep you safe.`
             : "New cards show up as the market moves. Check back in a minute."}

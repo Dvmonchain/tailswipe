@@ -174,7 +174,9 @@ describe("computeSafety — unknown data", () => {
     const r = withInput({ mintAuthority: "unknown", freezeAuthority: "unknown", gtVerified: true });
     expect(r.confidence).toBe("medium");
     expect(r.level).toBe("green");
-    expect(r.reasonDetails.slice(0, 3).map((x) => x.text)).toContain("Couldn't verify mint or freeze authority");
+    expect(r.reasonDetails.slice(0, 3).map((x) => x.text)).toContain(
+      "Couldn't verify mint or freeze authority",
+    );
   });
 
   it("one authority unknown is named specifically", () => {

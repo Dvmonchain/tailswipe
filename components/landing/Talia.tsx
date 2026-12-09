@@ -98,7 +98,11 @@ function Head({ id, talkKey, talking = false }: { id: string; talkKey?: number; 
             <circle cx={cx - 2.6} cy="35" r="0.9" fill="#fff" opacity="0.8" />
             {/* eyeliner and long lashes */}
             <path
-              d={cx < 50 ? `M${cx + 3} ${31 - 8.3} A8.8 8.8 0 0 0 ${cx - 8.7} 29.6` : `M${cx - 3} ${31 - 8.3} A8.8 8.8 0 0 1 ${cx + 8.7} 29.6`}
+              d={
+                cx < 50
+                  ? `M${cx + 3} ${31 - 8.3} A8.8 8.8 0 0 0 ${cx - 8.7} 29.6`
+                  : `M${cx - 3} ${31 - 8.3} A8.8 8.8 0 0 1 ${cx + 8.7} 29.6`
+              }
               fill="none"
               stroke="#141414"
               strokeWidth="1.7"

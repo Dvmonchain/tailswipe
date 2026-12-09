@@ -21,7 +21,9 @@ export interface HeatCell {
 export const SUSPECT_CHANGE_PCT = 25;
 
 /** Market-cap-weighted 24h change of a set of coins (from /coins/markets). */
-export function weightedChange(coins: readonly { market_cap?: number | null; market_cap_change_24h?: number | null }[]) {
+export function weightedChange(
+  coins: readonly { market_cap?: number | null; market_cap_change_24h?: number | null }[],
+) {
   let now = 0;
   let delta = 0;
   for (const c of coins) {

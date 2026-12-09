@@ -24,6 +24,22 @@ export const EXCLUDED_MINTS = new Set<string>([
  * "USDC"/"SOL" tokens on new pools are almost always impersonation scams.
  */
 export const EXCLUDED_SYMBOLS = new Set<string>([
-  "SOL", "WSOL", "USDC", "USDT", "PYUSD", "USDS", "USD1", "USDE", "DAI",
-  "MSOL", "JITOSOL", "BSOL", "JUPSOL", "WETH", "ETH", "WBTC", "CBBTC", "BTC",
+  "SOL",
+  "WSOL",
+  "USDC",
+  "USDT",
+  "PYUSD",
+  "USDS",
+  "USD1",
+  "USDE",
+  "DAI",
+  "MSOL",
+  "JITOSOL",
+  "BSOL",
+  "JUPSOL",
+  "WETH",
+  "ETH",
+  "WBTC",
+  "CBBTC",
+  "BTC",
 ]);

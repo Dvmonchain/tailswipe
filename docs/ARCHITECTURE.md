@@ -114,12 +114,12 @@ kept for rent and fees (D20).
 
 ## Degradation matrix
 
-| Missing | Behaviour |
-|---|---|
-| `ANTHROPIC_API_KEY` | Deterministic template summary, same UI |
-| `UPSTASH_*` | In-memory LRU (server) + localStorage (client) |
-| `JUPITER_API_KEY` | Keyless Jupiter tier (lower rate limit) |
-| `SOLANA_RPC_URL` | Public mainnet RPC |
+| Missing             | Behaviour                                       |
+| ------------------- | ----------------------------------------------- |
+| `ANTHROPIC_API_KEY` | Deterministic template summary, same UI         |
+| `UPSTASH_*`         | In-memory LRU (server) + localStorage (client)  |
+| `JUPITER_API_KEY`   | Keyless Jupiter tier (lower rate limit)         |
+| `SOLANA_RPC_URL`    | Public mainnet RPC                              |
 | `COINGECKO_API_KEY` | App shows a clear "server not configured" state |
 
 ---
@@ -134,16 +134,16 @@ calls. The samples are in `docs/samples/rwa_*.json`, `global*.json`,
 
 ## What the docs and test calls showed (and where they differ from the spec)
 
-| Finding | Effect on the plan |
-|---|---|
-| An RWA id is the **underlying asset** (`nvidia`, `gold`). Each RWA has many **tokens**, one per issuer and chain. NVIDIA has 14 tokens, 4 of them on Solana (xStocks NVDAx, Ondo NVDAon, Backpack, Securitize). | A swipe card is one **Solana token** (mint + issuer), grouped under its RWA (the underlying). |
-| `asset_type` is only `stock`, `etf` or `commodity`. There is no pre-IPO type in `/rwas`. | `pre_ipo` comes from the coin category `tokenized-pre-ipo-stocks` (14 Solana tokens, e.g. OpenAI, SpaceX, Kalshi). Its tab shows only while that category returns Solana tokens. |
-| The docs say: "`tokenized_market_data` reflects the aggregated onchain tokenized market, not the underlying asset's spot market." No field in `/rwas/{id}` holds the real stock price. | The price-tracking factor is labelled **"vs. market average"** (the token compared with the average across all tokenized versions), never "vs. underlying". |
-| `/rwas/{id}/tickers` and `/rwas/{id}/market_chart` are paid-only. On the free tier they return HTTP 401 "exclusive to Basic plan or above" (seen in a real call). | Tailswipe runs on a Pro/Analyst key, so both are live. Any 401/403 from CoinGecko is logged loudly and returned as `KEY_REJECTED`. |
-| `/global` already includes `fear_and_greed_index`. | The market strip uses it for the latest value, plus the Pro `/global/market_cap_chart` for the 7-day trend line. |
-| `/coins/megafilter` (Analyst+) filters by `asset_platform_id=solana` and `category`, but returns only 20 per page. | Available on our Analyst key. |
-| **Existing features that are Pro-only:** the pools megafilter (today's default *Fresh* feed and *Safer*), tokens multi, top holders, wallet PnL and token OHLCV. | All live on our Pro/Analyst key. (A Demo-key mode with local fallbacks was built in E1 and removed on 8 Dec: the app runs only on the Pro API.) |
-| Jupiter keyless `/order` allows **0.5 requests per second**. | The `tradable` check cannot run for hundreds of mints on a cold start. A background queue checks the most liquid mints first, and results are cached for 30 min. The buy sheet's live quote is always the final check. |
+| Finding                                                                                                                                                                                                         | Effect on the plan                                                                                                                                                                                                     |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| An RWA id is the **underlying asset** (`nvidia`, `gold`). Each RWA has many **tokens**, one per issuer and chain. NVIDIA has 14 tokens, 4 of them on Solana (xStocks NVDAx, Ondo NVDAon, Backpack, Securitize). | A swipe card is one **Solana token** (mint + issuer), grouped under its RWA (the underlying).                                                                                                                          |
+| `asset_type` is only `stock`, `etf` or `commodity`. There is no pre-IPO type in `/rwas`.                                                                                                                        | `pre_ipo` comes from the coin category `tokenized-pre-ipo-stocks` (14 Solana tokens, e.g. OpenAI, SpaceX, Kalshi). Its tab shows only while that category returns Solana tokens.                                       |
+| The docs say: "`tokenized_market_data` reflects the aggregated onchain tokenized market, not the underlying asset's spot market." No field in `/rwas/{id}` holds the real stock price.                          | The price-tracking factor is labelled **"vs. market average"** (the token compared with the average across all tokenized versions), never "vs. underlying".                                                            |
+| `/rwas/{id}/tickers` and `/rwas/{id}/market_chart` are paid-only. On the free tier they return HTTP 401 "exclusive to Basic plan or above" (seen in a real call).                                               | Tailswipe runs on a Pro/Analyst key, so both are live. Any 401/403 from CoinGecko is logged loudly and returned as `KEY_REJECTED`.                                                                                     |
+| `/global` already includes `fear_and_greed_index`.                                                                                                                                                              | The market strip uses it for the latest value, plus the Pro `/global/market_cap_chart` for the 7-day trend line.                                                                                                       |
+| `/coins/megafilter` (Analyst+) filters by `asset_platform_id=solana` and `category`, but returns only 20 per page.                                                                                              | Available on our Analyst key.                                                                                                                                                                                          |
+| **Existing features that are Pro-only:** the pools megafilter (today's default _Fresh_ feed and _Safer_), tokens multi, top holders, wallet PnL and token OHLCV.                                                | All live on our Pro/Analyst key. (A Demo-key mode with local fallbacks was built in E1 and removed on 8 Dec: the app runs only on the Pro API.)                                                                        |
+| Jupiter keyless `/order` allows **0.5 requests per second**.                                                                                                                                                    | The `tradable` check cannot run for hundreds of mints on a cold start. A background queue checks the most liquid mints first, and results are cached for 30 min. The buy sheet's live quote is always the final check. |
 
 ## API plan
 
@@ -189,14 +189,14 @@ These are the batched steps. The numbers are CoinGecko calls per full refresh.
 
 ## Asset Quality Score (`lib/safety/rwa.ts`, pure)
 
-| Factor | Weight | Source |
-|---|---|---|
-| Issuer recognised | 25% | `/rwas/issuers/list` |
-| Solana liquidity depth | 25% | onchain `total_reserve_in_usd` |
-| Price tracking **vs. market average** | 20% | Solana price vs. `/rwas` `current_price`. Over 2% is a warning; over 5% is red. With no reference, the factor is "unknown" and its weight is shared out among the others. |
-| 24h volume on Solana | 15% | onchain |
-| Venue diversity | 10% | `/rwas/{id}/tickers` `total` (if the call fails it's unknown and its weight is shared out) |
-| Holders | 5% | onchain info `holders.count` |
+| Factor                                | Weight | Source                                                                                                                                                                    |
+| ------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Issuer recognised                     | 25%    | `/rwas/issuers/list`                                                                                                                                                      |
+| Solana liquidity depth                | 25%    | onchain `total_reserve_in_usd`                                                                                                                                            |
+| Price tracking **vs. market average** | 20%    | Solana price vs. `/rwas` `current_price`. Over 2% is a warning; over 5% is red. With no reference, the factor is "unknown" and its weight is shared out among the others. |
+| 24h volume on Solana                  | 15%    | onchain                                                                                                                                                                   |
+| Venue diversity                       | 10%    | `/rwas/{id}/tickers` `total` (if the call fails it's unknown and its weight is shared out)                                                                                |
+| Holders                               | 5%     | onchain info `holders.count`                                                                                                                                              |
 
 - Mint and freeze authority are shown as information only ("Issuer-controlled
   — normal for regulated tokenized stocks").
@@ -224,6 +224,7 @@ These are the batched steps. The numbers are CoinGecko calls per full refresh.
 ## New routes
 
 Built in E2:
+
 - `/api/feed?assetClass=all|meme|stock|etf|commodity|pre_ipo&mode=`.
   - Memes and All take `trending|fresh|safer`; the RWA classes take
     `movers|liquid|newest`.
@@ -239,6 +240,7 @@ Built in E2:
 - Page: `/asset/[id]`. Meme tokens keep `/token/[mint]`.
 
 Built in E3 (Analyst mode P0):
+
 - `/api/assets`: the screener. Memes (rows from the cached Trending,
   Fresh and Safer feed pages) are merged with tokenized assets (from the RWA
   universe) into one `AssetRow` list. The shared pure helper
@@ -266,6 +268,7 @@ Built in E3 (Analyst mode P0):
   row (phones), and in the sidebar.
 
 Built in E4 (Analyst P1):
+
 - `/api/compare?ids=a,b,c&tf=1d|7d|30d`: up to 3 screener rows plus a
   price line for each, indexed to % change from the start of the range (one
   axis, never two scales). Tokenized assets use `/coins/{id}/market_chart`
@@ -285,15 +288,14 @@ Built in E4 (Analyst P1):
   - Cells for stocks, ETFs, commodities, pre-IPO and Solana memes open the
     matching screener tab.
 
-
 ## Call budget (Analyst plan: 500 calls/min)
 
-| Job | Calls | How often |
-|---|---|---|
-| Full RWA universe | ~1,150 | every 6 h, spread over minutes at ≤ 300/min |
-| Solana liquidity refresh | ~20 | every 5 min |
-| Markets refresh | 5 | every 5 min |
-| Market strip | 2–4 | every 5 min |
-| Per detail view | 2–3 | cached 5–10 min, shared by all users |
+| Job                      | Calls  | How often                                   |
+| ------------------------ | ------ | ------------------------------------------- |
+| Full RWA universe        | ~1,150 | every 6 h, spread over minutes at ≤ 300/min |
+| Solana liquidity refresh | ~20    | every 5 min                                 |
+| Markets refresh          | 5      | every 5 min                                 |
+| Market strip             | 2–4    | every 5 min                                 |
+| Per detail view          | 2–3    | cached 5–10 min, shared by all users        |
 
 These are shared by every user, so the cost doesn't grow with traffic.

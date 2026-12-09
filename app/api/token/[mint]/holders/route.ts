@@ -11,7 +11,10 @@ export async function GET(req: Request, ctx: RouteContext<"/api/token/[mint]/hol
     return errorResponse(400, "BAD_REQUEST", "mint: must be a valid Solana address");
   }
   try {
-    return Response.json({ holders: await getTokenHolders(mint) }, { headers: { "cache-control": "private, max-age=300" } });
+    return Response.json(
+      { holders: await getTokenHolders(mint) },
+      { headers: { "cache-control": "private, max-age=300" } },
+    );
   } catch (e) {
     return handleError(e);
   }

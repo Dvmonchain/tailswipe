@@ -16,7 +16,11 @@ describe("market strip helpers", () => {
       assetClass,
       ref: { marketCapUsd: mc, volume24hUsd: v },
     });
-    const assets = [a("nvidia", "stock", 100, 10), a("nvidia", "stock", 100, 10), a("gold", "commodity", 50, 5)];
+    const assets = [
+      a("nvidia", "stock", 100, 10),
+      a("nvidia", "stock", 100, 10),
+      a("gold", "commodity", 50, 5),
+    ];
     expect(sumTokenized(assets, "stock")).toEqual({ marketCapUsd: 100, volume24hUsd: 10, assets: 1 });
     expect(sumTokenized(assets)).toEqual({ marketCapUsd: 150, volume24hUsd: 15, assets: 2 });
   });

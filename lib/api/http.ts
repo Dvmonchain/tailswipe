@@ -27,13 +27,23 @@ export function handleError(e: unknown): Response {
   if (e instanceof CoinGeckoError) {
     switch (e.code) {
       case "NOT_CONFIGURED":
-        return errorResponse(503, "NOT_CONFIGURED", "Server is missing its CoinGecko API key. See README → Quick start.");
+        return errorResponse(
+          503,
+          "NOT_CONFIGURED",
+          "Server is missing its CoinGecko API key. See README → Quick start.",
+        );
       case "RATE_LIMITED":
-        return errorResponse(503, "UPSTREAM_RATE_LIMITED", "Cooling down — fresh cards in 10s", { "retry-after": "10" });
+        return errorResponse(503, "UPSTREAM_RATE_LIMITED", "Cooling down — fresh cards in 10s", {
+          "retry-after": "10",
+        });
       case "NOT_FOUND":
         return errorResponse(404, "NOT_FOUND", "Not found on CoinGecko");
       case "KEY_REJECTED":
-        return errorResponse(502, "KEY_REJECTED", "Market data is unavailable: the server's CoinGecko key was refused.");
+        return errorResponse(
+          502,
+          "KEY_REJECTED",
+          "Market data is unavailable: the server's CoinGecko key was refused.",
+        );
       default:
         return errorResponse(502, "UPSTREAM_ERROR", "Market data is temporarily unavailable. Try again.");
     }
@@ -47,7 +57,11 @@ export function handleError(e: unknown): Response {
       case "BAD_REQUEST":
         // Jupiter's own words are clear for these (seen live, Dec 2026).
         if (/minimum size/i.test(e.message)) {
-          return errorResponse(400, "BAD_REQUEST", "This issuer's market makers need a little more than $1 after fees. Try $2.");
+          return errorResponse(
+            400,
+            "BAD_REQUEST",
+            "This issuer's market makers need a little more than $1 after fees. Try $2.",
+          );
         }
         if (/only usdc is available/i.test(e.message)) {
           return errorResponse(400, "BAD_REQUEST", "This token can only be bought with USDC.");
@@ -55,11 +69,23 @@ export function handleError(e: unknown): Response {
         if (/market hours/i.test(e.message)) {
           return errorResponse(400, "BAD_REQUEST", "Buys open when the US market opens.");
         }
-        return errorResponse(400, "BAD_REQUEST", "Jupiter couldn't route this swap. The token may not be tradable right now.");
+        return errorResponse(
+          400,
+          "BAD_REQUEST",
+          "Jupiter couldn't route this swap. The token may not be tradable right now.",
+        );
       case "TIMEOUT":
-        return errorResponse(504, "UPSTREAM_TIMEOUT", "Jupiter didn't answer in time (we retried once). Check your connection and try again.");
+        return errorResponse(
+          504,
+          "UPSTREAM_TIMEOUT",
+          "Jupiter didn't answer in time (we retried once). Check your connection and try again.",
+        );
       case "NETWORK":
-        return errorResponse(502, "UPSTREAM_UNREACHABLE", "Couldn't reach Jupiter. Check your internet connection and try again.");
+        return errorResponse(
+          502,
+          "UPSTREAM_UNREACHABLE",
+          "Couldn't reach Jupiter. Check your internet connection and try again.",
+        );
       default:
         return errorResponse(
           502,

@@ -44,7 +44,15 @@ export function SafetyGauge({
     >
       <div className="relative" style={{ width: size, height: size }}>
         <svg viewBox="0 0 64 64" className="size-full -rotate-90" aria-hidden>
-          <circle cx="32" cy="32" r={r} fill="none" stroke="currentColor" strokeOpacity="0.12" strokeWidth="6" />
+          <circle
+            cx="32"
+            cy="32"
+            r={r}
+            fill="none"
+            stroke="currentColor"
+            strokeOpacity="0.12"
+            strokeWidth="6"
+          />
           <circle
             cx="32"
             cy="32"
@@ -57,7 +65,9 @@ export function SafetyGauge({
             style={{ filter: `drop-shadow(0 0 6px ${RING[level]})` }}
           />
         </svg>
-        <span className="absolute inset-0 grid place-items-center font-mono text-lg font-bold tabular-nums">{score}</span>
+        <span className="absolute inset-0 grid place-items-center font-mono text-lg font-bold tabular-nums">
+          {score}
+        </span>
       </div>
       <span
         className={cn(

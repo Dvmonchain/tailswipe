@@ -22,7 +22,10 @@ describe("planBuy", () => {
       solPriceUsd: 61,
       balances: { lamports: lamports + SOL_RESERVE_LAMPORTS - 1, usdcUnits: 0 },
     });
-    expect(p.problem).toMatchObject({ kind: "INSUFFICIENT_SOL", needLamports: lamports + SOL_RESERVE_LAMPORTS });
+    expect(p.problem).toMatchObject({
+      kind: "INSUFFICIENT_SOL",
+      needLamports: lamports + SOL_RESERVE_LAMPORTS,
+    });
     const ok = planBuy({
       amountUsd: 1,
       pay: "SOL",
@@ -33,16 +36,27 @@ describe("planBuy", () => {
   });
 
   it("plans USDC buys in micro-units", () => {
-    const p = planBuy({ amountUsd: 5, pay: "USDC", solPriceUsd: null, balances: { lamports: 0, usdcUnits: 4_999_999 } });
+    const p = planBuy({
+      amountUsd: 5,
+      pay: "USDC",
+      solPriceUsd: null,
+      balances: { lamports: 0, usdcUnits: 4_999_999 },
+    });
     expect(p.inputMint).toBe(USDC_MINT);
     expect(p.amount).toBe("5000000");
     expect(p.problem?.kind).toBe("INSUFFICIENT_USDC");
   });
 
   it("rejects bad amounts and missing price", () => {
-    expect(planBuy({ amountUsd: 0, pay: "SOL", solPriceUsd: 61, balances: null }).problem?.kind).toBe("BAD_AMOUNT");
-    expect(planBuy({ amountUsd: 101, pay: "SOL", solPriceUsd: 61, balances: null }).problem?.kind).toBe("BAD_AMOUNT");
-    expect(planBuy({ amountUsd: 1, pay: "SOL", solPriceUsd: null, balances: null }).problem?.kind).toBe("NO_PRICE");
+    expect(planBuy({ amountUsd: 0, pay: "SOL", solPriceUsd: 61, balances: null }).problem?.kind).toBe(
+      "BAD_AMOUNT",
+    );
+    expect(planBuy({ amountUsd: 101, pay: "SOL", solPriceUsd: 61, balances: null }).problem?.kind).toBe(
+      "BAD_AMOUNT",
+    );
+    expect(planBuy({ amountUsd: 1, pay: "SOL", solPriceUsd: null, balances: null }).problem?.kind).toBe(
+      "NO_PRICE",
+    );
   });
 });
 

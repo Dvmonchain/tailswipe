@@ -243,7 +243,12 @@ function AssetBody({ d }: { d: AssetDetail }) {
           {block.accessUrl && (
             <>
               {" "}
-              <a href={block.accessUrl} target="_blank" rel="noreferrer" className="text-foreground underline underline-offset-2">
+              <a
+                href={block.accessUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="text-foreground underline underline-offset-2"
+              >
                 How to get access
               </a>
             </>
@@ -347,7 +352,11 @@ function AssetBody({ d }: { d: AssetDetail }) {
       </div>
       <p className="text-muted-foreground text-xs">
         Not financial advice.{" "}
-        {tokenFootnote({ assetClass: row.assetClass, issuerName: rwa.issuerName, underlyingName: rwa.underlyingName })}
+        {tokenFootnote({
+          assetClass: row.assetClass,
+          issuerName: rwa.issuerName,
+          underlyingName: rwa.underlyingName,
+        })}
       </p>
 
       {card && <BuySheet key={buyKey} card={card} open={buyOpen} onOpenChange={setBuyOpen} />}

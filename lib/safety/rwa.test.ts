@@ -15,7 +15,8 @@ const good: RwaQualityInput = {
   freezeAuthority: true,
 };
 
-const factor = (input: RwaQualityInput, key: string) => computeRwaQuality(input).factors.find((f) => f.key === key)!;
+const factor = (input: RwaQualityInput, key: string) =>
+  computeRwaQuality(input).factors.find((f) => f.key === key)!;
 
 describe("Asset Quality Score", () => {
   it("rates a healthy tokenized stock green, and issuer controls are only informational", () => {
@@ -52,7 +53,9 @@ describe("Asset Quality Score", () => {
     it("thin liquidity scores low and warns; deep liquidity scores high", () => {
       expect(factor({ ...good, solanaLiquidityUsd: 2_000 }, "liquidity").score).toBeLessThan(30);
       const thin = computeRwaQuality({ ...good, solanaLiquidityUsd: 2_000 });
-      expect(thin.reasonDetails.some((x) => x.tone === "warn" && x.text.startsWith("Thin Solana liquidity"))).toBe(true);
+      expect(
+        thin.reasonDetails.some((x) => x.tone === "warn" && x.text.startsWith("Thin Solana liquidity")),
+      ).toBe(true);
       expect(factor({ ...good, solanaLiquidityUsd: 1_000_000 }, "liquidity").score).toBe(95);
       expect(factor({ ...good, solanaLiquidityUsd: 10_000_000 }, "liquidity").score).toBe(100);
     });
@@ -67,15 +70,21 @@ describe("Asset Quality Score", () => {
     it("computes signed premium/discount", () => {
       expect(trackingDeviationPct({ solanaPriceUsd: 102, referencePriceUsd: 100 })).toBeCloseTo(2, 10);
       expect(trackingDeviationPct({ solanaPriceUsd: 97, referencePriceUsd: 100 })).toBeCloseTo(-3, 10);
-      expect(trackingDeviationPct({ solanaPriceUsd: 10, referencePriceUsd: 100, referenceRatio: 0.1 })).toBeCloseTo(0, 10);
+      expect(
+        trackingDeviationPct({ solanaPriceUsd: 10, referencePriceUsd: 100, referenceRatio: 0.1 }),
+      ).toBeCloseTo(0, 10);
       expect(trackingDeviationPct({ solanaPriceUsd: null, referencePriceUsd: 100 })).toBeNull();
       expect(trackingDeviationPct({ solanaPriceUsd: 1, referencePriceUsd: 0 })).toBeNull();
     });
     it("2% is fine, just over 2% warns, over 5% is a hard red flag", () => {
       const at2 = computeRwaQuality({ ...good, solanaPriceUsd: 102, referencePriceUsd: 100 });
-      expect(at2.reasonDetails.some((x) => x.tone === "warn" && x.text.includes("market average"))).toBe(false);
+      expect(at2.reasonDetails.some((x) => x.tone === "warn" && x.text.includes("market average"))).toBe(
+        false,
+      );
       const over2 = computeRwaQuality({ ...good, solanaPriceUsd: 102.5, referencePriceUsd: 100 });
-      expect(over2.reasonDetails.some((x) => x.tone === "warn" && x.text.includes("market average"))).toBe(true);
+      expect(over2.reasonDetails.some((x) => x.tone === "warn" && x.text.includes("market average"))).toBe(
+        true,
+      );
       const at5 = computeRwaQuality({ ...good, solanaPriceUsd: 95, referencePriceUsd: 100 });
       expect(at5.flags).not.toContain("TRACKING_DEVIATION");
       const over5 = computeRwaQuality({ ...good, solanaPriceUsd: 94.9, referencePriceUsd: 100 });
@@ -99,7 +108,9 @@ describe("Asset Quality Score", () => {
     it("very low volume warns and scores low", () => {
       const r = computeRwaQuality({ ...good, solanaVolume24hUsd: 200 });
       expect(factor({ ...good, solanaVolume24hUsd: 200 }, "volume").score).toBeLessThan(25);
-      expect(r.reasonDetails.some((x) => x.text.startsWith("Low trading activity") && x.tone === "warn")).toBe(true);
+      expect(
+        r.reasonDetails.some((x) => x.text.startsWith("Low trading activity") && x.tone === "warn"),
+      ).toBe(true);
     });
   });
 
@@ -117,14 +128,22 @@ describe("Asset Quality Score", () => {
       const r = computeRwaQuality(flws);
       expect(r.score).toBeLessThanOrEqual(69);
       expect(r.level).toBe("yellow");
-      expect(r.reasonDetails.some((x) => x.text.startsWith("Solana liquidity under {{usd:50000}}") && x.tone === "warn")).toBe(true);
+      expect(
+        r.reasonDetails.some(
+          (x) => x.text.startsWith("Solana liquidity under {{usd:50000}}") && x.tone === "warn",
+        ),
+      ).toBe(true);
     });
     it("24h volume under $10K adds a Low trading activity reason", () => {
       const r = computeRwaQuality(flws);
       const low = r.reasonDetails.find((x) => x.text.startsWith("Low trading activity"));
       expect(low?.tone).toBe("warn");
       expect(low?.text).toContain("{{usd:8520}}");
-      expect(computeRwaQuality({ ...good, solanaVolume24hUsd: 10_000 }).reasonDetails.some((x) => x.text.startsWith("Low trading"))).toBe(false);
+      expect(
+        computeRwaQuality({ ...good, solanaVolume24hUsd: 10_000 }).reasonDetails.some((x) =>
+          x.text.startsWith("Low trading"),
+        ),
+      ).toBe(false);
     });
     it("$50K and above is not capped; unknown liquidity (RFQ) is not treated as thin", () => {
       expect(computeRwaQuality({ ...good, solanaLiquidityUsd: 50_000 }).level).toBe("green");

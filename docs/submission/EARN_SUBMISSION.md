@@ -14,6 +14,7 @@ buys via Jupiter. An Analyst mode adds a screener, compare, CSV export and a
 category heatmap.
 
 **Links**
+
 - Live app: `<Vercel URL>`
 - Demo video (under 3 min): `<YouTube / Loom link>`
 - GitHub: https://github.com/Dvmonchain/tailswipe
@@ -74,6 +75,7 @@ when coins join a category ("Tokenized Assets +131%" while its coins moved
 +0.5%). Tailswipe recomputes those figures from the coins themselves.
 
 **How Solana is used**
+
 - **Wallets:** wallet-adapter with Wallet Standard (Phantom first), Mobile
   Wallet Adapter on Android, and deep links for iOS in-app browsers.
 - **Swaps:** Jupiter Swap API V2 (`/order` → the user signs → `/execute`) on
@@ -92,6 +94,7 @@ language and local currency, keeps buys small and wallet-approved, and gives
 power users a real screener.
 
 **Quality**
+
 - 254 unit tests; 86 Playwright e2e tests at 375px and 1440px with axe
   accessibility checks.
 - A live check that drives every feature against the real CoinGecko API

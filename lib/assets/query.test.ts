@@ -115,7 +115,9 @@ describe("screener query", () => {
 
   it("solanaOnly only drops tokens with no Solana mint; buyStatus filters one status", () => {
     expect(queryRows(gateRows(), { ...base, solanaOnly: true }).total).toBe(6);
-    expect(queryRows(gateRows(), { ...base, buyStatus: "restricted" }).rows.map((r) => r.id)).toEqual(["kyc"]);
+    expect(queryRows(gateRows(), { ...base, buyStatus: "restricted" }).rows.map((r) => r.id)).toEqual([
+      "kyc",
+    ]);
   });
 });
 

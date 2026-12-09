@@ -40,7 +40,11 @@ async function priceSeries(row: AssetRow, tf: CompareTf): Promise<[number, numbe
 }
 
 /** Up to 3 assets side by side: their screener rows plus price lines indexed to % change. */
-export async function getCompare(ids: string[], tf: CompareTf, schedule: Scheduler): Promise<CompareResponse> {
+export async function getCompare(
+  ids: string[],
+  tf: CompareTf,
+  schedule: Scheduler,
+): Promise<CompareResponse> {
   const res = await getScreener(
     "all",
     { ids: new Set(ids), showRisky: true, sort: "volume", dir: "desc", offset: 0, limit: ids.length },

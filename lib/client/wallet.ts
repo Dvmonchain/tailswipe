@@ -53,6 +53,9 @@ export const INITIAL_WALLET_STATE: WalletState = {
   signMessage: null,
 };
 
-export const WalletShellContext = createContext<WalletShell>({ ...INITIAL_WALLET_STATE, openConnect: () => {} });
+export const WalletShellContext = createContext<WalletShell>({
+  ...INITIAL_WALLET_STATE,
+  openConnect: () => {},
+});
 
 export const useWalletShell = () => useContext(WalletShellContext);

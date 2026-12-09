@@ -18,7 +18,10 @@ export interface FeedRequest {
  * One page of the swipe feed, as served by GET /api/feed and streamed into
  * /swipe's HTML. `schedule` runs background refreshes/prefetches.
  */
-export async function getFeedResponse({ mode, cursor, showRisky }: FeedRequest, schedule: Scheduler): Promise<FeedResponse> {
+export async function getFeedResponse(
+  { mode, cursor, showRisky }: FeedRequest,
+  schedule: Scheduler,
+): Promise<FeedResponse> {
   const source = feedSource(mode, showRisky);
   const cards: FeedCard[] = [];
   let hiddenRisky = 0;
@@ -43,7 +46,9 @@ export async function getFeedResponse({ mode, cursor, showRisky }: FeedRequest, 
   let out = cards;
   if (aiEnabled() && cards.length) {
     const ai = await getCachedSummaries(cards.map((c) => c.poolAddress));
-    out = cards.map((c) => (ai[c.poolAddress] ? { ...c, summary: ai[c.poolAddress]!, summarySource: "ai" as const } : c));
+    out = cards.map((c) =>
+      ai[c.poolAddress] ? { ...c, summary: ai[c.poolAddress]!, summarySource: "ai" as const } : c,
+    );
   }
 
   return {

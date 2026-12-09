@@ -33,7 +33,9 @@ export function mergeWatchlists(a: readonly WatchItem[], b: readonly WatchItem[]
     const prev = byMint.get(w.mint);
     if (!prev || Date.parse(w.savedAt) > Date.parse(prev.savedAt)) byMint.set(w.mint, w);
   }
-  return [...byMint.values()].sort((x, y) => Date.parse(y.savedAt) - Date.parse(x.savedAt)).slice(0, WATCH_MAX);
+  return [...byMint.values()]
+    .sort((x, y) => Date.parse(y.savedAt) - Date.parse(x.savedAt))
+    .slice(0, WATCH_MAX);
 }
 
 /**

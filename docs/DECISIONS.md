@@ -27,7 +27,7 @@ per-network `/onchain/networks/solana/tokens/multi/{addresses}` if the Analyst
 key allows it (checked by the Phase 0 probe). Otherwise the pool list already
 carries price, volume and liquidity, and we skip the batch call.
 
-**D5. No batch endpoint for token *info* (safety fields).**
+**D5. No batch endpoint for token _info_ (safety fields).**
 `/tokens/{address}/info` takes one address per call. We cap concurrency, cache
 results for 10 minutes in a shared cache, and enrich only one page (~20 cards)
 at a time. At Analyst limits, this is comfortably within budget.
@@ -50,6 +50,7 @@ response, and a thin wrapper keeps that in one place.
 Including `/networks/solana/tokens/multi/{addresses}` (this resolves D4: we use
 it), `/tokens/{mint}/top_holders` and `/wallets/{addr}/pnl`. Samples are in
 `docs/samples/`.
+
 - `is_honeypot` came back as `"unknown"` on a live Solana token, as expected
   (D6). So on Solana the honeypot hard flag rarely fires, and the
   "zero sells, >20 buys" heuristic matters more.
@@ -72,7 +73,7 @@ requires", so we pin 1.99.0. Swaps are v0 transactions (D2), which v1 signs fine
 CoinGecko `/exchange_rates` covers all 15 required fiat currencies (and ~70
 more, including UGX, XOF, EGP, ZMW), so we need no second FX source.
 
-**D12. Feed exclusions use mint *and* symbol.**
+**D12. Feed exclusions use mint _and_ symbol.**
 We keep a mint denylist for majors/stables/LSTs, plus a symbol backstop
 (USDC, SOL, …). Copycat "USDC" tokens on fresh pools are impersonation scams,
 so hiding them is the safe default.
@@ -89,6 +90,7 @@ toggle away, and both endpoints appear in "Show the API". Easy to revert.
 **D14. Feed latency: stale-while-revalidate + 6s token-info budget + next-page prefetch.**
 CoinGecko token-info latency varies from 0.2s to 3.7s per call, so a cold page
 took 7–20s. Now:
+
 - Cached pages are served instantly and refreshed in the background with
   Next's `after()`.
 - A cold build waits at most 6s on token info. Cards still loading are left
@@ -99,7 +101,8 @@ took 7–20s. Now:
 Warm requests take ~10ms. A cold request after 15+ minutes idle takes ~7–10s.
 
 **D15. Safety tuning on live data.**
-- Mint *and* freeze authority both unknown: confidence is low (capped at
+
+- Mint _and_ freeze authority both unknown: confidence is low (capped at
   yellow) unless CoinGecko has verified the token (`gt_verified`), which
   covers bridged/Token-2022 tokens like STRK whose authority fields come back
   null. The reason text says exactly that ("Couldn't verify mint or freeze
@@ -131,6 +134,7 @@ the card fly away. Quick mode (Phase 4) can skip the sheet for green tokens,
 but the wallet still prompts.
 
 **D19. Deck behaviour.**
+
 - The queue keeps its order across 60s auto-refreshes, so the card under your
   thumb never changes.
 - Swiped tokens are remembered for the browser session.
@@ -142,6 +146,7 @@ but the wallet still prompts.
 **D20. Swap flow: Jupiter Swap API V2, order → wallet signs → execute.**
 Verified against the current docs and a live keyless quote
 (`docs/samples/jupiter_order_quote.json`).
+
 - **What's newer than the spec:** `/order` now also returns `priceImpact` (in
   percentage points), `inUsdValue`, `gasless`, and per-pair fees (`feeBps`,
   10 bps on most long-tail tokens). The buy sheet shows impact and fee.
@@ -158,6 +163,7 @@ Verified against the current docs and a live keyless quote
   keys.
 
 **D21. Wallets: Wallet Standard discovery, our own connect dialog.**
+
 - `wallets=[]`: Phantom, Solflare and Backpack register themselves through
   Wallet Standard.
 - Android browsers get Mobile Wallet Adapter automatically (built into
@@ -171,6 +177,7 @@ Verified against the current docs and a live keyless quote
   private RPC key stays server-side.
 
 **D22. My Snipes lives in localStorage (per wallet) for now.**
+
 - Server sync without auth would let anyone write to anyone's list. Verifying
   signatures onchain is possible but not needed for the demo.
 - Value = amount received × current CoinGecko price (`tokens/multi`), refreshed
@@ -187,6 +194,7 @@ keys or funds are involved.
 
 **D24. Quick mode skips the sheet only when everything checks out.**
 All of these must hold, otherwise the normal buy sheet opens:
+
 - Quick mode is on.
 - The token is green.
 - A wallet is connected.
@@ -200,6 +208,7 @@ card after a successful buy.
 **D25. Template summaries are the primary path; AI is optional.**
 The product owner has only a CoinGecko key, so the app must be complete
 without Anthropic.
+
 - **Template:** rewritten to read like a human explainer: launch age, trading
   pace relative to liquidity ("very heavy / busy / steady / quiet"), price move,
   holders, then the biggest risk explained in plain English ("thin liquidity, so
@@ -218,6 +227,7 @@ without Anthropic.
   asking. The UI labels the text "Quick summary".
 
 **D26. Token page and wallet check.**
+
 - **Token page:** `/token/[mint]?pool=` rebuilds the same card as the feed from
   CoinGecko pool + token info. It adds the full factor breakdown, locked
   liquidity, holder distribution (CoinGecko's actual buckets: top 10 / 11–20 /
@@ -232,6 +242,7 @@ without Anthropic.
   summary map is an external store, not query `initialData`).
 
 **D27. "Show the API" overlay.**
+
 - Driven by the endpoint registry, so labels can't drift from the server.
 - Each tag shows the endpoint path, our cache TTL and a docs link.
 - Toggle: the `</>` button (desktop header, token and wallet pages) or Settings.
@@ -239,6 +250,7 @@ without Anthropic.
 ## Phase 5: polish, performance, security
 
 **D28. Security headers and Content Security Policy.**
+
 - Header-based CSP from `next.config.ts`, applied to every route:
   - `default-src 'self'`.
   - `img-src https:` because token logos come from many hosts.
@@ -259,6 +271,7 @@ without Anthropic.
   otherwise in memory. `/api/stats` feeds "Live stats" on How it works.
 
 **D29. The wallet stack and the animation engine load lazily.**
+
 - **Problem:** Lighthouse mobile performance was 80 on `/` and 77 on `/swipe`.
   A 366 KB chunk (wallet-adapter, Wallet Standard, Mobile Wallet Adapter,
   web3.js) was on every page's critical path.
@@ -278,6 +291,7 @@ without Anthropic.
   `next/dynamic`, loaded on the first Buy tap.
 
 **D30. First paint is server-rendered (`/swipe`, `/token/[mint]`).**
+
 - **Problem:** with the JS fixed, `/swipe` was still ~4.3 s LCP on Lighthouse's
   simulated phone, because the first card was drawn only after JS ran and then
   fetched `/api/feed`.
@@ -309,6 +323,7 @@ without Anthropic.
 ## Phase 6: Blinks
 
 **D31. Blinks: buy from a post, built on Jupiter `/build`.**
+
 - **What:** a Solana Action at `/api/actions/buy/[mint]`.
   - `GET` returns the token's Safety Score, level and summary (USD), "Data by
     CoinGecko API", and buttons for $1 / $5 / $10 plus a custom amount (max $100).
@@ -587,7 +602,7 @@ without Anthropic.
   - Apple "Premium" or "Enhanced" downloads, such as Ava, Zoe or Allison;
   - Chrome's Google female voices;
   - the classic built-in voices, such as Samantha or Karen.
-  It never picks a known male voice while a female one exists.
+    It never picks a known male voice while a female one exists.
 - **Delivery:** slightly slower (0.94) and slightly higher (1.08), for a warm,
   confident delivery.
 - **Limit:** browsers can only use voices that are installed on the device. A
@@ -981,7 +996,7 @@ changes.
   bottom, so nothing can show through.
 - **Landing page tells the whole product story,** so visitors understand
   Tailswipe without opening the app:
-  - Hero: memecoins *and* tokenized stocks in the copy, class chips that open
+  - Hero: memecoins _and_ tokenized stocks in the copy, class chips that open
     the deck on that tab (`/swipe?class=stock`), an "Open Analyst" button,
     and a live phone card that alternates Safer memecoins with the most
     liquid tokenized stocks.
@@ -1068,9 +1083,9 @@ changes.
 - **Restricted** = the simulation hits the issuer's rules: Token-2022 "Account
   is frozen" (0x11 from a token program), a failure inside the mint's own
   transfer-hook program, allowlist/KYC wording, or a paused mint. Also: no route
-  + new holders frozen by default (KYC gate). An empty wallet (insufficient
-  funds) is never read as restricted. Unknown failures = not buyable now
-  (shown as "No Solana market yet"), re-tested in 5 minutes.
+  - new holders frozen by default (KYC gate). An empty wallet (insufficient
+    funds) is never read as restricted. Unknown failures = not buyable now
+    (shown as "No Solana market yet"), re-tested in 5 minutes.
 - **Ondo's $1 minimum:** some Ondo tokens answer "Ondo swaps have a minimum
   size of $1 USD" to exactly $1; the check retries at $1.10 (ACNON → buyable),
   and the buy sheet says "need a little more than $1 after fees. Try $2."
@@ -1152,7 +1167,7 @@ instructions. The owner approved every fix below.
   match nothing today, and the issuer counts included hidden high-risk tokens
   (xStocks said 417, picking it listed 105).
   - Now the server returns facet counts (`facetCounts` in
-    `lib/assets/query.ts`). For each menu, rows are filtered by every *other*
+    `lib/assets/query.ts`). For each menu, rows are filtered by every _other_
     filter, then counted per option, so "Liq ≥ $1M (21)" is exactly what
     picking it lists.
   - Options that would show nothing are disabled. An active filter is

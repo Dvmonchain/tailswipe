@@ -30,12 +30,16 @@ function upstreamError(e: unknown): Response {
   if (e instanceof TokenNotFound) return actionError(404, "NOT_FOUND", "Tailswipe couldn't find this token.");
   if (e instanceof BlinkBuildError) return actionError(422, "SWAP_FAILED", e.message);
   if (e instanceof JupiterError) {
-    if (e.code === "RATE_LIMITED") return actionError(503, "UPSTREAM_RATE_LIMITED", "Jupiter is busy. Try again in a few seconds.");
-    if (e.code === "BAD_REQUEST") return actionError(422, "NO_ROUTE", "Jupiter found no route for this token right now.");
+    if (e.code === "RATE_LIMITED")
+      return actionError(503, "UPSTREAM_RATE_LIMITED", "Jupiter is busy. Try again in a few seconds.");
+    if (e.code === "BAD_REQUEST")
+      return actionError(422, "NO_ROUTE", "Jupiter found no route for this token right now.");
     return actionError(502, "UPSTREAM_ERROR", "Jupiter didn't respond. Try again shortly.");
   }
-  if (e instanceof CoinGeckoError) return actionError(503, "UPSTREAM_ERROR", "Market data is busy. Try again in a few seconds.");
-  if (e instanceof RpcError) return actionError(502, "UPSTREAM_ERROR", "Couldn't reach Solana. Try again shortly.");
+  if (e instanceof CoinGeckoError)
+    return actionError(503, "UPSTREAM_ERROR", "Market data is busy. Try again in a few seconds.");
+  if (e instanceof RpcError)
+    return actionError(502, "UPSTREAM_ERROR", "Couldn't reach Solana. Try again shortly.");
   console.error("blink error:", e instanceof Error ? e.message : "unknown");
   return actionError(500, "INTERNAL", "Something went wrong. Nothing was sent.");
 }
@@ -48,7 +52,9 @@ export async function GET(req: Request, ctx: Ctx) {
   try {
     const { card } = await getTokenDetail(mint, null);
     trackSoon("blink_view");
-    return actionJson(buildActionGet(card, new URL(req.url).origin), 200, { "Cache-Control": "public, max-age=60" });
+    return actionJson(buildActionGet(card, new URL(req.url).origin), 200, {
+      "Cache-Control": "public, max-age=60",
+    });
   } catch (e) {
     return upstreamError(e);
   }
@@ -60,7 +66,8 @@ export async function POST(req: Request, ctx: Ctx) {
   const { mint } = await ctx.params;
   if (!isSolanaAddress(mint)) return actionError(400, "BAD_REQUEST", "That isn't a valid token address.");
   const amount = AmountSchema.safeParse(new URL(req.url).searchParams.get("amount"));
-  if (!amount.success) return actionError(400, "BAD_REQUEST", `Choose an amount between $1 and $${MAX_BUY_USD}.`);
+  if (!amount.success)
+    return actionError(400, "BAD_REQUEST", `Choose an amount between $1 and $${MAX_BUY_USD}.`);
   let body: unknown;
   try {
     body = await req.json();
@@ -86,9 +93,14 @@ export async function POST(req: Request, ctx: Ctx) {
     const plan = planBuy({ amountUsd, pay: "SOL", solPriceUsd: rates.sol.priceUsd, balances });
     if (plan.problem?.kind === "INSUFFICIENT_SOL") {
       const need = lamportsToSol(plan.problem.needLamports).toFixed(4);
-      return actionError(422, "INSUFFICIENT_SOL", `Not enough SOL: this buy needs about ${need} SOL including fees. Add SOL and try again.`);
+      return actionError(
+        422,
+        "INSUFFICIENT_SOL",
+        `Not enough SOL: this buy needs about ${need} SOL including fees. Add SOL and try again.`,
+      );
     }
-    if (plan.problem) return actionError(503, "NO_PRICE", "SOL price is unavailable right now. Try again shortly.");
+    if (plan.problem)
+      return actionError(503, "NO_PRICE", "SOL price is unavailable right now. Try again shortly.");
 
     const swap = await buildBlinkSwap({ account, outputMint: mint, lamports: plan.amount });
     trackSoon("blink_tx");

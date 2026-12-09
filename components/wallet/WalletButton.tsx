@@ -55,7 +55,7 @@ export function WalletButton({ className }: { className?: string }) {
             <DialogTitle className="font-mono">{shortAddress(address)}</DialogTitle>
             <DialogDescription>Connected with {walletName ?? "wallet"}</DialogDescription>
           </DialogHeader>
-          <dl className="space-y-1.5 rounded-xl bg-muted/50 p-3 text-sm">
+          <dl className="bg-muted/50 space-y-1.5 rounded-xl p-3 text-sm">
             <div className="flex justify-between">
               <dt className="text-muted-foreground">SOL</dt>
               <dd className="font-mono tabular-nums">

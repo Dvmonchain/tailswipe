@@ -17,9 +17,13 @@ import { useWalletShell } from "./wallet";
  * Tokenized assets, wallet connected: build this wallet's transaction and test-run it on Solana
  * before the buy can be confirmed (issuer allowlists, KYC freezes, balance). Nothing is signed.
  */
-export function useWalletCheck(outputMint: string | null, plan: BuyPlan, taker: string | null, enabled: boolean) {
-  const ready =
-    enabled && Boolean(outputMint) && Boolean(taker) && plan.amount !== "0" && !plan.problem;
+export function useWalletCheck(
+  outputMint: string | null,
+  plan: BuyPlan,
+  taker: string | null,
+  enabled: boolean,
+) {
+  const ready = enabled && Boolean(outputMint) && Boolean(taker) && plan.amount !== "0" && !plan.problem;
   return useQuery({
     queryKey: ["walletCheck", plan.inputMint, outputMint, plan.amount, taker],
     queryFn: () =>
@@ -28,7 +32,8 @@ export function useWalletCheck(outputMint: string | null, plan: BuyPlan, taker: 
       ),
     enabled: ready,
     staleTime: 60_000,
-    retry: (n, e) => n < 1 && e instanceof ApiError && (e.isRateLimited || e.status === 502 || e.status === 504),
+    retry: (n, e) =>
+      n < 1 && e instanceof ApiError && (e.isRateLimited || e.status === 502 || e.status === 504),
     retryDelay: 3_000,
   });
 }
@@ -46,7 +51,8 @@ export function useQuote(outputMint: string | null, plan: BuyPlan, enabled: bool
     staleTime: 15_000,
     refetchInterval: 20_000,
     // Rate limits and brief Jupiter or network hiccups (502/504) get one more try.
-    retry: (n, e) => n < 2 && e instanceof ApiError && (e.isRateLimited || e.status === 502 || e.status === 504),
+    retry: (n, e) =>
+      n < 2 && e instanceof ApiError && (e.isRateLimited || e.status === 502 || e.status === 504),
     retryDelay: 3_000,
   });
 }
@@ -90,7 +96,10 @@ export function useBuy() {
           `/api/swap/order?inputMint=${plan.inputMint}&outputMint=${card.mint}&amount=${plan.amount}&taker=${taker}${card.rwa ? "&simulate=1" : ""}`,
         );
         if (order.problem || !order.transaction) {
-          return finish({ step: "error", message: order.problem?.message ?? "Jupiter couldn't prepare this swap." });
+          return finish({
+            step: "error",
+            message: order.problem?.message ?? "Jupiter couldn't prepare this swap.",
+          });
         }
 
         setState({ step: "signing" });
@@ -100,7 +109,9 @@ export function useBuy() {
         } catch (e) {
           return finish({
             step: "error",
-            message: isUserRejection(e) ? "You cancelled in your wallet. Nothing was spent." : "Your wallet couldn't sign this swap.",
+            message: isUserRejection(e)
+              ? "You cancelled in your wallet. Nothing was spent."
+              : "Your wallet couldn't sign this swap.",
           });
         }
 
@@ -117,7 +128,11 @@ export function useBuy() {
 
         void qc.invalidateQueries({ queryKey: ["balances"] });
         if (!result.ok || !result.signature) {
-          return finish({ step: "error", message: result.message ?? "The swap failed.", signature: result.signature });
+          return finish({
+            step: "error",
+            message: result.message ?? "The swap failed.",
+            signature: result.signature,
+          });
         }
 
         const outAmount = result.totalOutputAmount ?? order.outAmount;
@@ -142,7 +157,8 @@ export function useBuy() {
       } catch (e) {
         return finish({
           step: "error",
-          message: e instanceof ApiError ? e.message : "Something went wrong. Check your wallet before retrying.",
+          message:
+            e instanceof ApiError ? e.message : "Something went wrong. Check your wallet before retrying.",
         });
       }
     },

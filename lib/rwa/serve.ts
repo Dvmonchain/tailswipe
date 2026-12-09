@@ -35,9 +35,12 @@ export async function getAllRwaRows(tab: AssetTab): Promise<RwaUniverseRows> {
   if (!u) return { rows: [], loading: true, stage: "starting", counts: null };
   const routes = await peekRoutes(u.assets.filter((a) => a.solanaMint).map((a) => a.solanaMint!));
   const inTab = u.assets.filter((a) => tab === "all" || a.assetClass === tab);
-  const routeOf = (a: UniverseAsset) => (a.solanaMint ? (routes.get(a.solanaMint) ?? PENDING_ROUTE) : NOT_ON_SOLANA);
+  const routeOf = (a: UniverseAsset) =>
+    a.solanaMint ? (routes.get(a.solanaMint) ?? PENDING_ROUTE) : NOT_ON_SOLANA;
   // Restricted tokens link to the issuer's official site (CoinGecko coin data).
-  const sites = await peekIssuerSites(inTab.filter((a) => routeOf(a).buyStatus === "restricted").map((a) => a.id));
+  const sites = await peekIssuerSites(
+    inTab.filter((a) => routeOf(a).buyStatus === "restricted").map((a) => a.id),
+  );
   const rows = inTab.map((a) => toAssetRow(a, routeOf(a), sites.get(a.id) ?? null));
   return { rows, loading: u.partial, stage: u.stage, counts: u.counts };
 }

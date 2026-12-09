@@ -17,7 +17,12 @@ const txB64 = Buffer.from(new VersionedTransaction(msg).serialize()).toString("b
 const log = [];
 
 const initWallet = ({ address, bytes }) => {
-  const account = { address, publicKey: new Uint8Array(bytes), chains: ["solana:mainnet"], features: ["solana:signTransaction"] };
+  const account = {
+    address,
+    publicKey: new Uint8Array(bytes),
+    chains: ["solana:mainnet"],
+    features: ["solana:signTransaction"],
+  };
   const listeners = new Set();
   const wallet = {
     version: "1.0.0",
@@ -34,8 +39,20 @@ const initWallet = ({ address, bytes }) => {
           return { accounts: wallet.accounts };
         },
       },
-      "standard:disconnect": { version: "1.0.0", disconnect: async () => { wallet.accounts = []; listeners.forEach((l) => l({ accounts: [] })); } },
-      "standard:events": { version: "1.0.0", on: (_e, l) => { listeners.add(l); return () => listeners.delete(l); } },
+      "standard:disconnect": {
+        version: "1.0.0",
+        disconnect: async () => {
+          wallet.accounts = [];
+          listeners.forEach((l) => l({ accounts: [] }));
+        },
+      },
+      "standard:events": {
+        version: "1.0.0",
+        on: (_e, l) => {
+          listeners.add(l);
+          return () => listeners.delete(l);
+        },
+      },
       "solana:signTransaction": {
         version: "1.0.0",
         supportedTransactionVersions: ["legacy", 0],
@@ -47,8 +64,12 @@ const initWallet = ({ address, bytes }) => {
     },
   };
   const cb = ({ register }) => register(wallet);
-  try { window.dispatchEvent(new CustomEvent("wallet-standard:register-wallet", { detail: cb })); } catch {}
-  try { (window.navigator.wallets ||= []).push(cb); } catch {}
+  try {
+    window.dispatchEvent(new CustomEvent("wallet-standard:register-wallet", { detail: cb }));
+  } catch {}
+  try {
+    (window.navigator.wallets ||= []).push(cb);
+  } catch {}
   window.addEventListener("wallet-standard:app-ready", (e) => e.detail.register(wallet));
 };
 
@@ -58,29 +79,53 @@ async function run(name, { lamports, red = false, executeOk = true }) {
   const page = await ctx.newPage();
   page.on("pageerror", (e) => log.push(`${name} PAGEERROR: ${e.message}`));
   await page.addInitScript(initWallet, { address, bytes: Array.from(pk.toBytes()) });
-  await page.route("**/api/wallet/*/balances", (r) =>
-    r.fulfill({ json: { lamports, usdcUnits: 0 } }),
-  );
+  await page.route("**/api/wallet/*/balances", (r) => r.fulfill({ json: { lamports, usdcUnits: 0 } }));
   await page.route("**/api/swap/order?*", async (r) => {
     if (!r.request().url().includes("taker=")) return r.fallback();
     const u = new URL(r.request().url());
     await r.fulfill({
       json: {
-        requestId: "test-request-0001", transaction: txB64, inAmount: u.searchParams.get("amount"), outAmount: "123456789000",
-        inUsdValue: 1, outUsdValue: 0.99, priceImpactPct: -0.2, slippageBps: 100, feeBps: 10, router: "metis", gasless: false,
-        lastValidBlockHeight: "1", problem: null,
+        requestId: "test-request-0001",
+        transaction: txB64,
+        inAmount: u.searchParams.get("amount"),
+        outAmount: "123456789000",
+        inUsdValue: 1,
+        outUsdValue: 0.99,
+        priceImpactPct: -0.2,
+        slippageBps: 100,
+        feeBps: 10,
+        router: "metis",
+        gasless: false,
+        lastValidBlockHeight: "1",
+        problem: null,
       },
     });
   });
   await page.route("**/api/swap/execute", (r) =>
     r.fulfill({
       json: executeOk
-        ? { ok: true, signature: "5VERYfakeSignature1111111111111111111111111111111111111111111111111111", code: 0, message: null, totalInputAmount: "1", totalOutputAmount: "123456789000" }
-        : { ok: false, signature: null, code: -1005, message: "The price moved before your swap landed. Nothing was spent. Tap Buy again.", totalInputAmount: null, totalOutputAmount: null },
+        ? {
+            ok: true,
+            signature: "5VERYfakeSignature1111111111111111111111111111111111111111111111111111",
+            code: 0,
+            message: null,
+            totalInputAmount: "1",
+            totalOutputAmount: "123456789000",
+          }
+        : {
+            ok: false,
+            signature: null,
+            code: -1005,
+            message: "The price moved before your swap landed. Nothing was spent. Tap Buy again.",
+            totalInputAmount: null,
+            totalOutputAmount: null,
+          },
     }),
   );
   if (red) {
-    await page.addInitScript(() => localStorage.setItem("tailswipe:settings:v1", JSON.stringify({ showRisky: true })));
+    await page.addInitScript(() =>
+      localStorage.setItem("tailswipe:settings:v1", JSON.stringify({ showRisky: true })),
+    );
     // Make the first card red via the feed mock: fetch real feed and recolor.
     await page.route("**/api/feed?*", async (r) => {
       const res = await r.fetch();
@@ -97,7 +142,10 @@ async function run(name, { lamports, red = false, executeOk = true }) {
   await page.screenshot({ path: `${out}/buy-${name}-0-connected.png` });
   await page.keyboard.press("ArrowRight");
   await page.getByRole("dialog").waitFor();
-  await page.getByText(/≈ [\d.]+ SOL/).waitFor({ timeout: 15000 }).catch(() => log.push(`${name}: SOL price never loaded`));
+  await page
+    .getByText(/≈ [\d.]+ SOL/)
+    .waitFor({ timeout: 15000 })
+    .catch(() => log.push(`${name}: SOL price never loaded`));
   await page.waitForTimeout(2500);
   await page.screenshot({ path: `${out}/buy-${name}-1-sheet.png` });
   const buyBtn = page.getByRole("button", { name: /^Buy / });
@@ -108,7 +156,10 @@ async function run(name, { lamports, red = false, executeOk = true }) {
   }
   if (await buyBtn.isEnabled()) {
     await buyBtn.click();
-    await page.getByText(/You sniped|price moved/).waitFor({ timeout: 15000 }).catch(() => log.push(`${name}: no result`));
+    await page
+      .getByText(/You sniped|price moved/)
+      .waitFor({ timeout: 15000 })
+      .catch(() => log.push(`${name}: no result`));
     await page.waitForTimeout(600);
     log.push(`${name}: signed=${await page.evaluate(() => window.__signed ?? 0)}`);
     await page.screenshot({ path: `${out}/buy-${name}-2-result.png` });

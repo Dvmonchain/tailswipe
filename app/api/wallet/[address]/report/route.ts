@@ -10,7 +10,9 @@ export async function GET(req: Request, ctx: RouteContext<"/api/wallet/[address]
   const parsed = SolanaAddressSchema.safeParse(address);
   if (!parsed.success) return errorResponse(400, "BAD_REQUEST", "address: must be a valid Solana address");
   try {
-    return Response.json(await getWalletReport(parsed.data), { headers: { "cache-control": "private, max-age=30" } });
+    return Response.json(await getWalletReport(parsed.data), {
+      headers: { "cache-control": "private, max-age=30" },
+    });
   } catch (e) {
     return handleError(e);
   }

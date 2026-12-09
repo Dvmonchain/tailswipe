@@ -119,11 +119,7 @@ export function computeSafety(input: SafetyInput, cfg: SafetyConfig = SAFETY_CON
     flags.push("LOW_LIQUIDITY");
     add(`Liquidity ${usdToken(input.liquidityUsd)} — too thin to trade safely`, "bad", 97);
   }
-  if (
-    input.sells24h === 0 &&
-    input.buys24h !== null &&
-    input.buys24h > cfg.hard.honeypotPatternMinBuys
-  ) {
+  if (input.sells24h === 0 && input.buys24h !== null && input.buys24h > cfg.hard.honeypotPatternMinBuys) {
     flags.push("NO_SELLS");
     add(`${input.buys24h} buys but zero sells in 24h — classic honeypot pattern`, "bad", 96);
   }
@@ -193,7 +189,8 @@ export function computeSafety(input: SafetyInput, cfg: SafetyConfig = SAFETY_CON
   // Holders (count + concentration)
   {
     const parts: number[] = [];
-    if (input.holderCount !== null) parts.push(interpolate(Math.max(input.holderCount, 1), c.holderCount, true));
+    if (input.holderCount !== null)
+      parts.push(interpolate(Math.max(input.holderCount, 1), c.holderCount, true));
     if (input.top10Pct !== null) parts.push(interpolate(input.top10Pct, c.top10Pct));
     const valueParts: string[] = [];
     if (input.holderCount !== null) valueParts.push(`${formatCountCompact(input.holderCount)} holders`);
@@ -226,7 +223,11 @@ export function computeSafety(input: SafetyInput, cfg: SafetyConfig = SAFETY_CON
       const countScore = interpolate(Math.max(total, 1), c.txCount24h, true);
       score = (balanceScore + countScore) / 2;
       value = `${formatCountCompact(buys)} buys / ${formatCountCompact(sells)} sells (24h)`;
-      if (total >= b.minTradesForBalance && balance < b.buySellBalance.lopsided && !flags.includes("NO_SELLS"))
+      if (
+        total >= b.minTradesForBalance &&
+        balance < b.buySellBalance.lopsided &&
+        !flags.includes("NO_SELLS")
+      )
         add(`Lopsided trading: ${value}`, "warn", 62);
       if (total < 50) add(`Only ${total} trades in 24h — very quiet`, "warn", 55);
     }

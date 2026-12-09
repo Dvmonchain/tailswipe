@@ -11,7 +11,8 @@ describe("RWA schemas accept the real (sanitized) samples", () => {
     const d = RwaDetailSchema.parse(sample("rwa_detail"));
     expect(d.tokens?.some((t) => t.platforms?.solana && t.issuer_details?.id)).toBe(true);
   });
-  it("issuers", () => expect(z.array(RwaIssuerSchema).safeParse(sample("rwa_issuers_list")).success).toBe(true));
+  it("issuers", () =>
+    expect(z.array(RwaIssuerSchema).safeParse(sample("rwa_issuers_list")).success).toBe(true));
   it("tickers", () => expect(RwaTickersSchema.safeParse(sample("rwa_tickers")).success).toBe(true));
   it("market chart", () => expect(RwaChartSchema.safeParse(sample("rwa_market_chart")).success).toBe(true));
 });

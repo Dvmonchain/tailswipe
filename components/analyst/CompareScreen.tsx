@@ -26,7 +26,8 @@ const TF_LABEL: Record<CompareTf, string> = { "1d": "1D", "7d": "7D", "30d": "30
 
 const PAD = { l: 44, r: 64, t: 10, b: 22 };
 
-const signed = (v: number | null, d = 1) => (v === null ? "—" : `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(d)}%`);
+const signed = (v: number | null, d = 1) =>
+  v === null ? "—" : `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(d)}%`;
 
 function nearest(points: [number, number][], t: number) {
   let best: [number, number] | null = null;
@@ -38,7 +39,11 @@ function timeLabel(ms: number, tf: CompareTf) {
   const d = new Date(ms);
   return tf === "1d"
     ? d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })
-    : d.toLocaleDateString("en-US", { month: "short", day: "numeric", ...(tf === "7d" ? { hour: "numeric" } : {}) });
+    : d.toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        ...(tf === "7d" ? { hour: "numeric" } : {}),
+      });
 }
 
 export function CompareScreen() {
@@ -46,7 +51,9 @@ export function CompareScreen() {
   const router = useRouter();
   const path = usePathname();
   const ids = useMemo(() => parseCompareIds(sp.get("ids")), [sp]);
-  const tf = (COMPARE_TFS as readonly string[]).includes(sp.get("tf") ?? "") ? (sp.get("tf") as CompareTf) : "7d";
+  const tf = (COMPARE_TFS as readonly string[]).includes(sp.get("tf") ?? "")
+    ? (sp.get("tf") as CompareTf)
+    : "7d";
   const picks = useComparePicks();
 
   const go = (next: { ids?: string[]; tf?: CompareTf }) => {
@@ -56,7 +63,8 @@ export function CompareScreen() {
 
   const q = useQuery({
     queryKey: ["compare", ids.join(","), tf],
-    queryFn: () => fetchJson<CompareResponse>(`/api/compare?ids=${ids.map(encodeURIComponent).join(",")}&tf=${tf}`),
+    queryFn: () =>
+      fetchJson<CompareResponse>(`/api/compare?ids=${ids.map(encodeURIComponent).join(",")}&tf=${tf}`),
     enabled: ids.length > 0,
     placeholderData: keepPreviousData,
     refetchInterval: 60_000,
@@ -79,7 +87,10 @@ export function CompareScreen() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <Link href="/analyst" className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-xs">
+          <Link
+            href="/analyst"
+            className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-xs"
+          >
             <ArrowLeft className="size-3.5" aria-hidden /> Screener
           </Link>
           <h1 className="text-2xl font-black tracking-tight">Compare</h1>
@@ -123,8 +134,8 @@ export function CompareScreen() {
         <>
           {d.missing.length > 0 && (
             <p className="text-warn text-xs">
-              {d.missing.length === 1 ? "One asset is" : `${d.missing.length} assets are`} no longer listed and{" "}
-              {d.missing.length === 1 ? "was" : "were"} left out.
+              {d.missing.length === 1 ? "One asset is" : `${d.missing.length} assets are`} no longer listed
+              and {d.missing.length === 1 ? "was" : "were"} left out.
             </p>
           )}
           <CompareChart data={d} tf={tf} onRemove={remove} />
@@ -180,9 +191,10 @@ function CompareChart({
     // Round tick values (…, -10%, -5%, 0%, +5%, …) that always include 0%.
     const raw = (hi - lo) / 4;
     const mag = 10 ** Math.floor(Math.log10(raw));
-    const step = ([1, 2, 2.5, 5, 10].map((m) => m * mag).find((v) => v >= raw) ?? raw);
+    const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((v) => v >= raw) ?? raw;
     const ticks: number[] = [];
-    for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) ticks.push(Math.abs(v) < 1e-9 ? 0 : v);
+    for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step)
+      ticks.push(Math.abs(v) < 1e-9 ? 0 : v);
     return { t0, t1, x, y, ticks };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- recompute when the data changes
   }, [data, W, H]);
@@ -191,7 +203,9 @@ function CompareChart({
   const readout =
     tAt === null
       ? null
-      : drawn.map((l) => ({ l, p: nearest(l.points, tAt) })).filter((x): x is { l: (typeof drawn)[number]; p: [number, number] } => !!x.p);
+      : drawn
+          .map((l) => ({ l, p: nearest(l.points, tAt) }))
+          .filter((x): x is { l: (typeof drawn)[number]; p: [number, number] } => !!x.p);
 
   const setFromX = (clientX: number, el: SVGSVGElement) => {
     const b = el.getBoundingClientRect();
@@ -201,16 +215,30 @@ function CompareChart({
   };
 
   return (
-    <section aria-label="Price change chart" className="rounded-2xl bg-white/[0.03] p-3 ring-1 ring-white/[0.06]">
+    <section
+      aria-label="Price change chart"
+      className="rounded-2xl bg-white/[0.03] p-3 ring-1 ring-white/[0.06]"
+    >
       {/* Legend: always present, with the period change and a remove button. */}
       <ul className="mb-2 flex flex-wrap gap-x-4 gap-y-1.5 text-xs" aria-label="Legend">
         {lines.map((l) => (
           <li key={l.row.id} className="flex items-center gap-1.5">
             <svg width="22" height="8" aria-hidden>
-              <line x1="1" y1="4" x2="21" y2="4" stroke={l.color} strokeWidth="2" strokeDasharray={l.dash} strokeLinecap="round" />
+              <line
+                x1="1"
+                y1="4"
+                x2="21"
+                y2="4"
+                stroke={l.color}
+                strokeWidth="2"
+                strokeDasharray={l.dash}
+                strokeLinecap="round"
+              />
             </svg>
             <span className="font-semibold">{l.row.symbol}</span>
-            <span className="text-muted-foreground font-mono tabular-nums">{signed(periodChange(l.points))}</span>
+            <span className="text-muted-foreground font-mono tabular-nums">
+              {signed(periodChange(l.points))}
+            </span>
             {l.points.length < 2 && <span className="text-muted-foreground">(no chart)</span>}
             <button
               type="button"
@@ -234,7 +262,12 @@ function CompareChart({
           onKeyDown={(e) => {
             if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
             e.preventDefault();
-            setHover((h) => Math.min(100, Math.max(0, (h ?? (e.key === "ArrowLeft" ? 100 : 0)) + (e.key === "ArrowLeft" ? -2 : 2))));
+            setHover((h) =>
+              Math.min(
+                100,
+                Math.max(0, (h ?? (e.key === "ArrowLeft" ? 100 : 0)) + (e.key === "ArrowLeft" ? -2 : 2)),
+              ),
+            );
           }}
           onBlur={() => setHover(null)}
         >
@@ -250,7 +283,12 @@ function CompareChart({
             {geo.ticks.map((v, i) => (
               <g key={i}>
                 <line x1={PAD.l} x2={W - PAD.r} y1={geo.y(v)} y2={geo.y(v)} stroke="rgba(255,255,255,0.06)" />
-                <text x={PAD.l - 6} y={geo.y(v) + 3} textAnchor="end" className="fill-muted-foreground text-[10px]">
+                <text
+                  x={PAD.l - 6}
+                  y={geo.y(v) + 3}
+                  textAnchor="end"
+                  className="fill-muted-foreground text-[10px]"
+                >
                   {v === 0 ? "0%" : signed(v, Number.isInteger(v) ? 0 : 1)}
                 </text>
               </g>
@@ -265,7 +303,9 @@ function CompareChart({
             {drawn.map((l) => (
               <path
                 key={l.row.id}
-                d={l.points.map((p, i) => `${i ? "L" : "M"}${geo.x(p[0]).toFixed(1)},${geo.y(p[1]).toFixed(1)}`).join(" ")}
+                d={l.points
+                  .map((p, i) => `${i ? "L" : "M"}${geo.x(p[0]).toFixed(1)},${geo.y(p[1]).toFixed(1)}`)
+                  .join(" ")}
                 fill="none"
                 stroke={l.color}
                 strokeWidth={2}
@@ -278,16 +318,35 @@ function CompareChart({
             {drawn.map((l) => {
               const last = l.points[l.points.length - 1]!;
               return (
-                <text key={l.row.id} x={geo.x(last[0]) + 6} y={geo.y(last[1]) + 3} className="fill-foreground text-[10px] font-semibold">
+                <text
+                  key={l.row.id}
+                  x={geo.x(last[0]) + 6}
+                  y={geo.y(last[1]) + 3}
+                  className="fill-foreground text-[10px] font-semibold"
+                >
                   {l.row.symbol}
                 </text>
               );
             })}
             {readout && tAt !== null && (
               <g>
-                <line x1={geo.x(tAt)} x2={geo.x(tAt)} y1={PAD.t} y2={H - PAD.b} stroke="rgba(255,255,255,0.35)" />
+                <line
+                  x1={geo.x(tAt)}
+                  x2={geo.x(tAt)}
+                  y1={PAD.t}
+                  y2={H - PAD.b}
+                  stroke="rgba(255,255,255,0.35)"
+                />
                 {readout.map(({ l, p }) => (
-                  <circle key={l.row.id} cx={geo.x(p[0])} cy={geo.y(p[1])} r={4} fill={l.color} stroke="#0e0f13" strokeWidth={2} />
+                  <circle
+                    key={l.row.id}
+                    cx={geo.x(p[0])}
+                    cy={geo.y(p[1])}
+                    r={4}
+                    fill={l.color}
+                    stroke="#0e0f13"
+                    strokeWidth={2}
+                  />
                 ))}
               </g>
             )}
@@ -329,10 +388,28 @@ function CompareTable({
   const pctCls = (v: number | null) => (v === null ? "" : v >= 0 ? "text-safe" : "text-danger");
   const metrics: { label: string; cell: (r: AssetRow) => React.ReactNode }[] = [
     { label: "Class", cell: (r) => CLASS_LABEL[r.assetClass] },
-    { label: "Price", cell: (r) => <span className="font-mono tabular-nums">{money(r.priceUsd, { subscript: true })}</span> },
-    { label: "1h", cell: (r) => <span className={cn("font-mono tabular-nums", pctCls(r.change1hPct))}>{signed(r.change1hPct)}</span> },
-    { label: "24h", cell: (r) => <span className={cn("font-mono tabular-nums", pctCls(r.change24hPct))}>{signed(r.change24hPct)}</span> },
-    { label: "7d", cell: (r) => <span className={cn("font-mono tabular-nums", pctCls(r.change7dPct))}>{signed(r.change7dPct)}</span> },
+    {
+      label: "Price",
+      cell: (r) => <span className="font-mono tabular-nums">{money(r.priceUsd, { subscript: true })}</span>,
+    },
+    {
+      label: "1h",
+      cell: (r) => (
+        <span className={cn("font-mono tabular-nums", pctCls(r.change1hPct))}>{signed(r.change1hPct)}</span>
+      ),
+    },
+    {
+      label: "24h",
+      cell: (r) => (
+        <span className={cn("font-mono tabular-nums", pctCls(r.change24hPct))}>{signed(r.change24hPct)}</span>
+      ),
+    },
+    {
+      label: "7d",
+      cell: (r) => (
+        <span className={cn("font-mono tabular-nums", pctCls(r.change7dPct))}>{signed(r.change7dPct)}</span>
+      ),
+    },
     {
       label: "Range change",
       cell: (r) => {
@@ -340,17 +417,41 @@ function CompareTable({
         return <span className={cn("font-mono tabular-nums", pctCls(v))}>{signed(v)}</span>;
       },
     },
-    { label: "Market cap", cell: (r) => <span className="font-mono tabular-nums">{money(r.marketCapUsd, { compact: true })}</span> },
-    { label: "FDV", cell: (r) => <span className="font-mono tabular-nums">{money(r.fdvUsd, { compact: true })}</span> },
-    { label: "24h volume", cell: (r) => <span className="font-mono tabular-nums">{money(r.volume24hUsd, { compact: true })}</span> },
-    { label: "Solana liquidity", cell: (r) => <span className="font-mono tabular-nums">{money(r.solanaLiquidityUsd, { compact: true })}</span> },
-    { label: "Holders", cell: (r) => <span className="font-mono tabular-nums">{r.holders === null ? "—" : formatCountCompact(r.holders)}</span> },
+    {
+      label: "Market cap",
+      cell: (r) => <span className="font-mono tabular-nums">{money(r.marketCapUsd, { compact: true })}</span>,
+    },
+    {
+      label: "FDV",
+      cell: (r) => <span className="font-mono tabular-nums">{money(r.fdvUsd, { compact: true })}</span>,
+    },
+    {
+      label: "24h volume",
+      cell: (r) => <span className="font-mono tabular-nums">{money(r.volume24hUsd, { compact: true })}</span>,
+    },
+    {
+      label: "Solana liquidity",
+      cell: (r) => (
+        <span className="font-mono tabular-nums">{money(r.solanaLiquidityUsd, { compact: true })}</span>
+      ),
+    },
+    {
+      label: "Holders",
+      cell: (r) => (
+        <span className="font-mono tabular-nums">
+          {r.holders === null ? "—" : formatCountCompact(r.holders)}
+        </span>
+      ),
+    },
     {
       label: "Score",
       cell: (r) =>
         r.score ? (
           <span className="font-mono tabular-nums">
-            {r.score.score} <span className="text-muted-foreground font-sans text-[11px]">{r.score.kind === "quality" ? "Quality" : "Safety"}</span>
+            {r.score.score}{" "}
+            <span className="text-muted-foreground font-sans text-[11px]">
+              {r.score.kind === "quality" ? "Quality" : "Safety"}
+            </span>
           </span>
         ) : (
           "—"
@@ -358,7 +459,10 @@ function CompareTable({
     },
     { label: "Issuer", cell: (r) => r.rwa?.issuerName ?? "—" },
     { label: "Tradable", cell: (r) => tradableLabel(r).text },
-    { label: "Buyable on Solana", cell: (r) => (r.assetClass === "meme" ? "—" : buyStatusCell(r.buyStatus).text) },
+    {
+      label: "Buyable on Solana",
+      cell: (r) => (r.assetClass === "meme" ? "—" : buyStatusCell(r.buyStatus).text),
+    },
   ];
   return (
     <div className="overflow-x-auto rounded-2xl ring-1 ring-white/[0.06]">
@@ -366,18 +470,27 @@ function CompareTable({
         <caption className="sr-only">Side-by-side figures</caption>
         <thead className="bg-white/[0.03]">
           <tr>
-            <th scope="col" className="text-muted-foreground w-36 px-3 py-2 text-left text-[11px] font-medium uppercase">
+            <th
+              scope="col"
+              className="text-muted-foreground w-36 px-3 py-2 text-left text-[11px] font-medium uppercase"
+            >
               <span className="sr-only">Metric</span>
             </th>
             {rows.map((r, i) => (
               <th key={r.id} scope="col" className="min-w-[130px] px-3 py-2 text-left">
                 <span className="flex items-center gap-2">
-                  <span aria-hidden className="block h-3 w-1 rounded-full" style={{ background: SERIES[i] }} />
+                  <span
+                    aria-hidden
+                    className="block h-3 w-1 rounded-full"
+                    style={{ background: SERIES[i] }}
+                  />
                   <Link href={assetHref(r)} className="flex min-w-0 items-center gap-2 hover:underline">
                     <TokenAvatar src={r.imageUrl} symbol={r.symbol} size={24} />
                     <span className="min-w-0">
                       <span className="block truncate font-semibold">{r.symbol}</span>
-                      <span className="text-muted-foreground block truncate text-[11px] font-normal">{r.name}</span>
+                      <span className="text-muted-foreground block truncate text-[11px] font-normal">
+                        {r.name}
+                      </span>
                     </span>
                   </Link>
                   <button

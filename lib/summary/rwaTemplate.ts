@@ -33,7 +33,8 @@ const KIND: Record<RwaSummaryInput["assetClass"], string> = {
 /** "Polymarket (Pre-IPO)" → "Polymarket"; the ticker is dropped when it only repeats the name. */
 export function underlyingLabel(name: string, ticker: string): string {
   const clean = name.replace(/\s*\((pre-?ipo|tokenized)\)\s*$/i, "").trim();
-  const same = clean.replace(/[^a-z0-9]/gi, "").toUpperCase() === ticker.replace(/[^a-z0-9]/gi, "").toUpperCase();
+  const same =
+    clean.replace(/[^a-z0-9]/gi, "").toUpperCase() === ticker.replace(/[^a-z0-9]/gi, "").toUpperCase();
   return same || !ticker ? clean : `${clean} (${ticker})`;
 }
 

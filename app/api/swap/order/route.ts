@@ -23,7 +23,10 @@ const Query = z
     // Tokenized assets: also test-run the transaction on Solana with this wallet (nothing is sent).
     simulate: z.enum(["1", "0"]).optional(),
   })
-  .refine((q) => q.inputMint !== q.outputMint, { message: "outputMint must differ from inputMint", path: ["outputMint"] });
+  .refine((q) => q.inputMint !== q.outputMint, {
+    message: "outputMint must differ from inputMint",
+    path: ["outputMint"],
+  });
 
 function toClient(o: JupOrder): SwapOrder {
   const failed = typeof o.errorCode === "number" && o.errorCode !== 0;
@@ -53,24 +56,42 @@ function toClient(o: JupOrder): SwapOrder {
  * maps a failure to plain English. If the RPC can't answer, the buy isn't blocked: the wallet and
  * Jupiter /execute still check everything.
  */
-async function simulateForWallet(tx: string, mint: string): Promise<Pick<SwapOrder, "problem" | "simulated">> {
+async function simulateForWallet(
+  tx: string,
+  mint: string,
+): Promise<Pick<SwapOrder, "problem" | "simulated">> {
   try {
-    const [sim, account] = await Promise.all([simulateTransaction(tx), getMintAccount(mint).catch(() => null)]);
-    const v = classifySimulation({ err: sim.err, logs: sim.logs }, parseMintFacts(account, Math.floor(Date.now() / 1000)));
+    const [sim, account] = await Promise.all([
+      simulateTransaction(tx),
+      getMintAccount(mint).catch(() => null),
+    ]);
+    const v = classifySimulation(
+      { err: sim.err, logs: sim.logs },
+      parseMintFacts(account, Math.floor(Date.now() / 1000)),
+    );
     if (v.kind === "ok") return { simulated: true, problem: null };
     console.info(`[buy-check] wallet simulation ${mint} ${v.kind}: ${v.raw}`);
     if (v.kind === "restricted") {
-      return { simulated: false, problem: { code: SIM_PROBLEM.restricted, message: `Issuer restricted: ${BUY_REASON[v.reason]}` } };
+      return {
+        simulated: false,
+        problem: { code: SIM_PROBLEM.restricted, message: `Issuer restricted: ${BUY_REASON[v.reason]}` },
+      };
     }
     if (v.kind === "unfunded") {
       return {
         simulated: false,
-        problem: { code: SIM_PROBLEM.unfunded, message: "Your wallet doesn't have enough balance for this buy (including a little SOL for fees)." },
+        problem: {
+          code: SIM_PROBLEM.unfunded,
+          message: "Your wallet doesn't have enough balance for this buy (including a little SOL for fees).",
+        },
       };
     }
     return {
       simulated: false,
-      problem: { code: SIM_PROBLEM.failed, message: "A test run of this buy failed on Solana. Nothing was spent. Try again in a minute." },
+      problem: {
+        code: SIM_PROBLEM.failed,
+        message: "A test run of this buy failed on Solana. Nothing was spent. Try again in a minute.",
+      },
     };
   } catch {
     return { simulated: false, problem: null };

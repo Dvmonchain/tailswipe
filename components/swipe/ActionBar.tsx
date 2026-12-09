@@ -36,7 +36,7 @@ export function ActionBar({
         onClick={onSkip}
         disabled={disabled}
         aria-label="Skip token (left arrow)"
-        className={cn(base, "size-[60px] bg-surface text-danger ring-1 ring-danger/30 hover:bg-danger/15")}
+        className={cn(base, "bg-surface text-danger ring-danger/30 hover:bg-danger/15 size-[60px] ring-1")}
       >
         <X className="size-7" strokeWidth={2.6} aria-hidden />
       </button>
@@ -48,7 +48,7 @@ export function ActionBar({
         aria-label={saved ? "Remove from watchlist (S)" : "Save to watchlist (S)"}
         className={cn(
           base,
-          "size-12 bg-surface ring-1 ring-white/10 hover:bg-white/10",
+          "bg-surface size-12 ring-1 ring-white/10 hover:bg-white/10",
           saved ? "text-honey" : "text-muted-foreground",
         )}
       >
@@ -59,7 +59,7 @@ export function ActionBar({
         onClick={onDetails}
         disabled={disabled}
         aria-label="Token details (up arrow)"
-        className={cn(base, "size-12 bg-surface text-foreground ring-1 ring-white/10 hover:bg-white/10")}
+        className={cn(base, "bg-surface text-foreground size-12 ring-1 ring-white/10 hover:bg-white/10")}
       >
         <ChevronUp className="size-6" aria-hidden />
       </button>
@@ -70,7 +70,7 @@ export function ActionBar({
           aria-label={`${blocked}: can't be bought on Solana right now`}
           className={cn(
             base,
-            "h-[60px] w-[172px] max-[380px]:w-[148px] bg-surface px-4 text-sm font-bold text-muted-foreground ring-1 ring-white/10 disabled:opacity-100",
+            "bg-surface text-muted-foreground h-[60px] w-[172px] px-4 text-sm font-bold ring-1 ring-white/10 disabled:opacity-100 max-[380px]:w-[148px]",
           )}
         >
           <span className="flex min-w-0 items-center gap-1.5">
@@ -79,26 +79,26 @@ export function ActionBar({
           </span>
         </button>
       ) : (
-      <button
-        type="button"
-        onClick={onBuy}
-        disabled={disabled}
-        aria-label={`${verb} ${buyLabel}: buy (right arrow)`}
-        className={cn(
-          base,
-          "h-[60px] w-[172px] max-[380px]:w-[148px] bg-gradient-to-b from-honey to-honey-deep px-5 font-extrabold text-honey-foreground shadow-[0_8px_30px_-6px_var(--honey)] hover:brightness-110",
-        )}
-      >
-        <span className="flex min-w-0 items-center gap-1.5">
-          {verb === "Buy" ? (
-            <ShoppingBag className="size-5" aria-hidden />
-          ) : (
-            <Zap className="size-5 fill-current" aria-hidden />
+        <button
+          type="button"
+          onClick={onBuy}
+          disabled={disabled}
+          aria-label={`${verb} ${buyLabel}: buy (right arrow)`}
+          className={cn(
+            base,
+            "from-honey to-honey-deep text-honey-foreground h-[60px] w-[172px] bg-gradient-to-b px-5 font-extrabold shadow-[0_8px_30px_-6px_var(--honey)] hover:brightness-110 max-[380px]:w-[148px]",
           )}
-          <span className="text-[15px] tracking-tight">{verb}</span>
-          <span className="truncate font-mono text-sm tabular-nums opacity-80">{buyLabel}</span>
-        </span>
-      </button>
+        >
+          <span className="flex min-w-0 items-center gap-1.5">
+            {verb === "Buy" ? (
+              <ShoppingBag className="size-5" aria-hidden />
+            ) : (
+              <Zap className="size-5 fill-current" aria-hidden />
+            )}
+            <span className="text-[15px] tracking-tight">{verb}</span>
+            <span className="truncate font-mono text-sm tabular-nums opacity-80">{buyLabel}</span>
+          </span>
+        </button>
       )}
     </div>
   );

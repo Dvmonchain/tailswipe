@@ -25,7 +25,13 @@ describe("squarify", () => {
 describe("groupCategories", () => {
   const list: RawCategory[] = [
     { id: "smart-contract-platform", name: "SCP", market_cap: 1e12, market_cap_change_24h: -0.1 },
-    { id: "tokenized-stock", name: "Tokenized Stock", market_cap: 2.6e9, market_cap_change_24h: 1.2, top_3_coins_id: ["a", "b", "c", "d"] },
+    {
+      id: "tokenized-stock",
+      name: "Tokenized Stock",
+      market_cap: 2.6e9,
+      market_cap_change_24h: 1.2,
+      top_3_coins_id: ["a", "b", "c", "d"],
+    },
     { id: "real-world-assets-rwa", name: "RWA", market_cap: 6.8e10, market_cap_change_24h: null },
     { id: "solana-meme-coins", name: "Solana Meme", market_cap: 1.6e9, market_cap_change_24h: 0.3 },
     { id: "tokenized-silver", name: "Silver", market_cap: null },

@@ -166,13 +166,13 @@ The first visit to a tokenized-asset tab starts a background build of the RWA
 universe. The top ~150 assets by volume are ready in about 20 seconds; the rest
 fill in over a few minutes.
 
-| Command | What it does |
-|---|---|
-| `pnpm dev` | Development server |
-| `pnpm build && pnpm start` | Production build |
-| `pnpm check` | Typecheck + lint + unit tests (Vitest) |
-| `pnpm test:e2e` | Playwright tests on mobile (375px) and desktop (1440px). Uses responses recorded from the live API and a fake wallet, so no keys or funds are needed. First run: `pnpm exec playwright install chromium` |
-| `pnpm test:live` | **Live check:** drives every data feature of a running app against the real CoinGecko API (34 steps). `BASE_URL=https://… pnpm test:live` checks a deployment |
+| Command                    | What it does                                                                                                                                                                                             |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm dev`                 | Development server                                                                                                                                                                                       |
+| `pnpm build && pnpm start` | Production build                                                                                                                                                                                         |
+| `pnpm check`               | Typecheck + lint + unit tests (Vitest)                                                                                                                                                                   |
+| `pnpm test:e2e`            | Playwright tests on mobile (375px) and desktop (1440px). Uses responses recorded from the live API and a fake wallet, so no keys or funds are needed. First run: `pnpm exec playwright install chromium` |
+| `pnpm test:live`           | **Live check:** drives every data feature of a running app against the real CoinGecko API (34 steps). `BASE_URL=https://… pnpm test:live` checks a deployment                                            |
 
 Deploying to Vercel: see [docs/DEPLOY.md](docs/DEPLOY.md).
 
@@ -182,16 +182,16 @@ Only `COINGECKO_API_KEY` is required. Keys live only on the server: the browser
 talks only to Tailswipe's own API routes, and no key is ever sent to the client
 or written to logs.
 
-| Variable | Required? | What it does |
-|---|---|---|
-| `COINGECKO_API_KEY` | **Yes** | CoinGecko **Pro API** key. All market, onchain, RWA and safety data. |
-| `NEXT_PUBLIC_APP_URL` | Recommended in production | Public URL, used for share links, Blinks and social previews. |
-| `JUPITER_API_KEY` | No | Higher Jupiter rate limits. Swaps work without it. |
-| `SOLANA_RPC_URL` | No | Private RPC for wallet balances. Defaults to the rate-limited public mainnet RPC. |
-| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | No | Shared cache across serverless instances, persistent watchlist sync and analytics. In-memory otherwise. |
-| `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | No | AI-written summaries. Template summaries otherwise. |
-| `BUY_CHECK_TAKER` | No | Public wallet address used as the test buyer when checking whether tokenized assets can be bought (simulation only: nothing is signed or sent). Must hold a little USDC and SOL. Defaults to a large public USDC holder. Not a secret. |
-| `ADMIN_SECRET` | No | Protects `GET /api/admin/rwa/refresh` (forces an RWA rebuild). The route is disabled when unset. |
+| Variable                                             | Required?                 | What it does                                                                                                                                                                                                                           |
+| ---------------------------------------------------- | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `COINGECKO_API_KEY`                                  | **Yes**                   | CoinGecko **Pro API** key. All market, onchain, RWA and safety data.                                                                                                                                                                   |
+| `NEXT_PUBLIC_APP_URL`                                | Recommended in production | Public URL, used for share links, Blinks and social previews.                                                                                                                                                                          |
+| `JUPITER_API_KEY`                                    | No                        | Higher Jupiter rate limits. Swaps work without it.                                                                                                                                                                                     |
+| `SOLANA_RPC_URL`                                     | No                        | Private RPC for wallet balances. Defaults to the rate-limited public mainnet RPC.                                                                                                                                                      |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | No                        | Shared cache across serverless instances, persistent watchlist sync and analytics. In-memory otherwise.                                                                                                                                |
+| `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`               | No                        | AI-written summaries. Template summaries otherwise.                                                                                                                                                                                    |
+| `BUY_CHECK_TAKER`                                    | No                        | Public wallet address used as the test buyer when checking whether tokenized assets can be bought (simulation only: nothing is signed or sent). Must hold a little USDC and SOL. Defaults to a large public USDC holder. Not a secret. |
+| `ADMIN_SECRET`                                       | No                        | Protects `GET /api/admin/rwa/refresh` (forces an RWA rebuild). The route is disabled when unset.                                                                                                                                       |
 
 ## How CoinGecko API is used
 
@@ -210,36 +210,36 @@ row, market figure and heatmap cell comes from the CoinGecko **Pro API**.
 **Paid** marks endpoints that need a paid CoinGecko plan. Tailswipe runs on a
 Pro/Analyst key, so every one of them is live.
 
-| Endpoint | Plan | Used for | Cache |
-|---|---|---|---|
-| **Onchain (GeckoTerminal), memes** | | | |
-| `/onchain/networks/solana/trending_pools` | | Trending feed; meme rows in the screener | 60 s |
-| `/onchain/pools/megafilter?networks=solana` | Paid | Fresh feed (pools 2–72 h old with real liquidity) and Safer picks (GT score check) | 60 s |
-| `/onchain/networks/solana/new_pools` | | Fresh feed with "Show risky" on | 30 s |
-| `/onchain/networks/solana/tokens/{mint}/info` | | Safety inputs: GT score, mint/freeze authority, holders | 10 min |
-| `/onchain/networks/solana/tokens/multi/{mints}` | Paid | Live prices (watchlist, My Snipes); Solana liquidity and decimals for tokenized assets | 60 s |
-| `/onchain/networks/solana/pools/{pool}` | | Token page: pool stats, locked liquidity | 60 s |
-| `/onchain/networks/solana/pools/{pool}/ohlcv/{timeframe}` | | Sparklines, token charts, meme lines in Compare | 2 min |
-| `/onchain/networks/solana/tokens/{mint}/top_holders` | Paid | Top holders | 10 min |
-| `/onchain/wallets/{address}/pnl?networks=solana` | Paid | "Check a wallet" P&L | 60 s |
-| `/onchain/search/pools?network=solana` | | Search | 60 s |
-| `/onchain/simple/networks/solana/token_price/{SOL}` | | SOL price, to turn "$1" into lamports | 30 s |
-| **Tokenized assets (RWA)** | | | |
-| `/rwas/markets` | | Every tokenized stock, ETF and commodity: reference price, market cap, volume | 5 min |
-| `/rwas/{id}?tokens=true&tokenized_market_data=true` | | Which tokens track an asset, their issuers and Solana mints | 10 min |
-| `/rwas/issuers/list` | | Recognised issuers (Quality Score, filters) | 10 min |
-| `/rwas/{id}/tickers` | Paid | Venue count (Quality Score) and "Where it trades" | 5 min |
-| `/rwas/{id}/market_chart` | Paid | Market-average line on asset charts | 5 min |
-| `/coins/{id}` | | Solana mint and decimals for a token | 10 min |
-| `/coins/{id}/market_chart?days=` | | Asset chart (1D/7D/30D/1Y); tokenized lines in Compare | 5 min |
-| `/coins/markets?category=` | | Pre-IPO tokens; heatmap recomputes (below) | 5 min |
-| `/coins/list/new` | Paid | Newest tab | 30 min |
-| **Market context** | | | |
-| `/global` | | Total market cap, 24h change, volume, BTC dominance, latest fear & greed | 5 min |
-| `/global/decentralized_finance_defi` | | DeFi market cap | 5 min |
-| `/global/market_cap_chart?days=7` | Paid | 7-day market cap trend line | 15 min |
-| `/coins/categories` | | Category heatmap | 10 min |
-| `/exchange_rates` | | USD → local currency | 10 min |
+| Endpoint                                                  | Plan | Used for                                                                               | Cache  |
+| --------------------------------------------------------- | ---- | -------------------------------------------------------------------------------------- | ------ |
+| **Onchain (GeckoTerminal), memes**                        |      |                                                                                        |        |
+| `/onchain/networks/solana/trending_pools`                 |      | Trending feed; meme rows in the screener                                               | 60 s   |
+| `/onchain/pools/megafilter?networks=solana`               | Paid | Fresh feed (pools 2–72 h old with real liquidity) and Safer picks (GT score check)     | 60 s   |
+| `/onchain/networks/solana/new_pools`                      |      | Fresh feed with "Show risky" on                                                        | 30 s   |
+| `/onchain/networks/solana/tokens/{mint}/info`             |      | Safety inputs: GT score, mint/freeze authority, holders                                | 10 min |
+| `/onchain/networks/solana/tokens/multi/{mints}`           | Paid | Live prices (watchlist, My Snipes); Solana liquidity and decimals for tokenized assets | 60 s   |
+| `/onchain/networks/solana/pools/{pool}`                   |      | Token page: pool stats, locked liquidity                                               | 60 s   |
+| `/onchain/networks/solana/pools/{pool}/ohlcv/{timeframe}` |      | Sparklines, token charts, meme lines in Compare                                        | 2 min  |
+| `/onchain/networks/solana/tokens/{mint}/top_holders`      | Paid | Top holders                                                                            | 10 min |
+| `/onchain/wallets/{address}/pnl?networks=solana`          | Paid | "Check a wallet" P&L                                                                   | 60 s   |
+| `/onchain/search/pools?network=solana`                    |      | Search                                                                                 | 60 s   |
+| `/onchain/simple/networks/solana/token_price/{SOL}`       |      | SOL price, to turn "$1" into lamports                                                  | 30 s   |
+| **Tokenized assets (RWA)**                                |      |                                                                                        |        |
+| `/rwas/markets`                                           |      | Every tokenized stock, ETF and commodity: reference price, market cap, volume          | 5 min  |
+| `/rwas/{id}?tokens=true&tokenized_market_data=true`       |      | Which tokens track an asset, their issuers and Solana mints                            | 10 min |
+| `/rwas/issuers/list`                                      |      | Recognised issuers (Quality Score, filters)                                            | 10 min |
+| `/rwas/{id}/tickers`                                      | Paid | Venue count (Quality Score) and "Where it trades"                                      | 5 min  |
+| `/rwas/{id}/market_chart`                                 | Paid | Market-average line on asset charts                                                    | 5 min  |
+| `/coins/{id}`                                             |      | Solana mint and decimals for a token                                                   | 10 min |
+| `/coins/{id}/market_chart?days=`                          |      | Asset chart (1D/7D/30D/1Y); tokenized lines in Compare                                 | 5 min  |
+| `/coins/markets?category=`                                |      | Pre-IPO tokens; heatmap recomputes (below)                                             | 5 min  |
+| `/coins/list/new`                                         | Paid | Newest tab                                                                             | 30 min |
+| **Market context**                                        |      |                                                                                        |        |
+| `/global`                                                 |      | Total market cap, 24h change, volume, BTC dominance, latest fear & greed               | 5 min  |
+| `/global/decentralized_finance_defi`                      |      | DeFi market cap                                                                        | 5 min  |
+| `/global/market_cap_chart?days=7`                         | Paid | 7-day market cap trend line                                                            | 15 min |
+| `/coins/categories`                                       |      | Category heatmap                                                                       | 10 min |
+| `/exchange_rates`                                         |      | USD → local currency                                                                   | 10 min |
 
 **How the data becomes a card or a row:**
 
@@ -340,14 +340,14 @@ the breakdown on every asset).
 
 **Safety Score v1, for memes (0–100)** (`lib/safety/config.ts`):
 
-| Factor | Weight |
-|---|---|
-| GeckoTerminal score | 30% |
-| Liquidity | 20% |
-| Pool age | 15% |
-| Holders and concentration | 15% |
-| Buy/sell health | 10% |
-| Volatility | 10% |
+| Factor                    | Weight |
+| ------------------------- | ------ |
+| GeckoTerminal score       | 30%    |
+| Liquidity                 | 20%    |
+| Pool age                  | 15%    |
+| Holders and concentration | 15%    |
+| Buy/sell health           | 10%    |
+| Volatility                | 10%    |
 
 - **Hard flags** cap the score at 30: honeypot pattern, freeze or mint
   authority, very low liquidity.
@@ -355,14 +355,14 @@ the breakdown on every asset).
 
 **Asset Quality Score, for tokenized assets (0–100)** (`lib/safety/rwa.ts`):
 
-| Factor | Weight | Source |
-|---|---|---|
-| Issuer recognised | 25% | `/rwas/issuers/list` |
-| Solana liquidity depth | 25% | `tokens/multi` `total_reserve_in_usd` |
-| Price tracking vs. market average | 20% | Solana price vs. `/rwas` reference price; over 2% is a warning, over 5% is red |
-| 24h volume on Solana | 15% | `tokens/multi` |
-| Venue diversity | 10% | `/rwas/{id}/tickers` |
-| Holders | 5% | `token_info` |
+| Factor                            | Weight | Source                                                                         |
+| --------------------------------- | ------ | ------------------------------------------------------------------------------ |
+| Issuer recognised                 | 25%    | `/rwas/issuers/list`                                                           |
+| Solana liquidity depth            | 25%    | `tokens/multi` `total_reserve_in_usd`                                          |
+| Price tracking vs. market average | 20%    | Solana price vs. `/rwas` reference price; over 2% is a warning, over 5% is red |
+| 24h volume on Solana              | 15%    | `tokens/multi`                                                                 |
+| Venue diversity                   | 10%    | `/rwas/{id}/tickers`                                                           |
+| Holders                           | 5%     | `token_info`                                                                   |
 
 - "Market average" is CoinGecko's average across tokenized versions of the
   asset. The app never calls it "the underlying price".
@@ -371,7 +371,7 @@ the breakdown on every asset).
   score at 69 (yellow), and 24h volume under $10K adds a "Low trading
   activity" warning. Tokens filled by Jupiter's market makers (RFQ) have
   unknown pool liquidity, so these rules don't apply to them.
-- **Hard red:** no Solana liquidity at all (no pool *and* no Jupiter route),
+- **Hard red:** no Solana liquidity at all (no pool _and_ no Jupiter route),
   tracking off by more than 5%, or an unknown issuer. A token with no pool
   but a working Jupiter route (often an issuer's RFQ market maker) is not
   hard red: its liquidity counts as unknown.
@@ -398,11 +398,11 @@ the breakdown on every asset).
 
 ## Testing
 
-| Suite | What it covers |
-|---|---|
-| `pnpm check` | Strict typecheck, lint, 254 unit tests: scores, feeds, ticker rules, RWA buyability (from real simulation samples), screener query, compare maths, CSV, treemap, heatmap recompute, watchlist merge and signature check, market hours |
-| `pnpm test:e2e` | 86 Playwright tests at 375px and 1440px. Swipe and buy flow with a fake Wallet Standard wallet; RWA cards and market hours; Analyst flow (Stocks → green only → sort by volume → open detail → chart readout); compare, CSV, heatmap; watchlist; axe accessibility on every main page |
-| `pnpm test:live` | 34 live steps against the real CoinGecko API through the running app: all 6 Swipe feeds, token and asset pages and charts, holders, prices, wallet PnL, search, rates, screener filters and sort, market strip, heatmap, compare and CSV |
+| Suite            | What it covers                                                                                                                                                                                                                                                                        |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm check`     | Strict typecheck, lint, 254 unit tests: scores, feeds, ticker rules, RWA buyability (from real simulation samples), screener query, compare maths, CSV, treemap, heatmap recompute, watchlist merge and signature check, market hours                                                 |
+| `pnpm test:e2e`  | 86 Playwright tests at 375px and 1440px. Swipe and buy flow with a fake Wallet Standard wallet; RWA cards and market hours; Analyst flow (Stocks → green only → sort by volume → open detail → chart readout); compare, CSV, heatmap; watchlist; axe accessibility on every main page |
+| `pnpm test:live` | 34 live steps against the real CoinGecko API through the running app: all 6 Swipe feeds, token and asset pages and charts, holders, prices, wallet PnL, search, rates, screener filters and sort, market strip, heatmap, compare and CSV                                              |
 
 ## Architecture
 

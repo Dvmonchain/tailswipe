@@ -66,7 +66,10 @@ function Visual({ kind }: { kind: (typeof PILLARS)[number]["visual"] }) {
     return (
       <div aria-hidden className="flex flex-wrap gap-1.5">
         {["TSLA", "NVDA", "SPY", "Gold", "Kalshi"].map((s) => (
-          <span key={s} className="rounded-md bg-white/[0.06] px-2 py-1 font-mono text-[11px] font-semibold ring-1 ring-white/10">
+          <span
+            key={s}
+            className="rounded-md bg-white/[0.06] px-2 py-1 font-mono text-[11px] font-semibold ring-1 ring-white/10"
+          >
             {s}
           </span>
         ))}
@@ -102,7 +105,10 @@ export function StoryPillars() {
             >
               <span
                 aria-hidden
-                className={cn("pointer-events-none absolute inset-0 bg-gradient-to-br to-transparent to-60% opacity-70", p.glow)}
+                className={cn(
+                  "pointer-events-none absolute inset-0 bg-gradient-to-br to-transparent to-60% opacity-70",
+                  p.glow,
+                )}
               />
               <span className="relative flex items-center justify-between">
                 <span className={cn("grid size-11 place-items-center rounded-2xl", p.icon)}>
@@ -115,13 +121,16 @@ export function StoryPillars() {
               <span className="text-muted-foreground relative mt-5 text-xs font-bold tracking-[0.16em] uppercase">
                 {p.eyebrow}
               </span>
-              <span className="relative mt-1.5 text-2xl leading-tight font-black tracking-tight">{p.title}</span>
+              <span className="relative mt-1.5 text-2xl leading-tight font-black tracking-tight">
+                {p.title}
+              </span>
               <span className="text-muted-foreground relative mt-2 text-sm text-pretty">{p.body}</span>
               <span className="relative mt-6 flex min-h-[52px] items-end">
                 <Visual kind={p.visual} />
               </span>
               <span className="text-foreground relative mt-5 inline-flex items-center gap-1.5 text-sm font-bold">
-                See how <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden />
+                See how{" "}
+                <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden />
               </span>
             </SectionLink>
           </li>

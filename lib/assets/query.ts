@@ -180,7 +180,11 @@ export function facetCounts(all: readonly AssetRow[], q: RowQuery): FacetCounts 
     buyStatus.any++;
     buyStatus[r.buyStatus]++;
   }
-  const steps = (skip: "minLiquidity" | "minVolume", list: readonly number[], v: (r: AssetRow) => number | null) => {
+  const steps = (
+    skip: "minLiquidity" | "minVolume",
+    list: readonly number[],
+    v: (r: AssetRow) => number | null,
+  ) => {
     const rows = without(skip);
     const out: Record<string, number> = { "0": rows.length };
     for (const s of list) out[String(s)] = rows.filter((r) => (v(r) ?? 0) >= s).length;

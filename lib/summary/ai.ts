@@ -42,7 +42,8 @@ const OutputSchema = z.object({
 
 /** Strip money tokens for the model ({{usd:N}} → "$N") and cap untrusted labels. */
 function modelView(t: SummaryInput, id: string) {
-  const plain = (s: string) => s.replace(/\{\{usd:(-?[\d.]+)\}\}/g, (_, n: string) => `$${Math.round(Number(n))}`);
+  const plain = (s: string) =>
+    s.replace(/\{\{usd:(-?[\d.]+)\}\}/g, (_, n: string) => `$${Math.round(Number(n))}`);
   return {
     id,
     symbol: t.symbol.slice(0, 20),
@@ -92,7 +93,10 @@ export async function aiSummaries(inputs: SummaryInput[]): Promise<Record<string
   const missing = inputs.filter((i) => !cached[i.poolAddress]);
   if (missing.length === 0) return cached;
 
-  const flightKey = missing.map((m) => m.poolAddress).sort().join(",");
+  const flightKey = missing
+    .map((m) => m.poolAddress)
+    .sort()
+    .join(",");
   let p = inflight.get(flightKey);
   if (!p) {
     p = generate(missing).finally(() => inflight.delete(flightKey));

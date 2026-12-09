@@ -2,8 +2,16 @@
 import { chromium } from "@playwright/test";
 const [prefix, base = "http://localhost:3100"] = process.argv.slice(2);
 const b = await chromium.launch();
-for (const [name, vw, vh, mobile] of [["d", 1440, 900, false], ["m", 375, 812, true]]) {
-  const p = await b.newPage({ viewport: { width: vw, height: vh }, hasTouch: mobile, isMobile: mobile, deviceScaleFactor: mobile ? 2 : 1 });
+for (const [name, vw, vh, mobile] of [
+  ["d", 1440, 900, false],
+  ["m", 375, 812, true],
+]) {
+  const p = await b.newPage({
+    viewport: { width: vw, height: vh },
+    hasTouch: mobile,
+    isMobile: mobile,
+    deviceScaleFactor: mobile ? 2 : 1,
+  });
   await p.goto(base + "/");
   await p.waitForTimeout(1500);
   const sec = p.locator("section[aria-labelledby='features-title']");

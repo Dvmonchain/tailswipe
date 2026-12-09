@@ -15,7 +15,14 @@ export const CLIENT_EVENTS = [
 ] as const;
 
 /** Recorded by the server itself (trustworthy). */
-export const SERVER_EVENTS = ["feed_served", "quote", "swap_success", "swap_failed", "blink_view", "blink_tx"] as const;
+export const SERVER_EVENTS = [
+  "feed_served",
+  "quote",
+  "swap_success",
+  "swap_failed",
+  "blink_view",
+  "blink_tx",
+] as const;
 
 export type ClientEvent = (typeof CLIENT_EVENTS)[number];
 export type ServerEvent = (typeof SERVER_EVENTS)[number];

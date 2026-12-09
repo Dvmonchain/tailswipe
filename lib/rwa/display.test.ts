@@ -10,7 +10,11 @@ describe("RWA card display", () => {
   it("shows market hours only for stocks and ETFs", () => {
     expect(marketLine("commodity", true, OPEN)).toBeNull();
     expect(marketLine("pre_ipo", true, OPEN)).toBeNull();
-    expect(marketLine("stock", true, OPEN)).toEqual({ open: true, text: "US market open · closes in 6h 00m", note: null });
+    expect(marketLine("stock", true, OPEN)).toEqual({
+      open: true,
+      text: "US market open · closes in 6h 00m",
+      note: null,
+    });
   });
   it("uses the 24/7 note only for tokens that trade off-hours", () => {
     expect(marketLine("etf", true, CLOSED)?.note).toBe(CLOSED_NOTE);

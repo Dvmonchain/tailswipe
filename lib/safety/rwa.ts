@@ -126,7 +126,9 @@ export interface RwaQualityResult {
 const pct = (n: number) => `${n >= 0 ? "+" : "−"}${Math.abs(n).toFixed(n !== 0 && Math.abs(n) < 1 ? 2 : 1)}%`;
 
 /** Signed % difference of the Solana price from the reference, or null. */
-export function trackingDeviationPct(input: Pick<RwaQualityInput, "solanaPriceUsd" | "referencePriceUsd" | "referenceRatio">) {
+export function trackingDeviationPct(
+  input: Pick<RwaQualityInput, "solanaPriceUsd" | "referencePriceUsd" | "referenceRatio">,
+) {
   const { solanaPriceUsd: p, referencePriceUsd: ref } = input;
   if (!p || !ref || p <= 0 || ref <= 0) return null;
   const expected = ref * (input.referenceRatio ?? 1);
@@ -161,7 +163,12 @@ export function computeRwaQuality(input: RwaQualityInput, cfg: RwaConfig = RWA_C
       key: "tracking",
       label: "Price vs. market average",
       weight: w.tracking,
-      score: absTrack === null ? null : absTrack > cfg.tracking.redPct ? 0 : interpolate(absTrack, cfg.curves.trackingPct),
+      score:
+        absTrack === null
+          ? null
+          : absTrack > cfg.tracking.redPct
+            ? 0
+            : interpolate(absTrack, cfg.curves.trackingPct),
       value: track === null ? "unknown" : pct(track),
     },
     {
@@ -181,14 +188,23 @@ export function computeRwaQuality(input: RwaQualityInput, cfg: RwaConfig = RWA_C
       label: "Trading venues",
       weight: w.venues,
       score:
-        input.venueCount === null ? null : input.venueCount <= 0 ? 0 : interpolate(input.venueCount, cfg.curves.venues, true),
+        input.venueCount === null
+          ? null
+          : input.venueCount <= 0
+            ? 0
+            : interpolate(input.venueCount, cfg.curves.venues, true),
       value: input.venueCount === null ? "unknown" : String(input.venueCount),
     },
     {
       key: "holders",
       label: "Holders",
       weight: w.holders,
-      score: input.holderCount === null ? null : input.holderCount <= 0 ? 0 : interpolate(input.holderCount, cfg.curves.holders, true),
+      score:
+        input.holderCount === null
+          ? null
+          : input.holderCount <= 0
+            ? 0
+            : interpolate(input.holderCount, cfg.curves.holders, true),
       value: input.holderCount === null ? "unknown" : input.holderCount.toLocaleString("en-US"),
     },
   ];
@@ -201,7 +217,11 @@ export function computeRwaQuality(input: RwaQualityInput, cfg: RwaConfig = RWA_C
   // Hard red flags.
   if (!input.issuerRecognized) {
     flags.push("UNKNOWN_ISSUER");
-    reasons.push({ text: "Issuer isn't on CoinGecko's list of recognised RWA issuers", tone: "bad", priority: 100 });
+    reasons.push({
+      text: "Issuer isn't on CoinGecko's list of recognised RWA issuers",
+      tone: "bad",
+      priority: 100,
+    });
   }
   if (liq !== null && liq <= 0) {
     flags.push("NO_SOLANA_LIQUIDITY");
@@ -220,28 +240,49 @@ export function computeRwaQuality(input: RwaQualityInput, cfg: RwaConfig = RWA_C
   const thin = liq !== null && liq > 0 && liq < cfg.thinMarket.liquidityUnderUsd;
   if (thin) score = Math.min(score, cfg.thinMarket.maxScore);
   score = Math.round(score);
-  const level: SafetyLevel = hard ? "red" : score >= cfg.levels.green ? "green" : score >= cfg.levels.yellow ? "yellow" : "red";
+  const level: SafetyLevel = hard
+    ? "red"
+    : score >= cfg.levels.green
+      ? "green"
+      : score >= cfg.levels.yellow
+        ? "yellow"
+        : "red";
 
   // Softer reasons.
   if (input.issuerRecognized && input.issuerName)
-    reasons.push({ text: `Issued by ${input.issuerName}, a recognised RWA issuer`, tone: "good", priority: 60 });
+    reasons.push({
+      text: `Issued by ${input.issuerName}, a recognised RWA issuer`,
+      tone: "good",
+      priority: 60,
+    });
   if (absTrack !== null && absTrack <= cfg.tracking.redPct) {
     if (absTrack > cfg.tracking.warnPct)
       reasons.push({ text: `Price is ${pct(track!)} off the market average`, tone: "warn", priority: 80 });
-    else reasons.push({ text: `Tracks the market average closely (${pct(track!)})`, tone: "good", priority: 55 });
+    else
+      reasons.push({
+        text: `Tracks the market average closely (${pct(track!)})`,
+        tone: "good",
+        priority: 55,
+      });
   } else if (track === null) {
     reasons.push({ text: "No reference price to check tracking", tone: "info", priority: 20 });
   }
   if (liq !== null && liq > 0) {
     const s = interpolate(liq, cfg.curves.liquidityUsd, true);
-    if (s < 30) reasons.push({ text: `Thin Solana liquidity (${usdToken(liq)}): big buys move the price`, tone: "warn", priority: 85 });
+    if (s < 30)
+      reasons.push({
+        text: `Thin Solana liquidity (${usdToken(liq)}): big buys move the price`,
+        tone: "warn",
+        priority: 85,
+      });
     else if (thin)
       reasons.push({
         text: `Solana liquidity under ${usdToken(cfg.thinMarket.liquidityUnderUsd)} (${usdToken(liq)}): capped at yellow`,
         tone: "warn",
         priority: 84,
       });
-    else if (s >= 80) reasons.push({ text: `Deep Solana liquidity (${usdToken(liq)})`, tone: "good", priority: 50 });
+    else if (s >= 80)
+      reasons.push({ text: `Deep Solana liquidity (${usdToken(liq)})`, tone: "good", priority: 50 });
   }
   if (input.solanaVolume24hUsd !== null && input.solanaVolume24hUsd < cfg.thinMarket.lowVolumeUnderUsd)
     reasons.push({

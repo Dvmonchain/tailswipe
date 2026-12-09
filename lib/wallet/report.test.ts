@@ -2,7 +2,13 @@ import { describe, expect, it } from "vitest";
 import type { TokenInfo } from "@/lib/coingecko/schemas";
 import { holdingRisk } from "./report";
 
-const base = { address: "x", gt_score: 72, is_honeypot: false, mint_authority: "no", freeze_authority: "no" } as TokenInfo;
+const base = {
+  address: "x",
+  gt_score: 72,
+  is_honeypot: false,
+  mint_authority: "no",
+  freeze_authority: "no",
+} as TokenInfo;
 
 describe("holdingRisk", () => {
   it("is green for a clean token with a decent GT score", () => {

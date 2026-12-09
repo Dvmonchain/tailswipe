@@ -23,7 +23,10 @@ for (const [sname, vp] of Object.entries(sizes)) {
   await ctx.addInitScript(() => {
     try {
       if (!localStorage.getItem("tailswipe:settings:v1"))
-        localStorage.setItem("tailswipe:settings:v1", JSON.stringify({ onboarded: true, currency: "USD", currencyChosen: true }));
+        localStorage.setItem(
+          "tailswipe:settings:v1",
+          JSON.stringify({ onboarded: true, currency: "USD", currencyChosen: true }),
+        );
     } catch {}
   });
   for (const r of routes) {
@@ -52,7 +55,11 @@ for (const [sname, vp] of Object.entries(sizes)) {
         overflowX: document.documentElement.scrollWidth > window.innerWidth + 1,
         h1: document.querySelector("h1,h2")?.textContent?.slice(0, 60) ?? null,
         unlabeled: [...document.querySelectorAll("button,a,[role=button]")].filter(
-          (el) => !(el.textContent || "").trim() && !el.getAttribute("aria-label") && !el.getAttribute("title") && !el.querySelector("img[alt]:not([alt=''])"),
+          (el) =>
+            !(el.textContent || "").trim() &&
+            !el.getAttribute("aria-label") &&
+            !el.getAttribute("title") &&
+            !el.querySelector("img[alt]:not([alt=''])"),
         ).length,
       }))
       .catch(() => ({}));

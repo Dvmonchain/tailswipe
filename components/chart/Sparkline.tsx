@@ -146,7 +146,11 @@ function SparkDraw({
         style={{ height: ROW }}
       >
         <span className="text-muted-foreground tracking-wider uppercase">{window}</span>
-        <span className={trend === "up" ? "text-safe" : trend === "down" ? "text-danger" : "text-muted-foreground"}>
+        <span
+          className={
+            trend === "up" ? "text-safe" : trend === "down" ? "text-danger" : "text-muted-foreground"
+          }
+        >
           {label}
         </span>
       </div>

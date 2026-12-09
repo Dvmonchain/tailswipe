@@ -137,7 +137,7 @@ export function SwipeScreen({
                 type="checkbox"
                 checked={showViewOnly}
                 onChange={(e) => updateSettings({ showViewOnly: e.target.checked })}
-                className="accent-[var(--honey)] size-3.5"
+                className="size-3.5 accent-[var(--honey)]"
               />
               Show view-only assets
             </label>

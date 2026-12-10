@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { detectCurrency, isCurrency, type Currency } from "@/lib/currency";
+import { isCurrency, type Currency } from "@/lib/currency";
 
 /**
  * User settings, persisted in localStorage (theme lives in next-themes). A tiny external store so any
@@ -10,7 +10,7 @@ import { detectCurrency, isCurrency, type Currency } from "@/lib/currency";
  */
 export interface Settings {
   currency: Currency;
-  /** True once the user picked a currency (vs. auto-detected). */
+  /** True once the user picked a currency (vs. the NGN default). */
   currencyChosen: boolean;
   defaultBuyUsd: number;
   quickMode: boolean;
@@ -24,7 +24,8 @@ export interface Settings {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
-  currency: "USD",
+  /** Naira for everyone until they pick another currency (product decision, 2026-12-10). */
+  currency: "NGN",
   currencyChosen: false,
   defaultBuyUsd: 1,
   quickMode: false,
@@ -48,7 +49,7 @@ function load(): Settings {
   }
   const merged: Settings = { ...DEFAULT_SETTINGS, ...saved };
   if (!merged.currencyChosen || !isCurrency(merged.currency)) {
-    merged.currency = detectCurrency(Intl.DateTimeFormat().resolvedOptions().timeZone, navigator.language);
+    merged.currency = DEFAULT_SETTINGS.currency;
   }
   return merged;
 }

@@ -223,6 +223,15 @@ test.describe("swipe deck", () => {
     await expect(page.getByText("Nothing saved yet")).toBeVisible();
   });
 
+  test.describe("a first visit from anywhere shows naira", () => {
+    test.use({ timezoneId: "America/New_York", locale: "en-US" });
+    test("NGN is the default even for a US visitor", async ({ page }) => {
+      await mockApi(page, { settings: { currencyChosen: false } });
+      await page.goto("/swipe");
+      await expect(page.locator("section[aria-label$='tokens']").getByText(/₦/).first()).toBeVisible();
+    });
+  });
+
   test("currency switch re-renders prices", async ({ page }) => {
     await mockApi(page);
     await page.goto("/swipe");

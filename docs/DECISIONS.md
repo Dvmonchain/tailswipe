@@ -1399,3 +1399,12 @@ custom field was always in dollars while the sheet showed euros.
   - 844 rows: 776 buyable (198 of them market hours) and 68 memes still being
     checked, all with at least $10k liquidity.
   - 0 rows not on Solana, 0 restricted, 0 with no liquidity, 0 without a mint.
+
+## 2026-12-10 — Prices in naira (NGN) by default
+
+- **What:** Every first-time visitor sees ₦ NGN, wherever they are. Before,
+  the currency was guessed from the timezone, so a judge in the US got USD.
+  Once a user picks a currency, it is saved and kept. `detectCurrency` stays in
+  the library but is no longer used for the default.
+- **Why:** The product owner's decision: Tailswipe is built from Lagos for
+  naira users. An e2e test checks that a US visitor sees ₦.

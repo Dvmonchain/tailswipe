@@ -83,8 +83,9 @@ data in the app.
 - **Plain-English summaries** (≤ 40 words) built from the same data. Built-in
   templates are the default; an optional AI rewrite is used if an Anthropic key
   is set.
-- **Local currency:** 15 currencies, auto-detected (₦ NGN, KES, GHS, R ZAR, ₹
-  INR, € EUR, £ GBP, BRL, PHP, IDR, TRY, MXN, CAD, AUD, $ USD), converted with
+- **Local currency:** prices show in ₦ NGN by default. You can switch to any of
+  15 currencies (₦ NGN, KES, GHS, R ZAR, ₹ INR, € EUR, £ GBP, BRL, PHP, IDR,
+  TRY, MXN, CAD, AUD, $ USD), and your choice is remembered. Conversion uses
   CoinGecko exchange rates.
 - **Micro-buys:**
   - $1 / $5 / $10 presets shown in your currency (€0.93 / €4.70 / €9.30), or
@@ -415,7 +416,7 @@ the breakdown on every asset).
 | Suite            | What it covers                                                                                                                                                                                                                                                                                                                                                                                        |
 | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `pnpm check`     | Strict typecheck, lint, 328 unit tests: scores, asset routing (resolveAsset), search ranking, display names, feeds, ticker rules, RWA buyability (from real simulation samples), screener query, compare maths, CSV, treemap, heatmap recompute, watchlist merge and signature check, market hours                                                                                                    |
-| `pnpm test:e2e`  | 117 Playwright tests at 375px and 1440px. Search (grouped results, address errors, rotating placeholder); tokenized assets always open their asset page; swipe and buy flow with a fake Wallet Standard wallet; RWA cards and market hours; Analyst flow (Stocks → green only → sort by volume → open detail → chart readout); compare, CSV, heatmap; watchlist; axe accessibility on every main page |
+| `pnpm test:e2e`  | 122 Playwright tests at 375px and 1440px. Search (grouped results, address errors, rotating placeholder); tokenized assets always open their asset page; swipe and buy flow with a fake Wallet Standard wallet; RWA cards and market hours; Analyst flow (Stocks → green only → sort by volume → open detail → chart readout); compare, CSV, heatmap; watchlist; axe accessibility on every main page |
 | `pnpm test:live` | 34 live steps against the real CoinGecko API through the running app: all 6 Swipe feeds, token and asset pages and charts, holders, prices, wallet PnL, search, rates, screener filters and sort, market strip, heatmap, compare and CSV                                                                                                                                                              |
 
 ## Architecture

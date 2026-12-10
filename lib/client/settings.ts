@@ -15,8 +15,6 @@ export interface Settings {
   defaultBuyUsd: number;
   quickMode: boolean;
   showRisky: boolean;
-  /** RWA tabs: also show assets that can't be bought on Solana right now (after buyable ones). */
-  showViewOnly: boolean;
   onboarded: boolean;
   showApi: boolean;
   /** The one-time tokenized-stock eligibility notice was dismissed. */
@@ -30,7 +28,6 @@ export const DEFAULT_SETTINGS: Settings = {
   defaultBuyUsd: 1,
   quickMode: false,
   showRisky: false,
-  showViewOnly: false,
   onboarded: false,
   showApi: false,
   rwaNoticeSeen: false,

@@ -66,9 +66,8 @@ export function SwipeScreen({
   const [assetTab, setAssetTab] = useState<AssetTab>(initialTab);
   const [mode, setMode] = useState<FeedMode>(() => modesFor(initialTab)[0]);
   const [paused, setPaused] = useState(false);
-  const { showRisky, showViewOnly } = useSettings();
+  const { showRisky } = useSettings();
   const modes = modesFor(assetTab);
-  const rwaTab = assetTab !== "all" && assetTab !== "meme";
   const switchAssetTab = (t: AssetTab) => {
     // Every class switch starts on its default view: Trending for All and Memes, Most liquid for
     // Stocks, ETFs, Commodities and Pre-IPO. "Newest" exists in both lists but is never carried
@@ -187,17 +186,6 @@ export function SwipeScreen({
 
         <div className="mx-4 mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
           <ApiTag section={assetTab === "all" || assetTab === "meme" ? `feed.${mode}` : "rwa.card"} />
-          {rwaTab && (
-            <label className="text-muted-foreground flex cursor-pointer items-center gap-2 text-xs">
-              <input
-                type="checkbox"
-                checked={showViewOnly}
-                onChange={(e) => updateSettings({ showViewOnly: e.target.checked })}
-                className="size-3.5 accent-[var(--honey)]"
-              />
-              Show view-only assets
-            </label>
-          )}
         </div>
 
         {modes.map((m) => (
@@ -211,7 +199,7 @@ export function SwipeScreen({
             {/* Fresh queue per feed (see useDeck). */}
             {m === mode && (
               <Deck
-                key={`${assetTab}:${mode}:${showRisky}:${rwaTab && showViewOnly}`}
+                key={`${assetTab}:${mode}:${showRisky}`}
                 assetClass={assetTab}
                 mode={mode}
                 // Server-rendered first page; only valid for the default feed (All · Trending).
@@ -275,7 +263,7 @@ function Deck({
 }) {
   const deck = useDeck(assetClass, mode, paused, initialFeed);
   const queue = useAiSummaries(deck.queue);
-  const { showRisky, showViewOnly, defaultBuyUsd } = useSettings();
+  const { showRisky, defaultBuyUsd } = useSettings();
   const money = useMoney();
   const rwaTab = assetClass !== "all" && assetClass !== "meme";
   const topRef = useRef<SwipeCardHandle>(null);
@@ -358,14 +346,8 @@ function Deck({
   else if (deck.serverLoading && !top) stage = <RwaLoading assetClass={assetClass} />;
   else if (deck.isLoading && !top) stage = <CardSkeleton />;
   else if (deck.isError) stage = <FeedError error={deck.error} onRetry={() => void deck.refetch()} />;
-  else if (!top && deck.exhausted && rwaTab && !showViewOnly && deck.buyableTotal === 0)
-    stage = (
-      <NoBuyableYet
-        assetClass={assetClass}
-        viewOnly={deck.viewOnlyTotal ?? 0}
-        onShowViewOnly={() => updateSettings({ showViewOnly: true })}
-      />
-    );
+  else if (!top && deck.exhausted && rwaTab && deck.buyableTotal === 0)
+    stage = <NoBuyableYet assetClass={assetClass} />;
   else if (!top && deck.exhausted)
     stage = (
       <FeedEmpty

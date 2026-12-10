@@ -107,8 +107,6 @@ export interface RwaFeedRequest {
   showRisky: boolean;
   /** Swipe deck's Risky switch: high-risk (red Quality Score) assets only. */
   riskyOnly?: boolean;
-  /** Also show Solana assets that can't be bought right now (restricted / no market), after the buyable ones. */
-  viewOnly?: boolean;
 }
 
 export async function getRwaFeed(req: RwaFeedRequest): Promise<FeedResponse> {
@@ -119,7 +117,7 @@ export async function getRwaFeed(req: RwaFeedRequest): Promise<FeedResponse> {
   const offset = (req.cursor - 1) * RWA_PAGE_SIZE;
   const res = await getRwaRows({
     tab: req.tab,
-    feed: req.viewOnly ? "viewOnly" : "buyable",
+    feed: "buyable",
     showRisky: req.showRisky || !!req.riskyOnly,
     ...(req.riskyOnly && { level: "red" as const }),
     sort: SORT[req.mode],
@@ -130,7 +128,7 @@ export async function getRwaFeed(req: RwaFeedRequest): Promise<FeedResponse> {
   let rows = res.rows;
   if (activated) rows = newestOrder(rows, activated).slice(offset, offset + RWA_PAGE_SIZE);
   const cards = rows.map(rowToCard).filter((c): c is FeedCard => c !== null);
-  // Counts for the "Show view-only assets" toggle and the empty-tab explainer (first page only).
+  // Count for the empty-tab explainer (first page only).
   const counts =
     req.cursor === 1
       ? await getRwaRows({
@@ -144,9 +142,6 @@ export async function getRwaFeed(req: RwaFeedRequest): Promise<FeedResponse> {
         })
       : null;
   const buyableTotal = counts?.rows.filter((r) => r.buyStatus === "buyable").length;
-  const viewOnlyTotal = counts?.rows.filter(
-    (r) => r.buyStatus === "restricted" || r.buyStatus === "no_liquidity",
-  ).length;
   const more = offset + RWA_PAGE_SIZE < res.total;
   return {
     mode: req.mode,
@@ -156,6 +151,5 @@ export async function getRwaFeed(req: RwaFeedRequest): Promise<FeedResponse> {
     generatedAt: new Date().toISOString(),
     loading: res.loading,
     buyableTotal,
-    viewOnlyTotal,
   };
 }

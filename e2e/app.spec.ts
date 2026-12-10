@@ -23,6 +23,8 @@ const topCard = (page: import("@playwright/test").Page) =>
 
 test.describe("landing & info pages", () => {
   test("landing shows the pitch, CTA and attribution", async ({ page }) => {
+    // The landing page is long and the axe scan covers all of it: under full-suite load it needs more than 45s.
+    test.slow();
     await mockApi(page);
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1 })).toContainText("Swipe the long tail");
@@ -31,6 +33,8 @@ test.describe("landing & info pages", () => {
   });
 
   test("landing tells the stocks and Analyst story with live data", async ({ page }) => {
+    // The landing page is long and the axe scan covers all of it: under full-suite load it needs more than 45s.
+    test.slow();
     await mockApi(page);
     await page.goto("/");
     // Real-world assets chapter: live class tiles and the "one stock, many tokens" ranking.
@@ -542,31 +546,30 @@ test.describe("RWA buyability", () => {
   const shownName = (c: { name: string; rwa: { issuerName: string | null } }) =>
     displayName(c.name, c.rwa.issuerName);
 
-  test("view-only assets: hidden by default, toggle shows them after buyable ones", async ({ page }) => {
+  test("the swipe deck only holds assets you can buy on Solana: no view-only switch", async ({ page }) => {
+    const feedUrls: URL[] = [];
+    page.on("request", (r) => {
+      if (r.url().includes("/api/feed?")) feedUrls.push(new URL(r.url()));
+    });
     await mockApi(page, { settings: { rwaNoticeSeen: true } });
     await page.goto("/swipe?class=stock");
     await expect(page.getByRole("heading", { name: "SpaceX", exact: true })).toBeVisible();
-    const toggle = page.getByRole("checkbox", { name: "Show view-only assets" });
-    await expect(toggle).not.toBeChecked();
-    await toggle.check();
-    // Buyable first: SpaceX is still on top; skip through to the restricted one.
-    await expect(page.getByRole("heading", { name: "SpaceX", exact: true })).toBeVisible();
+    await expect(page.getByRole("checkbox", { name: /view-only/i })).toHaveCount(0);
     for (const name of ["SpaceX", "NVIDIA", "Closed Market"]) {
       await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
       await page.getByRole("button", { name: /^Skip/ }).click();
     }
-    await expect(page.getByRole("heading", { name: shownName(restricted), exact: true })).toBeVisible();
-    await expect(page.getByText("View only · Issuer restricted")).toBeVisible();
-    const buy = page.getByRole("button", { name: /^Issuer restricted/ });
-    await expect(buy).toBeDisabled();
-    await expect(page.getByRole("link", { name: "How to get access" })).toHaveAttribute(
-      "href",
-      "https://xstocks.com/",
-    );
+    // After the buyable ones, the deck ends: nothing restricted or without a market is dealt.
+    await expect(page.getByRole("heading", { name: shownName(restricted), exact: true })).toHaveCount(0);
+    await expect(page.getByText(/View only ·/)).toHaveCount(0);
+    expect(feedUrls.length).toBeGreaterThan(0);
+    expect(feedUrls.every((u) => !u.searchParams.has("viewOnly"))).toBe(true);
   });
 
-  test("swipe right on a non-buyable card saves it to the watchlist", async ({ page }) => {
-    await mockApi(page, { settings: { rwaNoticeSeen: true, showViewOnly: true } });
+  test("a card whose buy check failed after the feed loaded can't be bought; swipe right saves it", async ({
+    page,
+  }) => {
+    await mockApi(page, { settings: { rwaNoticeSeen: true }, staleBlocked: true });
     await page.goto("/swipe?class=stock");
     await expect(page.getByRole("heading", { name: "SpaceX", exact: true })).toBeVisible();
     for (const name of ["SpaceX", "NVIDIA", "Closed Market"]) {
@@ -586,12 +589,11 @@ test.describe("RWA buyability", () => {
     ).toBeVisible();
   });
 
-  test("a tab with nothing buyable explains why and offers the view-only list", async ({ page }) => {
+  test("a tab with nothing buyable explains why, and offers no view-only list", async ({ page }) => {
     await mockApi(page, { settings: { rwaNoticeSeen: true }, noBuyable: true });
     await page.goto("/swipe?class=stock");
     await expect(page.getByText("No stocks you can buy on Solana right now")).toBeVisible();
-    await page.getByRole("button", { name: "Show 2 view-only assets" }).click();
-    await expect(page.getByRole("heading", { name: shownName(restricted), exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: /view-only/i })).toHaveCount(0);
   });
 
   test("buy sheet: USDC first, wallet test run, footnote and eligibility line", async ({ page }) => {

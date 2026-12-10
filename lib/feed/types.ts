@@ -102,7 +102,6 @@ export interface FeedResponse {
   generatedAt: string;
   /** RWA feeds: the tokenized-asset list is still being built on the server. */
   loading?: boolean;
-  /** RWA class tabs: how many Solana assets in this tab can be bought now / are view-only. */
+  /** RWA class tabs: how many Solana assets in this tab can be bought now. */
   buyableTotal?: number;
-  viewOnlyTotal?: number;
 }

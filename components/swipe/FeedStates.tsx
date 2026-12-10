@@ -1,6 +1,6 @@
 "use client";
 
-import { Eye, Landmark, RefreshCw, ShieldOff, Snowflake, Sparkles, WifiOff } from "lucide-react";
+import { Landmark, RefreshCw, ShieldOff, Snowflake, Sparkles, WifiOff } from "lucide-react";
 import { ASSET_TAB_LABEL, type AssetTab } from "@/lib/assets/types";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -86,17 +86,9 @@ export function RwaLoading({ assetClass }: { assetClass: AssetTab }) {
 
 /**
  * A tokenized-asset tab where nothing can be bought on Solana right now. Explains why instead of
- * showing an empty deck, and offers the view-only list (watchlist and details still work).
+ * showing an empty deck. Tailswipe only lists what you can buy on Solana.
  */
-export function NoBuyableYet({
-  assetClass,
-  viewOnly,
-  onShowViewOnly,
-}: {
-  assetClass: AssetTab;
-  viewOnly: number;
-  onShowViewOnly: () => void;
-}) {
+export function NoBuyableYet({ assetClass }: { assetClass: AssetTab }) {
   const label = ASSET_TAB_LABEL[assetClass].toLowerCase();
   return (
     <Frame>
@@ -109,11 +101,6 @@ export function NoBuyableYet({
           wallets hold them.
         </p>
       </div>
-      {viewOnly > 0 && (
-        <Button onClick={onShowViewOnly}>
-          <Eye aria-hidden /> Show {viewOnly} view-only asset{viewOnly === 1 ? "" : "s"}
-        </Button>
-      )}
     </Frame>
   );
 }

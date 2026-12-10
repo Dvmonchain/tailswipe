@@ -1408,3 +1408,18 @@ custom field was always in dollars while the sheet showed euros.
   the library but is no longer used for the default.
 - **Why:** The product owner's decision: Tailswipe is built from Lagos for
   naira users. An e2e test checks that a US visitor sees ₦.
+
+## 2026-12-10 — Removed "Show view-only assets"
+
+- **What:** The swipe screen's "Show view-only assets" switch on the RWA tabs
+  is gone. So is the "Show N view-only assets" button on a tab with nothing
+  buyable; that tab now just explains why. `/api/feed` no longer takes
+  `viewOnly`, so the swipe deck only ever holds assets that passed, or are
+  still waiting on, the $1 Solana test buy.
+- **Why:** The product owner's rule: everything in Tailswipe must be tradable
+  on Solana. This matches the Analyst change earlier today.
+- **Kept on purpose:** a card's disabled "Issuer restricted" / "No Solana
+  market yet" state. It is a safety net for a token whose check fails after
+  the feed loaded, and an e2e test still covers it.
+- **Tests:** the two landing-page tests are marked `test.slow()`. The page is
+  long, and its axe scan went past 45s under full-suite load.

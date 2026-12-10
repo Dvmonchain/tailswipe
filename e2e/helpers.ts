@@ -41,6 +41,8 @@ export interface MockOptions {
   swapMaxUsd?: number | null;
   /** RWA tabs: pretend nothing in the tab is buyable (empty-tab explainer). */
   noBuyable?: boolean;
+  /** RWA tabs: also return cards whose buy check failed after the feed was built. */
+  staleBlocked?: boolean;
 }
 
 /** Mocks every app API route with fixtures. Nothing leaves the browser. */
@@ -54,15 +56,14 @@ export async function mockApi(page: Page, o: MockOptions = {}) {
     const u = new URL(r.request().url());
     const cls = u.searchParams.get("assetClass") ?? "meme";
     if (cls !== "meme" && cls !== "all") {
-      const viewOnly = u.searchParams.get("viewOnly") === "true";
-      const extra = [feedRwaViewOnly.restricted, feedRwaViewOnly.noMarket];
+      // `staleBlocked`: cards whose buy check failed after the feed was built (the card must still be safe).
+      const extra = o.staleBlocked ? [feedRwaViewOnly.restricted, feedRwaViewOnly.noMarket] : [];
       const buyable = o.noBuyable ? [] : feedRwa.cards;
       return r.fulfill({
         json: {
           ...feedRwa,
-          cards: viewOnly ? [...buyable, ...extra] : buyable,
+          cards: [...buyable, ...extra],
           buyableTotal: buyable.length,
-          viewOnlyTotal: extra.length,
           nextCursor: null,
         },
       });

@@ -17,8 +17,6 @@ export interface SwipeFeedRequest {
   showRisky: boolean;
   /** The deck's Risky switch: high-risk tokens only (memes and tokenized assets alike). */
   riskyOnly?: boolean;
-  /** RWA class tabs: include assets that can't be bought on Solana right now (after buyable ones). */
-  viewOnly?: boolean;
 }
 
 /**
@@ -50,7 +48,7 @@ export async function getSwipeFeed(req: SwipeFeedRequest, schedule: Scheduler): 
     }
   } else {
     const mode = (req.mode ?? "liquid") as RwaFeedMode;
-    body = await getRwaFeed({ tab: assetClass, mode, cursor, showRisky, riskyOnly, viewOnly: req.viewOnly });
+    body = await getRwaFeed({ tab: assetClass, mode, cursor, showRisky, riskyOnly });
   }
   const build = currentBuild();
   if (build) schedule(build.then(() => undefined));

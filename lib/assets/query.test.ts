@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { facetCounts, queryRows, type RowQuery } from "./query";
+import { ScreenerQuerySchema, toRowQuery } from "./screenerQuery";
 import type { AssetRow } from "./types";
 
 const row = (
@@ -157,5 +158,30 @@ describe("newest on Solana", () => {
       "old",
       "none",
     ]);
+  });
+});
+
+describe("Analyst scope: Solana-buyable only by default", () => {
+  const rows = [
+    row("ok"),
+    row("closed", { buyReason: "market_closed" }),
+    row("checking_deep", { buyStatus: "checking", solanaLiquidityUsd: 50_000 }),
+    row("checking_thin", { buyStatus: "checking", solanaLiquidityUsd: 500 }),
+    row("restricted", { buyStatus: "restricted", buyReason: "sim_failed" }),
+    row("dry", { buyStatus: "no_liquidity" }),
+    row("offchain", { buyStatus: "not_on_solana", solanaMint: null }),
+  ];
+  const ids = (params: Record<string, string>) =>
+    queryRows(rows, toRowQuery(ScreenerQuerySchema.parse({ showRisky: "true", ...params })).rq)
+      .rows.map((r) => r.id)
+      .sort();
+
+  it("with no scope param, keeps only buyable rows (and deep-liquidity ones still being checked)", () => {
+    expect(ids({})).toEqual(["checking_deep", "closed", "ok"]);
+  });
+
+  it("never returns a row that isn't on Solana unless an internal tool asks for scope=all", () => {
+    expect(ids({ scope: "solana" })).not.toContain("offchain");
+    expect(ids({ scope: "all" })).toContain("offchain");
   });
 });

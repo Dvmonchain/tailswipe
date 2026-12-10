@@ -738,7 +738,10 @@ test.describe("Analyst mode", () => {
     await expect(saved).toContainText("Quality: Strong");
   });
 
-  test("Buyable on Solana: a column and a filter", async ({ page, isMobile }) => {
+  test("Buyable on Solana: every row is Solana-buyable, so the column is a tick and there's no filter", async ({
+    page,
+    isMobile,
+  }) => {
     await mockApi(page);
     const urls = recordAssetRequests(page);
     await page.goto("/analyst?class=stock");
@@ -747,8 +750,12 @@ test.describe("Analyst mode", () => {
     } else {
       await expect(page.getByText(/Buyable on Solana: /).first()).toBeVisible();
     }
-    await page.getByRole("combobox", { name: "Buyable on Solana" }).selectOption("restricted");
-    await expect.poll(() => urls.some((u) => u.searchParams.get("buyStatus") === "restricted")).toBe(true);
+    await expect(page.getByText("✓ Buyable on Solana only")).toBeVisible();
+    // The old "any / restricted / not on Solana" picker is gone: nothing unbuyable can be asked for.
+    await expect(page.getByRole("combobox", { name: "Buyable on Solana" })).toHaveCount(0);
+    await expect.poll(() => urls.length).toBeGreaterThan(0);
+    // The server's default scope is "buyable"; the screener never widens it.
+    expect(urls.every((u) => !u.searchParams.has("scope") && !u.searchParams.has("buyStatus"))).toBe(true);
   });
 
   test("filter menus show live counts, disable empty options, and highlight what's active", async ({
@@ -781,9 +788,6 @@ test.describe("Analyst mode", () => {
     await page.goto("/analyst?class=stock");
     const liq = page.getByRole("combobox", { name: "Minimum Solana liquidity" });
     await expect(liq.locator("option", { hasText: "Liq ≥ $1M (2)" })).toHaveCount(1);
-    const buy = page.getByRole("combobox", { name: "Buyable on Solana" });
-    await expect(buy.locator("option[value=restricted]")).toBeDisabled();
-    await expect(buy.locator("option[value=buyable]")).toBeEnabled();
 
     await liq.selectOption("100000");
     await expect.poll(() => urls.some((u) => u.searchParams.get("minLiquidity") === "100000")).toBe(true);

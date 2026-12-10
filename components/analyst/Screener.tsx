@@ -30,14 +30,13 @@ import { fetchJson } from "@/lib/client/api";
 import { clearCompare, toggleCompare, useComparePicks } from "@/lib/client/compare";
 import { MAX_COMPARE } from "@/lib/compare/series";
 import { useCurrency, useMoney } from "@/lib/client/rates";
-import { updateSettings, useSettings } from "@/lib/client/settings";
 import { toggleWatchRow, useWatchlist } from "@/lib/client/watchlist";
 import { formatMoney } from "@/lib/currency";
 import { formatCountCompact } from "@/lib/format";
 import { CLASS_LABEL } from "@/lib/rwa/display";
 import { cn } from "@/lib/utils";
-import { BUY_REASON, BUY_STATUSES, type BuyStatus } from "@/lib/rwa/buyStatus";
-import { BUY_STATUS_FILTER_LABEL, buyStatusCell } from "@/lib/rwa/buyUi";
+import { BUY_REASON } from "@/lib/rwa/buyStatus";
+import { buyStatusCell } from "@/lib/rwa/buyUi";
 
 const PAGE = 50;
 type Level = "green" | "yellow" | "red";
@@ -61,7 +60,8 @@ interface State {
   tab: AssetTab;
   level: Level | "";
   issuer: string;
-  buy: BuyStatus | "";
+  /** Include high-risk (red) tokens. Analyst-only, separate from Swipe's "High-risk only" switch. */
+  risky: boolean;
   minLiq: number;
   minVol: number;
   q: string;
@@ -78,9 +78,7 @@ function readState(sp: URLSearchParams): State {
     tab: (ASSET_TABS as readonly string[]).includes(tab ?? "") ? (tab as AssetTab) : "all",
     level: level === "green" || level === "yellow" || level === "red" ? level : "",
     issuer: sp.get("issuer") ?? "",
-    buy: (BUY_STATUSES as readonly string[]).includes(sp.get("buy") ?? "")
-      ? (sp.get("buy") as BuyStatus)
-      : "",
+    risky: sp.get("risky") === "1",
     minLiq: Number(sp.get("minLiq")) || 0,
     minVol: Number(sp.get("minVol")) || 0,
     q: sp.get("q") ?? "",
@@ -95,7 +93,7 @@ function writeState(s: State): string {
   if (s.tab !== "all") p.set("class", s.tab);
   if (s.level) p.set("level", s.level);
   if (s.issuer) p.set("issuer", s.issuer);
-  if (s.buy) p.set("buy", s.buy);
+  if (s.risky) p.set("risky", "1");
   if (s.minLiq) p.set("minLiq", String(s.minLiq));
   if (s.minVol) p.set("minVol", String(s.minVol));
   if (s.q) p.set("q", s.q);
@@ -113,7 +111,8 @@ export function Screener() {
   // Filters live in state (read from the URL once) and are mirrored to the URL, so quick
   // successive changes never read a stale URL.
   const [s, setS] = useState<State>(() => readState(new URLSearchParams(sp.toString())));
-  const { showRisky } = useSettings();
+  // Red rows are hidden unless asked for here (or the Safety filter is set to red).
+  const showRisky = s.risky || s.level === "red";
   const money = useMoney();
   const [search, setSearch] = useState(s.q);
 
@@ -143,7 +142,6 @@ export function Screener() {
   });
   if (s.level) apiQs.set("level", s.level);
   if (s.issuer) apiQs.set("issuer", s.issuer);
-  if (s.buy) apiQs.set("buyStatus", s.buy);
   if (s.minLiq) apiQs.set("minLiquidity", String(s.minLiq));
   if (s.minVol) apiQs.set("minVolume", String(s.minVol));
   if (s.q) apiQs.set("q", s.q);
@@ -161,10 +159,10 @@ export function Screener() {
   const d = query.data;
   const f = d?.facets;
   const rows = d?.rows ?? [];
-  const activeFilters = Boolean(s.level || s.issuer || s.buy || s.minLiq || s.minVol || s.q);
+  const activeFilters = Boolean(s.level || s.issuer || s.risky || s.minLiq || s.minVol || s.q);
   const clearFilters = () => {
     setSearch("");
-    set({ level: "", issuer: "", buy: "", minLiq: 0, minVol: 0, q: "" });
+    set({ level: "", issuer: "", risky: false, minLiq: 0, minVol: 0, q: "" });
   };
   const from = d && d.total ? s.page * PAGE + 1 : 0;
   const to = d ? Math.min(d.total, (s.page + 1) * PAGE) : 0;
@@ -217,19 +215,6 @@ export function Screener() {
             options={[
               opt("", "Any issuer", f?.issuer.any, s.issuer),
               ...(d?.issuers ?? []).map((i) => opt(i.id, i.name, i.count, s.issuer)),
-            ]}
-          />
-        )}
-        {s.tab !== "meme" && (
-          <Select
-            label="Buyable on Solana"
-            value={s.buy}
-            onChange={(v) => set({ buy: v as BuyStatus | "" })}
-            options={[
-              opt("", "Any buy status", f?.buyStatus.any, s.buy),
-              ...(["buyable", "restricted", "no_liquidity", "not_on_solana", "checking"] as const).map((k) =>
-                opt(k, BUY_STATUS_FILTER_LABEL[k], f?.buyStatus[k], s.buy),
-              ),
             ]}
           />
         )}
@@ -301,12 +286,18 @@ export function Screener() {
               ? "Loading tokenized assets…"
               : `${from.toLocaleString("en-US")}–${to.toLocaleString("en-US")} of ${(d?.total ?? 0).toLocaleString("en-US")} assets`}
           {query.isFetching && !query.isPending && " · updating"}
+          <span
+            className="text-safe ml-2 font-medium"
+            title="Every row is on Solana and passed a $1 test buy: Jupiter routed it and the exact transaction passed a Solana simulation. “✓ Market hours”: Jupiter fills it only during US market hours, and the test re-runs when the market opens. “Checking…”: the test hasn’t run yet; the row leaves the list if it fails."
+          >
+            ✓ Buyable on Solana only
+          </span>
         </span>
         <span className="flex flex-wrap items-center gap-3">
           {!showRisky && (d?.hiddenRisky ?? 0) > 0 && (
             <button
               type="button"
-              onClick={() => updateSettings({ showRisky: true })}
+              onClick={() => set({ risky: true })}
               className="text-danger flex items-center gap-1 hover:underline"
             >
               <ShieldOff className="size-3.5" aria-hidden /> {d!.hiddenRisky} high-risk hidden · show
@@ -719,16 +710,22 @@ function ScreenerTable({
   );
 }
 
-/** "Buyable on Solana": ✓ / Restricted / No market / Not on Solana (memes: —). Hover says why. */
+/** "Buyable on Solana": ✓ (passed the $1 test buy) or "Checking…" (memes too). Hover says why. */
 function BuyCell({ row }: { row: AssetRow }) {
-  if (row.assetClass === "meme") return <td className="text-muted-foreground px-2 py-1.5 text-xs">—</td>;
   const c = buyStatusCell(row.buyStatus);
   return (
     <td
       className={cn("px-2 py-1.5 text-xs whitespace-nowrap", TONE[c.tone])}
       title={BUY_REASON[row.buyReason]}
     >
-      {c.text === "✓" ? (
+      {c.text === "✓" && row.buyReason === "market_closed" ? (
+        // Jupiter confirmed a market-maker route that fills only in US market hours; the full
+        // test buy re-runs every 15 minutes and passes once the market opens.
+        <>
+          <span aria-hidden>✓ Market hours</span>
+          <span className="sr-only">Buyable during US market hours</span>
+        </>
+      ) : c.text === "✓" ? (
         <>
           <span aria-hidden>✓</span>
           <span className="sr-only">Buyable</span>
@@ -803,12 +800,13 @@ function ScreenerCards({ rows }: { rows: AssetRow[] }) {
             </dl>
             <p className={cn("mt-1.5 text-[11px]", TONE[t.tone])}>
               {t.text}
-              {r.assetClass !== "meme" && (
-                <span className={TONE[buyStatusCell(r.buyStatus).tone]}>
-                  {" "}
-                  · Buyable on Solana: {buyStatusCell(r.buyStatus).text}
-                </span>
-              )}
+              <span className={TONE[buyStatusCell(r.buyStatus).tone]}>
+                {" "}
+                · Buyable on Solana:{" "}
+                {r.buyStatus === "buyable" && r.buyReason === "market_closed"
+                  ? "✓ US market hours"
+                  : buyStatusCell(r.buyStatus).text}
+              </span>
             </p>
           </li>
         );

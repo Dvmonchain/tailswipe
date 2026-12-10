@@ -49,7 +49,7 @@ export async function getAllRwaRows(tab: AssetTab): Promise<RwaUniverseRows> {
 export function prioritiseRoutes(page: readonly AssetRow[]) {
   enqueueTradable(
     page
-      .filter((r) => r.assetClass !== "meme" && r.solanaMint && r.buyStatus === "checking")
+      .filter((r) => r.solanaMint && r.buyStatus === "checking")
       .map((r) => ({ mint: r.solanaMint!, priority: 1e12 })),
   );
 }

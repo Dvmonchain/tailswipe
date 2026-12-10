@@ -9,7 +9,7 @@ for (const cls of ["stock", "etf", "commodity", "pre_ipo"]) {
   let cursor = 0;
   for (;;) {
     const res = await fetch(
-      `${base}/api/assets?class=${cls}&showRisky=true&limit=100&solanaOnly=true&cursor=${cursor}`,
+      `${base}/api/assets?class=${cls}&showRisky=true&limit=100&solanaOnly=true&scope=solana&cursor=${cursor}`,
     );
     const d = await res.json();
     if (d.loading) throw new Error("The index is still loading: try again when it is complete.");

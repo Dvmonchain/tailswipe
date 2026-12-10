@@ -17,6 +17,12 @@ export const ScreenerQuerySchema = z.object({
   minLiquidity: z.coerce.number().min(0).optional(),
   minVolume: z.coerce.number().min(0).optional(),
   solanaOnly: bool,
+  /**
+   * Which rows: "buyable" (default) = on Solana and passed the $1 test buy, plus ones still being
+   * checked with real liquidity; "solana" = every Solana token; "all" = including other chains
+   * (internal tools only, e.g. the mint snapshot).
+   */
+  scope: z.enum(["buyable", "solana", "all"]).default("buyable"),
   buyStatus: BuyStatusSchema.optional(),
   showRisky: bool,
   sort: z.enum(SORT_KEYS).default("volume"),
@@ -38,7 +44,8 @@ export function toRowQuery(
       issuer: q.issuer,
       minLiquidity: q.minLiquidity,
       minVolume: q.minVolume,
-      solanaOnly: q.solanaOnly,
+      solanaOnly: q.solanaOnly || q.scope === "solana",
+      feed: q.scope === "buyable" ? "buyable" : undefined,
       buyStatus: q.buyStatus,
       showRisky: q.showRisky,
       sort: q.sort,

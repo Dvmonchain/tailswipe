@@ -1370,3 +1370,32 @@ custom field was always in dollars while the sheet showed euros.
 - **Titles:** a single word too long for the line (e.g. "TwoStrangers" on a
   phone card) shrinks the title instead of breaking mid-word. It is measured
   again after the web font loads.
+
+## 2026-12-10 — Analyst lists only assets you can buy on Solana
+
+- **What:** By default the screener API (`/api/assets`, and the CSV export)
+  returns only Solana-buyable rows (`scope=buyable`). A row is in only if it
+  passed the $1 test buy: Jupiter routed it, and the exact transaction passed a
+  Solana simulation. Rows still waiting for their first check also stay in, but
+  only if they have at least $10k of pool liquidity. They show "Checking…" and
+  drop out if the test fails. Restricted, no-liquidity and not-on-Solana rows
+  never appear. `scope=solana` and `scope=all` exist only for internal tools,
+  such as the mint snapshot.
+- **Why:** The hackathon is about Solana assets. A list that shows "Not on
+  Solana" or "View only" rows is noise, and it contradicts the column.
+- **Memes:** they used to be hard-coded "buyable" with a "—" cell. Now they get
+  the same $1 test buy, queued by liquidity and volume (keyless Jupiter, about
+  one check every 2.2s).
+- **Market-hours tokens:** Jupiter confirms a route for some tokenized stocks
+  and ETFs that only fills during US market hours. These show "✓ Market hours"
+  rather than a plain ✓, so no one expects an instant fill at night.
+- **UI:**
+  - The "Buyable on Solana" filter is gone, because every row is buyable. The
+    result line now reads "✓ Buyable on Solana only".
+  - The Analyst high-risk toggle is the screener's own `risky=1` and is no
+    longer tied to the swipe setting.
+  - Phone cards show the buyable status for memes too.
+- **Live cross-check:**
+  - 844 rows: 776 buyable (198 of them market hours) and 68 memes still being
+    checked, all with at least $10k liquidity.
+  - 0 rows not on Solana, 0 restricted, 0 with no liquidity, 0 without a mint.

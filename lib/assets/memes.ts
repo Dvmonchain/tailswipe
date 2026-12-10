@@ -2,6 +2,7 @@ import "server-only";
 import { peekPage, warmPagesInOrder, type Scheduler } from "@/lib/feed/pipeline";
 import { getFeedResponse } from "@/lib/feed/serve";
 import { feedSource, type FeedCard, type MemeFeedMode } from "@/lib/feed/types";
+import { enqueueTradable, peekRoutes, PENDING_ROUTE, type RouteInfo } from "@/lib/rwa/tradable";
 import type { AssetRow } from "./types";
 
 /**
@@ -13,7 +14,7 @@ import type { AssetRow } from "./types";
  */
 
 /** A swipe card as a screener row. Pure; exported for tests. */
-export function memeCardToRow(c: FeedCard): AssetRow {
+export function memeCardToRow(c: FeedCard, route: RouteInfo = PENDING_ROUTE): AssetRow {
   return {
     id: c.mint,
     assetClass: "meme",
@@ -40,14 +41,15 @@ export function memeCardToRow(c: FeedCard): AssetRow {
       flags: c.safety.flags,
       reasons: c.safety.reasons,
     },
-    // Memes come from live Solana DEX pools; Jupiter quotes them at buy time.
-    tradable: true,
-    via: "pool",
-    buyStatus: "buyable",
-    buyReason: "ok_unsimulated",
-    payWith: ["SOL", "USDC"],
-    uiMultiplier: 1,
-    transferFeeBps: 0,
+    // Same $1 test buy as tokenized assets (Jupiter route + Solana simulation, lib/rwa/tradable):
+    // "checking" until it has run, never assumed.
+    tradable: route.tradable,
+    via: route.via ?? "pool",
+    buyStatus: route.buyStatus,
+    buyReason: route.buyReason,
+    payWith: route.payWith,
+    uiMultiplier: route.uiMultiplier,
+    transferFeeBps: route.transferFeeBps,
     issuerSiteUrl: null,
     solanaSince: c.poolCreatedAt,
     rwa: null,
@@ -76,13 +78,22 @@ export async function getMemeRows(schedule: Scheduler): Promise<AssetRow[]> {
   const cached = await Promise.all(deep.map(([s, p]) => peekPage(s, p)));
   warmPagesInOrder(deep, schedule);
 
-  const byMint = new Map<string, AssetRow>();
+  const byMint = new Map<string, FeedCard>();
   const add = (cards: readonly FeedCard[]) => {
-    for (const c of cards) if (!c.rwa && !byMint.has(c.mint)) byMint.set(c.mint, memeCardToRow(c));
+    for (const c of cards) if (!c.rwa && !byMint.has(c.mint)) byMint.set(c.mint, c);
   };
   for (const p of first) if (p.status === "fulfilled") add(p.value.cards);
   for (const page of cached) if (page) add(page.cards);
-  const rows = [...byMint.values()];
+  const cards = [...byMint.values()];
+  // Buy checks: cached results now; unchecked memes join the queue, most liquid first (the rows
+  // someone is looking at are bumped to the front by prioritiseRoutes).
+  const routes = await peekRoutes(cards.map((c) => c.mint));
+  enqueueTradable(
+    cards
+      .filter((c) => routes.get(c.mint)?.buyStatus === "checking")
+      .map((c) => ({ mint: c.mint, priority: (c.liquidityUsd ?? 0) + (c.volume24hUsd ?? 0) / 10 })),
+  );
+  const rows = cards.map((c) => memeCardToRow(c, routes.get(c.mint)));
   // Don't memoise an empty result (e.g. upstream cooling down): try again next request.
   if (rows.length) memo = { at: Date.now(), rows };
   return rows;

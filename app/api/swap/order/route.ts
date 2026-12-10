@@ -5,7 +5,8 @@ import { getCache } from "@/lib/cache";
 import { jupOrder } from "@/lib/jupiter/client";
 import { getRates } from "@/lib/rates";
 import { SolanaAddressSchema } from "@/lib/solana/address";
-import { MAX_BUY_TOLERANCE, MAX_BUY_USD, SOL_MINT, USDC_MINT } from "@/lib/swap/constants";
+import { RED_MAX_USD } from "@/lib/swap/amount";
+import { MAX_BUY_TOLERANCE, SOL_MINT, USDC_MINT } from "@/lib/swap/constants";
 import { friendlyOrderError, SIM_PROBLEM } from "@/lib/swap/errors";
 import { BUY_REASON, classifySimulation, parseMintFacts } from "@/lib/rwa/buyStatus";
 import { getMintAccount, simulateTransaction } from "@/lib/solana/rpc";
@@ -22,6 +23,8 @@ const Query = z
     slippageBps: z.coerce.number().int().min(0).max(5000).optional(),
     // Tokenized assets: also test-run the transaction on Solana with this wallet (nothing is sent).
     simulate: z.enum(["1", "0"]).optional(),
+    // High-risk (red) token: the $100 ceiling is enforced here too.
+    risk: z.enum(["red"]).optional(),
   })
   .refine((q) => q.inputMint !== q.outputMint, {
     message: "outputMint must differ from inputMint",
@@ -108,14 +111,16 @@ export async function GET(req: Request) {
   if (limited) return limited;
   const q = parseQuery(req.url, Query);
   if (!q.ok) return q.response;
-  const { inputMint, outputMint, amount, taker, slippageBps, simulate } = q.data;
+  const { inputMint, outputMint, amount, taker, slippageBps, simulate, risk } = q.data;
 
   try {
-    // Server-side cap: never build a swap worth more than MAX_BUY_USD.
+    // No fixed maximum for green/yellow tokens (the buy sheet shows wallet, liquidity and
+    // large-order limits). High-risk tokens keep the $100 ceiling, enforced here as well.
     const sol = inputMint === SOL_MINT ? (await getRates()).sol.priceUsd : 0;
     const usd = inputUsdValue(inputMint, BigInt(amount), sol);
-    if (usd === null || usd > MAX_BUY_USD * MAX_BUY_TOLERANCE) {
-      return errorResponse(400, "BAD_REQUEST", `Buys are capped at $${MAX_BUY_USD}.`);
+    if (usd === null) return errorResponse(400, "BAD_REQUEST", "Unsupported pay token.");
+    if (risk === "red" && usd > RED_MAX_USD * MAX_BUY_TOLERANCE) {
+      return errorResponse(400, "BAD_REQUEST", `Max $${RED_MAX_USD} on high-risk tokens.`);
     }
 
     // Quotes (no taker) are shared briefly to stay inside Jupiter's keyless limit.

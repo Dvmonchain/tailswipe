@@ -37,6 +37,8 @@ export interface MockOptions {
   settings?: Record<string, unknown>;
   /** Jupiter price impact for quotes (percentage points, e.g. -4.2). */
   priceImpactPct?: number;
+  /** /api/swap/max answer: largest buy (USD) under 3% price impact. */
+  swapMaxUsd?: number | null;
   /** RWA tabs: pretend nothing in the tab is buyable (empty-tab explainer). */
   noBuyable?: boolean;
 }
@@ -123,6 +125,9 @@ export async function mockApi(page: Page, o: MockOptions = {}) {
     );
     return r.fulfill({ json: { prices, updatedAt: new Date().toISOString() } });
   });
+  await page.route("**/api/swap/max?*", (r) =>
+    r.fulfill({ json: { maxUsd: o.swapMaxUsd ?? null, maxImpactPct: 3 } }),
+  );
   await page.route("**/api/swap/order?*", (r) => {
     const u = new URL(r.request().url());
     const taker = u.searchParams.get("taker");

@@ -121,7 +121,6 @@ export function uiAmount(raw: string | number | bigint, decimals: number, multip
 }
 
 /** Buys are blocked above this price impact (percentage points). */
-export const MAX_RWA_IMPACT_PCT = 3;
 
 export const ELIGIBILITY_LINE =
   "Issuer terms apply; some tokenized assets aren't available in every country (e.g. US persons).";

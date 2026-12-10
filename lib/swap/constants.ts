@@ -8,9 +8,12 @@ export type PayToken = "SOL" | "USDC";
 export const PAY_MINT: Record<PayToken, string> = { SOL: SOL_MINT, USDC: USDC_MINT };
 
 export const BUY_PRESETS_USD = [1, 5, 10] as const;
-/** Hard cap, enforced again on the server. */
-export const MAX_BUY_USD = 100;
-/** Server tolerance on the USD cap (SOL price can move between quote and order). */
+/**
+ * Blinks (buy from a post) keep a $100 maximum: strangers open them, with no buy sheet to show
+ * wallet, liquidity and large-order checks. In-app buys have no fixed maximum (see lib/swap/amount).
+ */
+export const BLINK_MAX_USD = 100;
+/** Server tolerance on USD caps (SOL price can move between quote and order). */
 export const MAX_BUY_TOLERANCE = 1.05;
 
 /**

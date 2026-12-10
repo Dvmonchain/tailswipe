@@ -93,7 +93,7 @@ export function useBuy() {
       try {
         setState({ step: "preparing" });
         const order = await fetchJson<SwapOrder>(
-          `/api/swap/order?inputMint=${plan.inputMint}&outputMint=${card.mint}&amount=${plan.amount}&taker=${taker}${card.rwa ? "&simulate=1" : ""}`,
+          `/api/swap/order?inputMint=${plan.inputMint}&outputMint=${card.mint}&amount=${plan.amount}&taker=${taker}${card.rwa ? "&simulate=1" : ""}${card.safety.level === "red" ? "&risk=red" : ""}`,
         );
         if (order.problem || !order.transaction) {
           return finish({

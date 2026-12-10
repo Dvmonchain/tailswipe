@@ -87,7 +87,12 @@ data in the app.
   INR, € EUR, £ GBP, BRL, PHP, IDR, TRY, MXN, CAD, AUD, $ USD), converted with
   CoinGecko exchange rates.
 - **Micro-buys:**
-  - $1 / $5 / $10 presets, capped at $100.
+  - $1 / $5 / $10 presets shown in your currency (€0.93 / €4.70 / €9.30), or
+    type any amount in your currency ("€1,000", "1.000,50", "₦150,000").
+  - Limits are shown inline, never applied silently: $1 minimum, what your
+    wallet can spend after fees ("Max: €X"), the largest size under 3% price
+    impact (found by bisecting Jupiter quotes), a second tap above $500, and
+    $100 maximum on high-risk tokens.
   - Memes default to paying with SOL; tokenized assets default to USDC.
   - A live Jupiter quote shows price impact and fees.
   - The buy is blocked, with "Add SOL" help, if the wallet can't cover the
@@ -297,7 +302,7 @@ downgrade.
 - **Guardrails, enforced on the server:**
   - Buys only, paying with SOL or USDC.
   - Every input is validated with zod.
-  - Amounts are capped at $100.
+  - High-risk tokens are capped at $100; Blinks at $100.
   - Signed transactions are checked before they're forwarded.
   - The SOL balance must cover amount + fees + a small reserve.
   - Red tokens need an extra confirmation and can't be shared as Blinks.
@@ -409,8 +414,8 @@ the breakdown on every asset).
 
 | Suite            | What it covers                                                                                                                                                                                                                                                                        |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm check`     | Strict typecheck, lint, 260 unit tests: scores, feeds, ticker rules, RWA buyability (from real simulation samples), screener query, compare maths, CSV, treemap, heatmap recompute, watchlist merge and signature check, market hours                                                 |
-| `pnpm test:e2e`  | 87 Playwright tests at 375px and 1440px. Swipe and buy flow with a fake Wallet Standard wallet; RWA cards and market hours; Analyst flow (Stocks → green only → sort by volume → open detail → chart readout); compare, CSV, heatmap; watchlist; axe accessibility on every main page |
+| `pnpm check`     | Strict typecheck, lint, 293 unit tests: scores, feeds, ticker rules, RWA buyability (from real simulation samples), screener query, compare maths, CSV, treemap, heatmap recompute, watchlist merge and signature check, market hours                                                 |
+| `pnpm test:e2e`  | 91 Playwright tests at 375px and 1440px. Swipe and buy flow with a fake Wallet Standard wallet; RWA cards and market hours; Analyst flow (Stocks → green only → sort by volume → open detail → chart readout); compare, CSV, heatmap; watchlist; axe accessibility on every main page |
 | `pnpm test:live` | 34 live steps against the real CoinGecko API through the running app: all 6 Swipe feeds, token and asset pages and charts, holders, prices, wallet PnL, search, rates, screener filters and sort, market strip, heatmap, compare and CSV                                              |
 
 ## Architecture

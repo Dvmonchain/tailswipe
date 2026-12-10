@@ -286,9 +286,61 @@ test.describe("buying (fake wallet, mocked Jupiter)", () => {
       .click();
     const sheet = page.getByRole("dialog");
     await expect(sheet.getByText("Add SOL to buy")).toBeVisible();
+    await expect(sheet.getByRole("button", { name: "Add SOL to continue" })).toBeDisabled();
+  });
+
+  test("amounts are typed in local currency, checked inline, and echoed exactly", async ({ page }) => {
+    await installTestWallet(page);
+    // 0.04 SOL (≈ $2.24 spendable after fees): €1,000 is far more than it can spend, €0.95 fits.
+    await mockApi(page, { lamports: 40_000_000, settings: { currency: "EUR" } });
+    await page.goto("/swipe");
+    await connectTestWallet(page);
+    await page
+      .getByRole("button", { name: /^Snipe /, exact: false })
+      .first()
+      .click();
+    const sheet = page.getByRole("dialog", { name: `Buy ${first.symbol}` });
+    // Presets in euros (USD 1/5/10 → €0.93/€4.70/€9.30, rounded up to two significant figures).
+    await expect(sheet.getByRole("button", { name: "€0.93", exact: true })).toBeVisible();
+    const field = sheet.getByRole("textbox", { name: "Custom amount in EUR" });
+
+    await field.fill("€1,000");
+    await expect(sheet.getByText("That's more than your wallet can spend", { exact: false })).toBeVisible();
+    await expect(sheet.getByText("Add SOL to buy")).toBeVisible();
+    await expect(sheet.getByRole("button", { name: "Add SOL to continue" })).toBeDisabled();
+    await expect(sheet.getByRole("button", { name: /^Buy max \(€/ })).toBeVisible();
+
+    await field.fill("0.5");
+    await expect(sheet.getByText("Minimum is €0.93.", { exact: false })).toBeVisible();
+
+    // A valid amount: the label is exactly what was typed, in euros (never a clamped number).
+    await field.fill("€0,95");
+    await expect(sheet.getByRole("button", { name: `Buy €0.95 of ${first.symbol}` })).toBeEnabled();
+  });
+
+  test("€120 is €120, and large orders need a second tap", async ({ page }) => {
+    await installTestWallet(page);
+    await mockApi(page, { lamports: 50_000_000_000, settings: { currency: "EUR" } });
+    await page.goto("/swipe");
+    await connectTestWallet(page);
+    await page
+      .getByRole("button", { name: /^Snipe /, exact: false })
+      .first()
+      .click();
+    const sheet = page.getByRole("dialog", { name: `Buy ${first.symbol}` });
+    const field = sheet.getByRole("textbox", { name: "Custom amount in EUR" });
+    await field.fill("€120");
+    await expect(sheet.getByRole("button", { name: `Buy €120 of ${first.symbol}` })).toBeEnabled();
+    await expect(sheet.getByText("€120 · $1", { exact: false })).toBeVisible();
+
+    await field.fill("1.000,50");
+    const buy = sheet.getByRole("button", { name: `Buy €1,000.50 of ${first.symbol}` });
+    await buy.click();
+    await expect(sheet.getByText(`You're buying €1,000.50 of ${first.symbol}. Confirm?`)).toBeVisible();
     await expect(
-      sheet.getByRole("button", { name: new RegExp(`^Buy .* of ${first.symbol}`) }),
-    ).toBeDisabled();
+      sheet.getByRole("button", { name: `Confirm: buy €1,000.50 of ${first.symbol}` }),
+    ).toBeEnabled();
+    expect(await page.evaluate(() => (window as unknown as { __signed?: number }).__signed ?? 0)).toBe(0);
   });
 
   test("red tokens need an explicit risk acknowledgement", async ({ page }) => {
@@ -505,13 +557,18 @@ test.describe("RWA buyability", () => {
 
   test("buy sheet blocks price impact above 3%", async ({ page }) => {
     await installTestWallet(page);
-    await mockApi(page, { usdcUnits: 25_000_000, priceImpactPct: -4.2, settings: { rwaNoticeSeen: true } });
+    await mockApi(page, {
+      usdcUnits: 25_000_000,
+      priceImpactPct: -4.2,
+      swapMaxUsd: 0.8,
+      settings: { rwaNoticeSeen: true },
+    });
     await page.goto("/swipe?class=stock");
     await connectTestWallet(page);
     await page.getByRole("button", { name: /^Buy \$1/ }).click();
     const sheet = page.getByRole("dialog", { name: /^Buy SPCX/ });
-    await expect(sheet.getByRole("alert").filter({ hasText: "above our 3% limit" })).toBeVisible();
-    await expect(sheet.getByRole("button", { name: "Price impact too high" })).toBeDisabled();
+    await expect(sheet.getByRole("alert").filter({ hasText: "Too large for this market" })).toBeVisible();
+    await expect(sheet.getByRole("button", { name: "Too large for this market" })).toBeDisabled();
   });
 });
 

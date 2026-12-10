@@ -1,6 +1,5 @@
 import { LAMPORTS_PER_SOL } from "@/lib/currency";
 import {
-  MAX_BUY_USD,
   PAY_MINT,
   SOL_MINT,
   SOL_RESERVE_LAMPORTS,
@@ -40,7 +39,9 @@ export function planBuy(args: {
 }): BuyPlan {
   const { amountUsd, pay, solPriceUsd, balances } = args;
   const inputMint = PAY_MINT[pay];
-  if (!(amountUsd > 0) || amountUsd > MAX_BUY_USD)
+  // Limits (minimum, red-token cap, balance, liquidity) are checked in lib/swap/amount.ts and
+  // shown to the user; planning only refuses amounts that aren't positive numbers.
+  if (!(amountUsd > 0) || !Number.isFinite(amountUsd))
     return { inputMint, amount: "0", problem: { kind: "BAD_AMOUNT" } };
 
   if (pay === "USDC") {

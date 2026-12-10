@@ -1,6 +1,6 @@
 import type { FeedCard } from "@/lib/feed/types";
 import { formatUsdCompact, renderMoneyTokens } from "@/lib/format";
-import { BUY_PRESETS_USD, MAX_BUY_USD } from "@/lib/swap/constants";
+import { BUY_PRESETS_USD, BLINK_MAX_USD } from "@/lib/swap/constants";
 import type { ActionGetResponse } from "./spec";
 
 export const LEVEL_LABEL = { green: "Safer", yellow: "Caution", red: "High risk" } as const;
@@ -38,11 +38,11 @@ export function buildActionGet(card: FeedCard, origin: string): ActionGetRespons
           parameters: [
             {
               name: "amount",
-              label: `Amount in USD (max $${MAX_BUY_USD})`,
+              label: `Amount in USD (max $${BLINK_MAX_USD})`,
               type: "number" as const,
               required: true,
               min: 1,
-              max: MAX_BUY_USD,
+              max: BLINK_MAX_USD,
             },
           ],
         },

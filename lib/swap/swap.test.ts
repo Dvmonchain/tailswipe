@@ -51,9 +51,11 @@ describe("planBuy", () => {
     expect(planBuy({ amountUsd: 0, pay: "SOL", solPriceUsd: 61, balances: null }).problem?.kind).toBe(
       "BAD_AMOUNT",
     );
-    expect(planBuy({ amountUsd: 101, pay: "SOL", solPriceUsd: 61, balances: null }).problem?.kind).toBe(
-      "BAD_AMOUNT",
-    );
+    expect(
+      planBuy({ amountUsd: Number.NaN, pay: "SOL", solPriceUsd: 61, balances: null }).problem?.kind,
+    ).toBe("BAD_AMOUNT");
+    // No fixed maximum: $5,000 plans fine (limits are shown in the buy sheet, never silent).
+    expect(planBuy({ amountUsd: 5000, pay: "USDC", solPriceUsd: 61, balances: null }).problem).toBeNull();
     expect(planBuy({ amountUsd: 1, pay: "SOL", solPriceUsd: null, balances: null }).problem?.kind).toBe(
       "NO_PRICE",
     );

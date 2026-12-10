@@ -10,7 +10,7 @@ import { JupiterError } from "@/lib/jupiter/client";
 import { getRates } from "@/lib/rates";
 import { isSolanaAddress, SolanaAddressSchema } from "@/lib/solana/address";
 import { getWalletBalances, RpcError } from "@/lib/solana/rpc";
-import { MAX_BUY_USD } from "@/lib/swap/constants";
+import { BLINK_MAX_USD } from "@/lib/swap/constants";
 import { planBuy } from "@/lib/swap/plan";
 import { getTokenDetail, TokenNotFound } from "@/lib/token/detail";
 
@@ -21,7 +21,7 @@ import { getTokenDetail, TokenNotFound } from "@/lib/token/detail";
  */
 type Ctx = RouteContext<"/api/actions/buy/[mint]">;
 
-const AmountSchema = z.coerce.number().min(1).max(MAX_BUY_USD);
+const AmountSchema = z.coerce.number().min(1).max(BLINK_MAX_USD);
 const BodySchema = z.object({ account: SolanaAddressSchema });
 
 export const OPTIONS = actionOptions;
@@ -67,7 +67,7 @@ export async function POST(req: Request, ctx: Ctx) {
   if (!isSolanaAddress(mint)) return actionError(400, "BAD_REQUEST", "That isn't a valid token address.");
   const amount = AmountSchema.safeParse(new URL(req.url).searchParams.get("amount"));
   if (!amount.success)
-    return actionError(400, "BAD_REQUEST", `Choose an amount between $1 and $${MAX_BUY_USD}.`);
+    return actionError(400, "BAD_REQUEST", `Choose an amount between $1 and $${BLINK_MAX_USD}.`);
   let body: unknown;
   try {
     body = await req.json();

@@ -13,6 +13,7 @@ import {
   Zap,
 } from "lucide-react";
 import Link from "next/link";
+import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { SafetyBadge } from "@/components/safety/SafetyBadge";
@@ -32,23 +33,51 @@ import { useLocalText, useMoney, useRates } from "@/lib/client/rates";
 import { useSettings } from "@/lib/client/settings";
 import { useBuy, useQuote, useWalletCheck } from "@/lib/client/useBuy";
 import { useWalletShell } from "@/lib/client/wallet";
-import {
-  buyBlock,
-  ELIGIBILITY_LINE,
-  MAX_RWA_IMPACT_PCT,
-  receiveLine,
-  tokenFootnote,
-  uiAmount,
-} from "@/lib/rwa/buyUi";
+import { buyBlock, ELIGIBILITY_LINE, receiveLine, tokenFootnote, uiAmount } from "@/lib/rwa/buyUi";
 import { SIM_PROBLEM } from "@/lib/swap/errors";
-import { formatMoney, lamportsToSol } from "@/lib/currency";
+import { convertUsd, formatMoney, lamportsToSol, type Currency } from "@/lib/currency";
+import { fetchJson } from "@/lib/client/api";
+import {
+  checkAmount,
+  floorCents,
+  friendlyLocal,
+  MAX_IMPACT_PCT,
+  MIN_BUY_USD,
+  maxSpendUsd,
+  parseAmount,
+  RED_MAX_USD,
+  typedDecimals,
+} from "@/lib/swap/amount";
 import type { FeedCard } from "@/lib/feed/types";
-import { BUY_PRESETS_USD, MAX_BUY_USD, solscanTx, type PayToken } from "@/lib/swap/constants";
+import { BUY_PRESETS_USD, solscanTx, type PayToken } from "@/lib/swap/constants";
 import { planBuy, type BuyProblem } from "@/lib/swap/plan";
 import { cn } from "@/lib/utils";
 import { EligibilityNotice } from "@/components/rwa/EligibilityNotice";
 
 const fmtTokens = (n: number) => n.toLocaleString("en-US", { maximumSignificantDigits: 4 });
+
+/**
+ * An amount in the user's currency exactly as entered: "€1,000", "€120", "₦150,000", "€0.92".
+ * Integers show no decimals; typed decimals are kept (at least two, as money is written).
+ */
+function formatExact(amount: number, currency: Currency, decimals: number): string {
+  const d = decimals > 0 ? Math.min(8, Math.max(2, decimals)) : 0;
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency,
+    currencyDisplay: "narrowSymbol",
+    minimumFractionDigits: d,
+    maximumFractionDigits: d,
+  }).format(amount);
+}
+
+/** Decimals a preset needs when written: 0.92 → 2, 4.6 → 2, 1600 → 0. */
+const presetDecimals = (v: number) => (Number.isInteger(v) ? 0 : 2);
+
+/** A plain number for the input field ("15.32", "1600"), no symbols or grouping. */
+const plainNumber = (v: number) => (Number.isInteger(v) ? String(v) : v.toFixed(2));
+
+type Selection = { kind: "preset"; usd: number } | { kind: "custom"; text: string };
 
 /**
  * Buy confirmation sheet. Swiping right only opens this; nothing is bought
@@ -72,8 +101,27 @@ export function BuySheet({
   const { state, buy, reset, connected } = useBuy();
   const { walletName } = useWalletShell();
 
-  const [amountUsd, setAmountUsd] = useState<number>(defaultBuyUsd);
-  const [custom, setCustom] = useState("");
+  // What the user picked: a preset (USD value, shown in local currency) or what they typed.
+  const [selection, setSelection] = useState<Selection>({ kind: "preset", usd: defaultBuyUsd });
+  // Large orders: the label of the amount a first tap armed (a second tap confirms that exact amount).
+  const [armedFor, setArmedFor] = useState<string | null>(null);
+  // Amounts are typed and shown in the user's currency, converted with CoinGecko rates; USD until
+  // rates load (or if this currency has no rate).
+  const fxRate = rates ? convertUsd(1, currency, rates.fx) : null;
+  const unit: Currency = fxRate ? currency : "USD";
+  const rate = fxRate ?? 1;
+  const custom = selection.kind === "custom" ? selection.text : "";
+  const amountLocal =
+    selection.kind === "preset" ? friendlyLocal(selection.usd, rate) : parseAmount(selection.text);
+  const amountUsd = amountLocal === null ? 0 : amountLocal / rate;
+  const amountLabel =
+    amountLocal === null
+      ? null
+      : formatExact(
+          amountLocal,
+          unit,
+          selection.kind === "preset" ? presetDecimals(amountLocal) : typedDecimals(selection.text),
+        );
   // null = not chosen yet: tokenized assets pay with USDC; SOL is the fallback when the wallet has
   // no USDC and Jupiter routes SOL for this token (it doesn't for Ondo tokens: USDC only).
   const [payChoice, setPayChoice] = useState<PayToken | null>(null);
@@ -94,7 +142,20 @@ export function BuySheet({
   );
   const busy = state.step === "preparing" || state.step === "signing" || state.step === "sending";
   const done = state.step === "success" || state.step === "error";
-  const quote = useQuote(card?.mint ?? null, plan, open && !busy && !done);
+  const quote = useQuote(card?.mint ?? null, plan, open && !busy && !done && amountUsd > 0);
+  const quotedImpact = quote.data && !quote.data.problem ? (quote.data.priceImpactPct ?? null) : null;
+  const overImpact = quotedImpact !== null && Math.abs(quotedImpact) > MAX_IMPACT_PCT;
+  // Too large for this market: find the largest size under 3% impact (server bisects quotes, cached 60s).
+  const liquidityMax = useQuery({
+    queryKey: ["swap-max", card?.mint, plan.inputMint],
+    queryFn: () =>
+      fetchJson<{ maxUsd: number | null }>(
+        `/api/swap/max?inputMint=${plan.inputMint}&outputMint=${card!.mint}&hiUsd=${Math.max(MIN_BUY_USD, amountUsd).toFixed(2)}`,
+      ),
+    enabled: open && !!card && overImpact,
+    staleTime: 60_000,
+    retry: false,
+  });
   // Tokenized assets: test-run this wallet's own transaction on Solana before Confirm.
   const walletCheck = useWalletCheck(
     card?.mint ?? null,
@@ -115,8 +176,32 @@ export function BuySheet({
 
   // Jupiter only fills some tokenized stocks during US market hours.
   const marketClosed = card.rwa?.tradable === "market_closed";
-  const customValid = custom === "" || (Number(custom) > 0 && Number(custom) <= MAX_BUY_USD);
   const isRed = card.safety.level === "red";
+  const walletMaxUsd = connected
+    ? maxSpendUsd({ pay, balances: balances ?? null, solPriceUsd: rates?.sol.priceUsd })
+    : null;
+  const check = checkAmount({
+    text: selection.kind === "preset" ? "preset" : selection.text,
+    amountUsd: amountLocal === null ? null : amountUsd,
+    isRed,
+    maxSpendUsd: walletMaxUsd,
+    impactPct: quotedImpact,
+    maxLiquidityUsd: liquidityMax.data?.maxUsd ?? null,
+  });
+  const amountOk = check.kind === "ok";
+  const needsConfirm = check.kind === "ok" && check.needsConfirm;
+  const armed = needsConfirm && amountLabel !== null && armedFor === amountLabel;
+  // "Max" fills what the wallet can spend (and, for high-risk tokens, at most $100).
+  const fillMaxUsd =
+    walletMaxUsd !== null ? (isRed ? Math.min(walletMaxUsd, RED_MAX_USD) : walletMaxUsd) : null;
+  const fillMaxLocal = fillMaxUsd !== null ? floorCents(fillMaxUsd * rate) : null;
+  const canFillMax = fillMaxLocal !== null && fillMaxUsd! >= MIN_BUY_USD;
+  const fmtLocal = (v: number) => formatExact(v, unit, presetDecimals(floorCents(v)));
+  const minLocal = fmtLocal(Math.ceil(MIN_BUY_USD * rate * 100) / 100);
+  const insufficient =
+    check.kind === "over_balance" ||
+    plan.problem?.kind === "INSUFFICIENT_SOL" ||
+    plan.problem?.kind === "INSUFFICIENT_USDC";
   const q = quote.data && !quote.data.problem ? quote.data : null;
   const multiplier = card.rwa?.uiMultiplier ?? 1;
   const estTokens =
@@ -126,8 +211,8 @@ export function BuySheet({
         ? amountUsd / card.priceUsd
         : null;
   const impact = q?.priceImpactPct ?? null;
-  // Tokenized assets: refuse a buy that moves the price more than 3%.
-  const impactTooHigh = isRwa && impact !== null && Math.abs(impact) > MAX_RWA_IMPACT_PCT;
+  // Any token: refuse a buy that moves the price more than 3% (with the largest size that fits).
+  const impactTooHigh = check.kind === "over_liquidity";
   const block = card.rwa ? buyBlock(card.rwa) : null;
   const wc = walletCheck.data ?? null;
   const walletBlocked =
@@ -149,7 +234,7 @@ export function BuySheet({
   const needsUsdc = usdcOnly && connected && !!balances && !usdcAvailable;
   const canConfirm =
     connected &&
-    customValid &&
+    amountOk &&
     !plan.problem &&
     (!isRed || riskAck) &&
     !busy &&
@@ -161,8 +246,12 @@ export function BuySheet({
 
   const onConfirm = () => {
     if (!connected) return openConnect();
+    // Large orders take a second tap on the same, unchanged amount.
+    if (needsConfirm && !armed) return setArmedFor(amountLabel);
     void buy(card, plan, { amountUsd, pay });
   };
+  const pickPreset = (usd: number) => setSelection({ kind: "preset", usd });
+  const typeAmount = (text: string) => setSelection({ kind: "custom", text });
 
   return (
     <Sheet open={open} onOpenChange={(o) => !busy && onOpenChange(o)}>
@@ -258,53 +347,109 @@ export function BuySheet({
               )}
 
               <fieldset disabled={busy}>
-                <legend className="mb-2 text-sm font-medium">Amount</legend>
-                <div className="grid grid-cols-4 gap-2">
-                  {BUY_PRESETS_USD.map((usd) => (
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <legend className="text-sm font-medium">Amount</legend>
+                  {canFillMax && (
                     <button
-                      key={usd}
                       type="button"
-                      onClick={() => {
-                        setAmountUsd(usd);
-                        setCustom("");
-                      }}
-                      aria-pressed={amountUsd === usd && custom === ""}
-                      className={cn(
-                        "rounded-xl border px-2 py-2.5 text-center font-mono text-sm tabular-nums transition",
-                        amountUsd === usd && custom === ""
-                          ? "border-safe bg-safe/15 text-safe"
-                          : "border-border hover:bg-muted",
-                      )}
+                      onClick={() => typeAmount(plainNumber(fillMaxLocal!))}
+                      className="text-muted-foreground hover:text-foreground rounded-full px-2.5 py-0.5 font-mono text-xs ring-1 ring-white/15"
                     >
-                      ${usd}
+                      Max: {fmtLocal(fillMaxLocal!)}
                     </button>
-                  ))}
+                  )}
+                </div>
+                <div className="grid grid-cols-4 gap-2">
+                  {BUY_PRESETS_USD.map((usd) => {
+                    const local = friendlyLocal(usd, rate);
+                    const on = selection.kind === "preset" && selection.usd === usd;
+                    return (
+                      <button
+                        key={usd}
+                        type="button"
+                        onClick={() => pickPreset(usd)}
+                        aria-pressed={on}
+                        className={cn(
+                          "rounded-xl border px-1 py-2.5 text-center font-mono text-sm tabular-nums transition",
+                          on ? "border-safe bg-safe/15 text-safe" : "border-border hover:bg-muted",
+                        )}
+                      >
+                        {formatExact(local, unit, presetDecimals(local))}
+                      </button>
+                    );
+                  })}
                   <label className="relative">
-                    <span className="sr-only">Custom amount in US dollars (max {MAX_BUY_USD})</span>
+                    <span className="sr-only">Custom amount in {unit}</span>
                     <span className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-sm">
-                      $
+                      {formatExact(0, unit, 0).replace(/[\d.,\s]/g, "")}
                     </span>
                     <input
                       inputMode="decimal"
                       placeholder="Custom"
                       value={custom}
-                      onChange={(e) => {
-                        const v = e.target.value.replace(/[^\d.]/g, "");
-                        setCustom(v);
-                        const n = Number(v);
-                        if (n > 0 && n <= MAX_BUY_USD) setAmountUsd(n);
-                      }}
+                      onChange={(e) => typeAmount(e.target.value)}
                       className={cn(
-                        "focus-visible:ring-ring w-full rounded-xl border bg-transparent py-2.5 pr-2 pl-5 font-mono text-sm outline-none focus-visible:ring-2",
-                        customValid ? "border-border" : "border-danger",
+                        "focus-visible:ring-ring w-full rounded-xl border bg-transparent py-2.5 pr-2 pl-6 font-mono text-sm outline-none focus-visible:ring-2",
+                        selection.kind === "custom" && !amountOk && check.kind !== "empty"
+                          ? "border-danger"
+                          : selection.kind === "custom" && custom
+                            ? "border-safe"
+                            : "border-border",
                       )}
-                      aria-invalid={!customValid}
+                      aria-invalid={selection.kind === "custom" && !amountOk && check.kind !== "empty"}
+                      aria-describedby="amount-help"
                     />
                   </label>
                 </div>
-                {!customValid && (
-                  <p className="text-danger mt-1 text-xs">Enter between $0.01 and ${MAX_BUY_USD}.</p>
-                )}
+                <div id="amount-help" aria-live="polite" className="mt-1 space-y-1 text-xs">
+                  {check.kind === "invalid" && (
+                    <p className="text-danger">
+                      Enter an amount in {unit}, like {fmtLocal(friendlyLocal(5, rate))}.
+                    </p>
+                  )}
+                  {check.kind === "empty" && (
+                    <p className="text-muted-foreground">Type an amount or pick one above.</p>
+                  )}
+                  {check.kind === "below_min" && (
+                    <p className="text-danger">
+                      Minimum is {minLocal}. Below that, network fees eat most of it.
+                    </p>
+                  )}
+                  {check.kind === "red_cap" && (
+                    <p className="text-danger">
+                      Max {formatExact(floorCents(RED_MAX_USD * rate), unit, 0)} on high-risk tokens.
+                    </p>
+                  )}
+                  {check.kind === "over_balance" && (
+                    <p className="text-danger">
+                      That&apos;s more than your wallet can spend
+                      {fillMaxLocal !== null ? ` (${fmtLocal(fillMaxLocal)} after fees)` : ""}.
+                    </p>
+                  )}
+                  {check.kind === "over_liquidity" && (
+                    <p className="text-danger" role="alert">
+                      {liquidityMax.isFetching && liquidityMax.data === undefined
+                        ? `Too large for this market (price impact ${Math.abs(quotedImpact!).toFixed(1)}%). Finding the largest size under ${MAX_IMPACT_PCT}%…`
+                        : check.maxUsd !== null && check.maxUsd >= MIN_BUY_USD
+                          ? `Too large for this market — max ≈ ${fmtLocal(floorCents(check.maxUsd * rate))} at under ${MAX_IMPACT_PCT}% price impact.`
+                          : `Too large for this market: even ${minLocal} moves the price more than ${MAX_IMPACT_PCT}%.`}
+                      {check.maxUsd !== null && check.maxUsd >= MIN_BUY_USD && (
+                        <button
+                          type="button"
+                          onClick={() => typeAmount(plainNumber(floorCents(check.maxUsd! * rate)))}
+                          className="text-foreground ml-1 underline"
+                        >
+                          Use {fmtLocal(floorCents(check.maxUsd * rate))}
+                        </button>
+                      )}
+                    </p>
+                  )}
+                  {armed && (
+                    <p className="text-warn font-medium" role="alert">
+                      You&apos;re buying {amountLabel} of {card.symbol}. Confirm?
+                    </p>
+                  )}
+                </div>
               </fieldset>
 
               {connected && isRwa && !usdcAvailable && balances && solRoutes && (
@@ -344,8 +489,8 @@ export function BuySheet({
 
               <dl className="bg-muted/50 space-y-1.5 rounded-xl p-3 text-sm">
                 <Row label="You pay">
-                  {money(amountUsd)}
-                  {currency !== "USD" && (
+                  {amountLabel ?? "—"}
+                  {unit !== "USD" && amountLocal !== null && (
                     <span className="text-muted-foreground"> · {formatMoney(amountUsd, "USD")}</span>
                   )}
                 </Row>
@@ -406,12 +551,7 @@ export function BuySheet({
                   </>
                 )}
               </dl>
-              {impactTooHigh && (
-                <p className="bg-danger/10 text-danger rounded-xl p-3 text-sm" role="alert">
-                  Price impact is {Math.abs(impact!).toFixed(2)}%, above our {MAX_RWA_IMPACT_PCT}% limit for
-                  tokenized assets: you&apos;d pay well over the market price. Try a smaller amount or later.
-                </p>
-              )}
+
               {isRwa && connected && !block && !plan.problem && (
                 <WalletCheckLine
                   loading={walletCheck.isFetching && !wc}
@@ -428,7 +568,20 @@ export function BuySheet({
               )}
 
               {(plan.problem?.kind === "INSUFFICIENT_SOL" || plan.problem?.kind === "INSUFFICIENT_USDC") &&
-                address && <FundingHelp problem={plan.problem} address={address} />}
+                address && (
+                  <FundingHelp
+                    problem={plan.problem}
+                    address={address}
+                    buyMax={
+                      canFillMax
+                        ? {
+                            label: fmtLocal(fillMaxLocal!),
+                            onPick: () => typeAmount(plainNumber(fillMaxLocal!)),
+                          }
+                        : null
+                    }
+                  />
+                )}
 
               {isRed && (
                 <label className="border-danger/40 flex items-start gap-3 rounded-xl border p-3 text-sm">
@@ -474,16 +627,24 @@ export function BuySheet({
                     <Clock aria-hidden /> Opens with the US market
                   </>
                 ) : impactTooHigh ? (
-                  <>Price impact too high</>
+                  <>Too large for this market</>
                 ) : walletBlocked ? (
                   <>Can&apos;t buy with this wallet</>
-                ) : plan.problem?.kind === "NO_PRICE" ? (
+                ) : insufficient ? (
+                  <>Add {pay} to continue</>
+                ) : plan.problem?.kind === "NO_PRICE" && amountLocal !== null ? (
                   <>
                     <Loader2 className="animate-spin" aria-hidden /> Loading SOL price…
                   </>
+                ) : amountLabel === null ? (
+                  <>Enter an amount</>
+                ) : armed ? (
+                  <>
+                    <Zap aria-hidden /> Confirm: buy {amountLabel} of {card.symbol}
+                  </>
                 ) : (
                   <>
-                    <Zap aria-hidden /> Buy {money(amountUsd, { whole: true })} of {card.symbol}
+                    <Zap aria-hidden /> Buy {amountLabel} of {card.symbol}
                   </>
                 )}
               </Button>
@@ -520,7 +681,16 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
   );
 }
 
-function FundingHelp({ problem, address }: { problem: BuyProblem; address: string }) {
+function FundingHelp({
+  problem,
+  address,
+  buyMax,
+}: {
+  problem: BuyProblem;
+  address: string;
+  /** The wallet covers a smaller amount: offer it. */
+  buyMax: { label: string; onPick: () => void } | null;
+}) {
   let msg: string;
   if (problem.kind === "INSUFFICIENT_SOL") {
     msg = `You need about ${lamportsToSol(problem.needLamports).toFixed(4)} SOL (this includes ~0.003 SOL for network fees and the new token account). You have ${lamportsToSol(problem.haveLamports).toFixed(4)} SOL.`;
@@ -535,6 +705,11 @@ function FundingHelp({ problem, address }: { problem: BuyProblem; address: strin
         {problem.kind === "INSUFFICIENT_SOL" ? "Add SOL to buy" : "Not enough USDC"}
       </p>
       <p className="text-muted-foreground">{msg}</p>
+      {buyMax && (
+        <Button size="sm" variant="outline" onClick={buyMax.onPick}>
+          Buy max ({buyMax.label})
+        </Button>
+      )}
       {problem.kind === "INSUFFICIENT_SOL" && (
         <>
           <p className="text-muted-foreground">

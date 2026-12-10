@@ -1238,3 +1238,39 @@ that the side panel's Gainers / Newest / Safest stopped at about 13 tokens.
 - **Result after a full rebuild:** 1,617 assets in total. Visible on Solana
   (high-risk hidden by default): 820 stocks, 138 ETFs, about 90 memes plus
   about 115 high-risk, 6 commodities and 13 pre-IPO tokens counting high-risk.
+
+## Buy amounts: no flat cap, local currency, limits shown inline (10 Dec 2026)
+
+The owner saw "Enter between $0.01 and $100" for a $1,000 buy, and found the
+custom field was always in dollars while the sheet showed euros.
+
+- **Removed the flat $100 cap** for green and yellow tokens. High-risk (red)
+  tokens keep a $100 maximum, checked in the sheet and again on the server
+  (`risk=red` on `/api/swap/order`). Blinks keep $100 (`BLINK_MAX_USD`):
+  strangers open them, with none of the sheet's checks.
+- **Limits, in order, each with its own message under the field**
+  (`checkAmount` in `lib/swap/amount.ts`):
+  1. invalid
+  2. below the $1 minimum ("Minimum is €0.93")
+  3. the red cap
+  4. over what the wallet can spend after fees and rent (SOL keeps 0.003
+     back), with a "Max: €X" chip and "Buy max (€X)"
+  5. over 3% price impact
+  6. above $500, which needs a second tap ("You're buying €X of SPY.
+     Confirm?")
+- **Largest size under 3% impact:** `/api/swap/max` bisects Jupiter quotes
+  geometrically between $1 and the amount that failed. It stops within 10%
+  or after 8 steps, spaces quotes 1.1 s apart keyless, caches 60 s per asset
+  and pay token, and shares concurrent searches. The 3% rule now applies to
+  every token, not only tokenized assets. Jupiter `priceImpact` is in
+  percentage points (see the Jupiter samples).
+- **Never silent:** the amount is never clamped. Buy shows exactly what was
+  typed ("Buy €1,000.50 of SPY") or is disabled with the reason ("Add SOL to
+  continue", "Too large for this market").
+- **Currency:** the field and presets use the display currency. Presets are
+  USD 1 / 5 / 10, converted and rounded _up_ to two significant figures
+  (never below the USD value).
+  - `parseAmount` handles "1,000", "1.000,50", "€120", "₦150,000" and
+    "0.250". It's unit-tested; €120 is 120.
+  - Local → USD uses CoinGecko rates. USD → lamports / USDC units happens
+    only when the quote is planned.

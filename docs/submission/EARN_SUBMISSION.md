@@ -95,7 +95,7 @@ power users a real screener.
 
 **Quality**
 
-- 260 unit tests; 87 Playwright e2e tests at 375px and 1440px with axe
+- 293 unit tests; 91 Playwright e2e tests at 375px and 1440px with axe
   accessibility checks.
 - A live check that drives every feature against the real CoinGecko API
   (34/34 passing).

@@ -229,6 +229,10 @@ async function drain() {
       queue.delete(next.mint);
       const have = await cache.get<Stored>(key(next.mint));
       if (have && !isStale(have)) continue;
+      // Serverless instances share Redis: one of them checks a given mint, and all of them
+      // together take one Jupiter turn per check, so the keyless rate limit holds app-wide.
+      if (!(await cache.claim(`buycheck:${next.mint}`, 60_000))) continue;
+      while (!(await cache.claim("jupiter:turn", GAP_MS * 3))) await wait(GAP_MS / 2 + Math.random() * 400);
       try {
         const res = await checkBuyability(next.mint);
         retries.delete(next.mint);

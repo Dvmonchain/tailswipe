@@ -182,11 +182,25 @@ function countsOf(assets: UniverseAsset[], rwas: number): Universe["counts"] {
 let building: Promise<Universe> | null = null;
 let latest: Universe | null = null;
 
+/** One build at a time across serverless instances; matches Vercel's 300 s function limit. */
+const BUILD_LOCK = "rwa:build";
+const BUILD_LOCK_MS = 300_000;
+/** While another instance builds, re-read its published progress at most this often. */
+const REREAD_MS = 5_000;
+let lastRead = 0;
+let lockBusyUntil = 0;
+
+const isStale = (u: Universe | null) => !u || u.partial || Date.now() - Date.parse(u.builtAt) > TTL * 1000;
+
 /** The current universe (possibly partial), or null before the first stage has finished. */
 export async function readUniverse(): Promise<Universe | null> {
-  if (latest) return latest;
+  // A complete, fresh copy in memory is enough. Otherwise another instance may have published
+  // newer progress to the shared cache: re-read it (throttled).
+  if (latest && !isStale(latest)) return latest;
+  if (building || Date.now() - lastRead < REREAD_MS) return latest;
+  lastRead = Date.now();
   const cached = await getCache().get<Universe>(UNIVERSE_KEY);
-  if (cached) latest = cached;
+  if (cached && (!latest || Date.parse(cached.builtAt) >= Date.parse(latest.builtAt))) latest = cached;
   return latest;
 }
 
@@ -196,8 +210,12 @@ export async function readUniverse(): Promise<Universe | null> {
  */
 export async function ensureUniverse(): Promise<Universe | null> {
   const u = await readUniverse();
-  const stale = !u || u.partial || Date.now() - Date.parse(u.builtAt) > TTL * 1000;
-  if (stale && !building) {
+  if (isStale(u) && !building && Date.now() >= lockBusyUntil) {
+    // Another instance holds the build: use its published progress, ask again later.
+    if (!(await getCache().claim(BUILD_LOCK, BUILD_LOCK_MS))) {
+      lockBusyUntil = Date.now() + 30_000;
+      return u;
+    }
     building = buildUniverse()
       .catch((e) => {
         console.warn("[rwa] build failed:", e instanceof Error ? e.message : e);

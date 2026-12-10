@@ -1437,3 +1437,16 @@ custom field was always in dollars while the sheet showed euros.
   - A cut-off run now resumes: the second run only fetches what's missing.
 - **Also needed on Vercel:** Upstash Redis, so every serverless instance shares
   one cache and one build.
+
+## 2026-12-10 — One RWA build and one Jupiter rate limit across Vercel instances
+
+- **Seen on Vercel:** about 9 instances, each running its own universe build
+  and its own buy-check queue. That meant duplicate CoinGecko calls and 220
+  Jupiter 429s in a few minutes.
+- **Fix:** a new `cache.claim(key, ttlMs)`, which is Redis `SET NX PX` (memory
+  locally). Used for:
+  - one universe build at a time (`rwa:build`, 300s). The other instances
+    re-read the published progress, at most every 5s.
+  - one buy check per mint (60s).
+  - one shared Jupiter turn per check (3 × GAP_MS), so the keyless limit holds
+    for the whole app, not per instance.

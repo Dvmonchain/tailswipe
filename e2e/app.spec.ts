@@ -515,6 +515,34 @@ test.describe("RWA buyability", () => {
   });
 });
 
+test.describe("side panel lists rank the whole category", () => {
+  test("Gainers asks the server for the tab's top 50 and links to the full list", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "The side panel is desktop-only.");
+    await mockApi(page);
+    const urls: URL[] = [];
+    page.on("request", (r) => r.url().includes("/api/assets?") && urls.push(new URL(r.url())));
+    await page.goto("/swipe");
+    const rail = page.getByRole("complementary", { name: "What's happening" });
+    await rail.getByRole("tab", { name: "Gainers" }).click();
+    await expect
+      .poll(() =>
+        urls.some((u) => u.searchParams.get("sort") === "change24h" && u.searchParams.get("limit") === "50"),
+      )
+      .toBe(true);
+    await expect(
+      rail.getByText(new RegExp(`^Top \\d+ of ${ASSETS.total.toLocaleString("en-US")} `)),
+    ).toBeVisible();
+    await expect(rail.getByRole("link", { name: new RegExp(ASSETS.rows[0]!.name) }).first()).toBeVisible();
+    await expect(rail.getByRole("link", { name: /See all/ })).toHaveAttribute(
+      "href",
+      /\/analyst\?.*sort=change24h/,
+    );
+  });
+});
+
 test.describe("Analyst mode", () => {
   const top = ASSETS.rows[0]!;
 

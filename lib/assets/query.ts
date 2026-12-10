@@ -18,6 +18,7 @@ export const SORT_KEYS = [
   "score",
   "price",
   "name",
+  "newest",
 ] as const;
 export type SortKey = (typeof SORT_KEYS)[number];
 
@@ -77,6 +78,11 @@ export function sortValue(r: AssetRow, k: SortKey): number | string | null {
       return r.priceUsd;
     case "name":
       return r.name.toLowerCase();
+    case "newest": {
+      // When it arrived on Solana; unknown dates sort last.
+      const t = r.solanaSince ? Date.parse(r.solanaSince) : NaN;
+      return Number.isFinite(t) ? t : null;
+    }
   }
 }
 

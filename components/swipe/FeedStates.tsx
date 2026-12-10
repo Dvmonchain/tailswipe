@@ -60,15 +60,24 @@ export function FeedError({ error, onRetry }: { error: unknown; onRetry: () => v
 const MODE_LABEL = FEED_MODE_LABEL;
 
 /** First visit after a deploy: the server is still listing tokenized assets (about 20 seconds). */
-export function RwaLoading() {
+/** What each tokenized-asset tab is building, in words people use ("tokenized ETFs"). */
+const LOADING_NOUN: Partial<Record<AssetTab, string>> = {
+  stock: "tokenized stocks",
+  etf: "tokenized ETFs",
+  commodity: "tokenized commodities",
+  pre_ipo: "pre-IPO tokens",
+};
+
+export function RwaLoading({ assetClass }: { assetClass: AssetTab }) {
+  const noun = LOADING_NOUN[assetClass] ?? "tokenized assets";
   return (
     <Frame>
       <Landmark aria-hidden className="text-honey size-10 animate-pulse" />
       <div role="status" aria-live="polite">
-        <p className="text-lg font-semibold">Loading tokenized stocks…</p>
+        <p className="text-lg font-semibold">Loading {noun}…</p>
         <p className="text-muted-foreground mt-1 max-w-xs text-sm">
-          Checking every tokenized stock, ETF and commodity on Solana. This takes a few seconds the first
-          time.
+          Finding every one on Solana and checking which you can buy with $1. The first visit can take up to a
+          minute; after that it&apos;s instant.
         </p>
       </div>
     </Frame>

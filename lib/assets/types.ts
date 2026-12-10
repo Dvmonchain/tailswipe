@@ -110,6 +110,8 @@ export const AssetRowSchema = z.object({
   transferFeeBps: z.number().default(0),
   /** Restricted assets: the issuer's official site, from CoinGecko's coin data (never guessed). */
   issuerSiteUrl: z.string().nullable().default(null),
+  /** ISO date it arrived on Solana: oldest pool (tokenized assets) or its pool's creation (memes). */
+  solanaSince: z.string().nullable().default(null),
   rwa: RwaInfoSchema.nullable(),
   /** Memes: the pool the row was read from (links to /token/[mint]?pool=). */
   poolAddress: z.string().nullable().optional(),

@@ -299,7 +299,7 @@ function Deck({
 
   let stage: React.ReactNode;
   if (deck.coolingDown) stage = <CoolingDown />;
-  else if (deck.serverLoading && !top) stage = <RwaLoading />;
+  else if (deck.serverLoading && !top) stage = <RwaLoading assetClass={assetClass} />;
   else if (deck.isLoading && !top) stage = <CardSkeleton />;
   else if (deck.isError) stage = <FeedError error={deck.error} onRetry={() => void deck.refetch()} />;
   else if (!top && deck.exhausted && rwaTab && !showViewOnly && deck.buyableTotal === 0)
@@ -383,7 +383,7 @@ function Deck({
       {/* Desktop (1024px+): the top card's breakdown, or what's moving in this feed. Narrower
           screens get the same breakdown in the swipe-up Details sheet, so the card is never squeezed. */}
       <div className="hidden min-h-0 lg:flex lg:max-h-[820px]">
-        <RightRail top={top} cards={queue} />
+        <RightRail top={top} cards={queue} assetClass={assetClass} />
       </div>
 
       <Sheet open={detailsOpen} onOpenChange={setDetailsOpen}>

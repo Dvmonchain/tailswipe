@@ -13,6 +13,7 @@ import {
 } from "@/lib/coingecko/rwa";
 import { num } from "@/lib/format";
 import type { AssetClass } from "@/lib/assets/types";
+import { earliestPoolDates } from "./listedSince";
 import { enqueueTradable } from "./tradable";
 
 /**
@@ -64,6 +65,8 @@ export interface UniverseAsset {
   holders: number | null;
   /** Token decimals from GeckoTerminal (paid plans); null when unknown. */
   decimals?: number | null;
+  /** ISO date of the token's oldest Solana pool ("on Solana since"); null = no dated pool. */
+  solanaSince?: string | null;
   mintAuthority: boolean | null;
   freezeAuthority: boolean | null;
   venueCount: number | null;
@@ -345,11 +348,19 @@ async function buildUniverse(): Promise<Universe> {
     {
       for (let i = 0; i < fresh.length; i += 30) {
         const chunk = fresh.slice(i, i + 30);
-        const res = await paced(() => getTokensMulti(chunk.map((a) => a.solanaMint!))).catch(() => null);
+        // Same call, plus top pools: their creation dates say when each token arrived on Solana.
+        const res = await paced(() =>
+          getTokensMulti(
+            chunk.map((a) => a.solanaMint!),
+            { withPools: true },
+          ),
+        ).catch(() => null);
         const map = new Map((res?.data ?? []).map((d) => [d.attributes.address, d.attributes]));
+        const since = earliestPoolDates(res);
         for (const a of chunk) {
           const at = map.get(a.solanaMint!);
           a.decimals = at?.decimals ?? null;
+          a.solanaSince = since.get(a.solanaMint!) ?? null;
           a.sol = {
             priceUsd: num(at?.price_usd),
             liquidityUsd: num(at?.total_reserve_in_usd) ?? 0,

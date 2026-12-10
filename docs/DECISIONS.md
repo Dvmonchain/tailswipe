@@ -1197,3 +1197,44 @@ instructions. The owner approved every fix below.
 - **Fresh-clone check:** a clean clone with only `COINGECKO_API_KEY` installed
   in 7 s, built cleanly and served live data. On a cold start, the stock tabs
   load in about 1–2 minutes.
+
+## Whole-category lists, real "Newest", a longer long tail (10 Dec 2026)
+
+The owner spotted that ETFs → Newest showed "Loading tokenized stocks…" and
+that the side panel's Gainers / Newest / Safest stopped at about 13 tokens.
+
+- **Newest for tokenized assets was nearly empty.** It filtered by CoinGecko's
+  `/coins/list/new`, the latest ~200 coins listed across all chains. That
+  matched 0 ETFs, commodities or pre-IPO tokens and 2 stocks. An empty deck
+  while the list was still building showed the loading screen, worded for
+  stocks.
+  - Now Newest means newest on Solana. The universe build already calls
+    `tokens/multi` for each batch of 30 mints; it now adds
+    `include=top_pools` (same calls, no extra cost). The oldest top pool's
+    `pool_created_at` is the token's `solanaSince`.
+  - Verified on a real response, saved to
+    `docs/samples/tokens_multi_top_pools_etf.json`: SPYx 11 Feb 2026, QQQx
+    1 May 2026, FXIon none (a market-maker token with no pool).
+  - Order: dated arrivals newest first, then undated tokens CoinGecko listed
+    recently, then the rest by volume (`newestOrder`, unit-tested). Every
+    Newest tab is now full.
+  - Analyst gains a "Newest on Solana" sort.
+- **The side panel ranked only the deck** (≤ 20 loaded cards, capped at 12).
+  It now asks the screener for the tab's top 50 (`solanaOnly`, the user's
+  risky setting), says "Top 50 of 817 tokenized stocks", and links to the full
+  list in Analyst. The deck list is the fallback while it loads.
+  - Newest shows arrival time at a useful precision: "2h ago", "6d ago", then
+    "Since Feb 2026".
+- **Memes: 42 → about 200.** The screener and side panel read only page 1 of
+  Trending, Fresh and Safer.
+  - They now read pages 1–5 of each from the cache and warm missing ones in
+    the background (`warmPagesInOrder`).
+  - It runs one page every 5 s (a page is about 20 calls, mostly cached token
+    infos) and waits 15 s after any 429, so users go first. This was found
+    when a cold start, two local servers and the full warm-up together hit the
+    plan's 500/min.
+- **Loading text** names the tab: "Loading tokenized ETFs…" and so on. Analyst
+  says "tokenized assets".
+- **Result after a full rebuild:** 1,617 assets in total. Visible on Solana
+  (high-risk hidden by default): 820 stocks, 138 ETFs, about 90 memes plus
+  about 115 high-risk, 6 commodities and 13 pre-IPO tokens counting high-risk.

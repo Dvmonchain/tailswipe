@@ -1,6 +1,6 @@
 import "server-only";
 import { getCache } from "@/lib/cache";
-import { CoinGeckoError } from "@/lib/coingecko/client";
+import { CoinGeckoError, msSinceRateLimited } from "@/lib/coingecko/client";
 import { ENDPOINTS } from "@/lib/coingecko/registry";
 import {
   getFreshPools,
@@ -318,5 +318,51 @@ export function prefetchPage(mode: FeedSource, page: number, schedule: Scheduler
     getCache()
       .get<CachedPage>(`feed:${mode}:${page}`)
       .then((hit) => (hit ? undefined : rebuild(mode, page))),
+  );
+}
+
+/** A cached page without fetching anything (null if it isn't built yet). */
+export async function peekPage(mode: FeedSource, page: number): Promise<CachedPage | null> {
+  return (await getCache().get<CachedPage>(`feed:${mode}:${page}`)) ?? null;
+}
+
+let warming = false;
+/** Deep warm-up pace: one page (≈ 20 calls, mostly cached token infos) every few seconds. */
+const WARM_GAP_MS = 5_000;
+/** After a 429, background work waits this long so user requests go first. */
+const WARM_YIELD_MS = 15_000;
+const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * Builds missing or stale pages one at a time, so a deep warm-up never bursts against CoinGecko's
+ * rate limit. Stops at the first page with no upstream pools. One warm-up at a time per process.
+ */
+export function warmPagesInOrder(
+  pages: readonly [FeedSource, number][],
+  schedule: Scheduler = fireAndForget,
+) {
+  if (warming || !pages.length) return;
+  warming = true;
+  const ended = new Set<FeedSource>();
+  schedule(
+    (async () => {
+      for (const [mode, page] of pages) {
+        if (ended.has(mode) || page > MAX_PAGES) continue;
+        const hit = await peekPage(mode, page);
+        const stale =
+          hit && (Date.now() - hit.builtAt) / 1000 > (hit.complete ? ttlFor[mode] : INCOMPLETE_FRESH_SECONDS);
+        if (hit && !stale) {
+          if (!hit.upstreamHadPools) ended.add(mode);
+          continue;
+        }
+        const since = msSinceRateLimited();
+        if (since < WARM_YIELD_MS) await pause(WARM_YIELD_MS - since);
+        const built = await rebuild(mode, page).catch(() => null);
+        if (built && !built.upstreamHadPools) ended.add(mode);
+        await pause(WARM_GAP_MS);
+      }
+    })().finally(() => {
+      warming = false;
+    }),
   );
 }

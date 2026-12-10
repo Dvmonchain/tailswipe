@@ -79,10 +79,14 @@ export function getTokenInfo(mint: string) {
   return cgGet(`${NET}/tokens/${enc(mint)}/info`, TokenInfoSchema, ENDPOINTS.token_info.ttlSeconds);
 }
 
-/** Up to 30 mints per call (CoinGecko limit for network multi). */
-export function getTokensMulti(mints: string[]) {
+/**
+ * Up to 30 mints per call (CoinGecko limit for network multi). `withPools` also returns each
+ * token's top pools (same call), whose `pool_created_at` dates when it arrived on Solana.
+ */
+export function getTokensMulti(mints: string[], opts: { withPools?: boolean } = {}) {
   const list = [...new Set(mints)].slice(0, 30).map(enc).join(",");
-  return cgGet(`${NET}/tokens/multi/${list}`, TokensMultiSchema, ENDPOINTS.tokens_multi.ttlSeconds);
+  const qs = opts.withPools ? "?include=top_pools" : "";
+  return cgGet(`${NET}/tokens/multi/${list}${qs}`, TokensMultiSchema, ENDPOINTS.tokens_multi.ttlSeconds);
 }
 
 export function getPool(pool: string) {

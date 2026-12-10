@@ -66,8 +66,12 @@ data in the app.
   - 13 issuers today, including xStocks, Ondo Finance, Backpack Securities,
     Securitize, PreStocks, Paxos and Tether.
 - **Feeds:**
-  - Memes: Trending, Fresh (filtered new pools) and Safer picks.
-  - Tokenized assets: Top movers, Most liquid and Newest.
+  - Memes: Trending, Fresh (filtered new pools) and Safer picks. The long
+    tail reaches about 200 tokens: the first five pages of each feed are
+    warmed in the background, one page at a time.
+  - Tokenized assets: Top movers, Most liquid and Newest. Newest means newest
+    on Solana: each token's oldest Solana pool date from CoinGecko onchain
+    data (e.g. "SPYx, on Solana since Feb 2026").
   - Swipe with touch, mouse or keyboard (← skip, → buy, ↑ details, Space
     pause, S save).
 - **Tokenized-asset cards** show:
@@ -97,13 +101,17 @@ data in the app.
 - **Token pages** (`/token/[mint]`) show the chart, every Safety factor and the
   top holders.
 - **My Snipes:** your Tailswipe buys with live value and P&L.
+- **Side panel (desktop):** Gainers, Newest and Safest rank the whole tab, not
+  just the cards in your stack. Each shows the top 50 of every Solana asset in
+  the tab (e.g. "Top 50 of 817 tokenized stocks"), with how long ago each
+  arrived on Solana and a "See all" link to the full list in Analyst.
 - **Check a wallet:** CoinGecko P&L plus a risk check of any wallet's holdings.
 - **Blinks:** share any non-red token as a Solana Action. Friends buy $1, $5 or
   $10 from their own wallet, with the same guardrails.
 
 ### Analyst mode (`/analyst`)
 
-- **Screener** of about 1,450 Solana assets (memes plus tokenized assets).
+- **Screener** of about 1,600 assets (memes plus tokenized assets).
   - **Columns:** asset, class, price (local currency and USD), 1h/24h/7d
     change, market cap/FDV, 24h volume, Solana liquidity, holders,
     score + level, issuer, tradable.
@@ -210,36 +218,36 @@ row, market figure and heatmap cell comes from the CoinGecko **Pro API**.
 **Paid** marks endpoints that need a paid CoinGecko plan. Tailswipe runs on a
 Pro/Analyst key, so every one of them is live.
 
-| Endpoint                                                  | Plan | Used for                                                                               | Cache  |
-| --------------------------------------------------------- | ---- | -------------------------------------------------------------------------------------- | ------ |
-| **Onchain (GeckoTerminal), memes**                        |      |                                                                                        |        |
-| `/onchain/networks/solana/trending_pools`                 |      | Trending feed; meme rows in the screener                                               | 60 s   |
-| `/onchain/pools/megafilter?networks=solana`               | Paid | Fresh feed (pools 2–72 h old with real liquidity) and Safer picks (GT score check)     | 60 s   |
-| `/onchain/networks/solana/new_pools`                      |      | Fresh feed with "Show risky" on                                                        | 30 s   |
-| `/onchain/networks/solana/tokens/{mint}/info`             |      | Safety inputs: GT score, mint/freeze authority, holders                                | 10 min |
-| `/onchain/networks/solana/tokens/multi/{mints}`           | Paid | Live prices (watchlist, My Snipes); Solana liquidity and decimals for tokenized assets | 60 s   |
-| `/onchain/networks/solana/pools/{pool}`                   |      | Token page: pool stats, locked liquidity                                               | 60 s   |
-| `/onchain/networks/solana/pools/{pool}/ohlcv/{timeframe}` |      | Sparklines, token charts, meme lines in Compare                                        | 2 min  |
-| `/onchain/networks/solana/tokens/{mint}/top_holders`      | Paid | Top holders                                                                            | 10 min |
-| `/onchain/wallets/{address}/pnl?networks=solana`          | Paid | "Check a wallet" P&L                                                                   | 60 s   |
-| `/onchain/search/pools?network=solana`                    |      | Search                                                                                 | 60 s   |
-| `/onchain/simple/networks/solana/token_price/{SOL}`       |      | SOL price, to turn "$1" into lamports                                                  | 30 s   |
-| **Tokenized assets (RWA)**                                |      |                                                                                        |        |
-| `/rwas/markets`                                           |      | Every tokenized stock, ETF and commodity: reference price, market cap, volume          | 5 min  |
-| `/rwas/{id}?tokens=true&tokenized_market_data=true`       |      | Which tokens track an asset, their issuers and Solana mints                            | 10 min |
-| `/rwas/issuers/list`                                      |      | Recognised issuers (Quality Score, filters)                                            | 10 min |
-| `/rwas/{id}/tickers`                                      | Paid | Venue count (Quality Score) and "Where it trades"                                      | 5 min  |
-| `/rwas/{id}/market_chart`                                 | Paid | Market-average line on asset charts                                                    | 5 min  |
-| `/coins/{id}`                                             |      | Solana mint and decimals for a token                                                   | 10 min |
-| `/coins/{id}/market_chart?days=`                          |      | Asset chart (1D/7D/30D/1Y); tokenized lines in Compare                                 | 5 min  |
-| `/coins/markets?category=`                                |      | Pre-IPO tokens; heatmap recomputes (below)                                             | 5 min  |
-| `/coins/list/new`                                         | Paid | Newest tab                                                                             | 30 min |
-| **Market context**                                        |      |                                                                                        |        |
-| `/global`                                                 |      | Total market cap, 24h change, volume, BTC dominance, latest fear & greed               | 5 min  |
-| `/global/decentralized_finance_defi`                      |      | DeFi market cap                                                                        | 5 min  |
-| `/global/market_cap_chart?days=7`                         | Paid | 7-day market cap trend line                                                            | 15 min |
-| `/coins/categories`                                       |      | Category heatmap                                                                       | 10 min |
-| `/exchange_rates`                                         |      | USD → local currency                                                                   | 10 min |
+| Endpoint                                                  | Plan | Used for                                                                                                                                         | Cache  |
+| --------------------------------------------------------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------ |
+| **Onchain (GeckoTerminal), memes**                        |      |                                                                                                                                                  |        |
+| `/onchain/networks/solana/trending_pools`                 |      | Trending feed; meme rows in the screener                                                                                                         | 60 s   |
+| `/onchain/pools/megafilter?networks=solana`               | Paid | Fresh feed (pools 2–72 h old with real liquidity) and Safer picks (GT score check)                                                               | 60 s   |
+| `/onchain/networks/solana/new_pools`                      |      | Fresh feed with "Show risky" on                                                                                                                  | 30 s   |
+| `/onchain/networks/solana/tokens/{mint}/info`             |      | Safety inputs: GT score, mint/freeze authority, holders                                                                                          | 10 min |
+| `/onchain/networks/solana/tokens/multi/{mints}`           | Paid | Live prices (watchlist, My Snipes); Solana liquidity, decimals and "on Solana since" (oldest top pool, `include=top_pools`) for tokenized assets | 60 s   |
+| `/onchain/networks/solana/pools/{pool}`                   |      | Token page: pool stats, locked liquidity                                                                                                         | 60 s   |
+| `/onchain/networks/solana/pools/{pool}/ohlcv/{timeframe}` |      | Sparklines, token charts, meme lines in Compare                                                                                                  | 2 min  |
+| `/onchain/networks/solana/tokens/{mint}/top_holders`      | Paid | Top holders                                                                                                                                      | 10 min |
+| `/onchain/wallets/{address}/pnl?networks=solana`          | Paid | "Check a wallet" P&L                                                                                                                             | 60 s   |
+| `/onchain/search/pools?network=solana`                    |      | Search                                                                                                                                           | 60 s   |
+| `/onchain/simple/networks/solana/token_price/{SOL}`       |      | SOL price, to turn "$1" into lamports                                                                                                            | 30 s   |
+| **Tokenized assets (RWA)**                                |      |                                                                                                                                                  |        |
+| `/rwas/markets`                                           |      | Every tokenized stock, ETF and commodity: reference price, market cap, volume                                                                    | 5 min  |
+| `/rwas/{id}?tokens=true&tokenized_market_data=true`       |      | Which tokens track an asset, their issuers and Solana mints                                                                                      | 10 min |
+| `/rwas/issuers/list`                                      |      | Recognised issuers (Quality Score, filters)                                                                                                      | 10 min |
+| `/rwas/{id}/tickers`                                      | Paid | Venue count (Quality Score) and "Where it trades"                                                                                                | 5 min  |
+| `/rwas/{id}/market_chart`                                 | Paid | Market-average line on asset charts                                                                                                              | 5 min  |
+| `/coins/{id}`                                             |      | Solana mint and decimals for a token                                                                                                             | 10 min |
+| `/coins/{id}/market_chart?days=`                          |      | Asset chart (1D/7D/30D/1Y); tokenized lines in Compare                                                                                           | 5 min  |
+| `/coins/markets?category=`                                |      | Pre-IPO tokens; heatmap recomputes (below)                                                                                                       | 5 min  |
+| `/coins/list/new`                                         | Paid | Newest tab tie-break for tokens with no Solana pool                                                                                              | 30 min |
+| **Market context**                                        |      |                                                                                                                                                  |        |
+| `/global`                                                 |      | Total market cap, 24h change, volume, BTC dominance, latest fear & greed                                                                         | 5 min  |
+| `/global/decentralized_finance_defi`                      |      | DeFi market cap                                                                                                                                  | 5 min  |
+| `/global/market_cap_chart?days=7`                         | Paid | 7-day market cap trend line                                                                                                                      | 15 min |
+| `/coins/categories`                                       |      | Category heatmap                                                                                                                                 | 10 min |
+| `/exchange_rates`                                         |      | USD → local currency                                                                                                                             | 10 min |
 
 **How the data becomes a card or a row:**
 
@@ -249,7 +257,8 @@ Pro/Analyst key, so every one of them is live.
    universe", progressively and highest volume first, refreshed every 6 h:
    - `/rwas/markets` (5 pages)
    - `/rwas/{id}?tokens=true` for each asset (token → issuer → Solana mint)
-   - `tokens/multi` for Solana liquidity
+   - `tokens/multi` (with `include=top_pools`) for Solana liquidity and the
+     date each token arrived on Solana
    - `/rwas/{id}/tickers` for venues
    - a Jupiter $1 quote to check each token can be bought
    - It is paced well inside the plan's rate limit, and user requests always
@@ -400,8 +409,8 @@ the breakdown on every asset).
 
 | Suite            | What it covers                                                                                                                                                                                                                                                                        |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm check`     | Strict typecheck, lint, 254 unit tests: scores, feeds, ticker rules, RWA buyability (from real simulation samples), screener query, compare maths, CSV, treemap, heatmap recompute, watchlist merge and signature check, market hours                                                 |
-| `pnpm test:e2e`  | 86 Playwright tests at 375px and 1440px. Swipe and buy flow with a fake Wallet Standard wallet; RWA cards and market hours; Analyst flow (Stocks → green only → sort by volume → open detail → chart readout); compare, CSV, heatmap; watchlist; axe accessibility on every main page |
+| `pnpm check`     | Strict typecheck, lint, 260 unit tests: scores, feeds, ticker rules, RWA buyability (from real simulation samples), screener query, compare maths, CSV, treemap, heatmap recompute, watchlist merge and signature check, market hours                                                 |
+| `pnpm test:e2e`  | 87 Playwright tests at 375px and 1440px. Swipe and buy flow with a fake Wallet Standard wallet; RWA cards and market hours; Analyst flow (Stocks → green only → sort by volume → open detail → chart readout); compare, CSV, heatmap; watchlist; axe accessibility on every main page |
 | `pnpm test:live` | 34 live steps against the real CoinGecko API through the running app: all 6 Swipe feeds, token and asset pages and charts, holders, prices, wallet PnL, search, rates, screener filters and sort, market strip, heatmap, compare and CSV                                              |
 
 ## Architecture

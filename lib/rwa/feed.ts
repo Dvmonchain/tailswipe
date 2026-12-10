@@ -6,6 +6,8 @@ import type { AssetRow, AssetTab } from "@/lib/assets/types";
 import type { FeedCard, FeedResponse, RwaFeedMode } from "@/lib/feed/types";
 import { rwaTemplateSummary } from "@/lib/summary/rwaTemplate";
 import type { SortKey } from "@/lib/assets/query";
+import { ageHoursFrom } from "@/lib/feed/pipeline";
+import { newestOrder } from "./listedSince";
 import { getRwaRows } from "./serve";
 
 /**
@@ -14,7 +16,9 @@ import { getRwaRows } from "./serve";
  * are hidden unless the user turns on "Show risky tokens".
  *
  * Modes: Top movers (largest 24h move either way), Most liquid (deepest Solana pools, then
- * market-maker tokens by volume), Newest (CoinGecko's recently listed coins).
+ * market-maker tokens by volume), Newest (when each token arrived on Solana: its oldest pool's
+ * creation date from CoinGecko onchain data; tokens CoinGecko listed recently but with no pool
+ * come next, then the rest by volume).
  */
 
 export const RWA_PAGE_SIZE = 20;
@@ -26,7 +30,7 @@ async function newestIds(): Promise<Map<string, number>> {
   return new Map(list.map((c) => [c.id, c.activated_at ?? 0]));
 }
 
-const SORT: Record<RwaFeedMode, SortKey> = { movers: "movers", liquid: "liquidity", newest: "volume" };
+const SORT: Record<RwaFeedMode, SortKey> = { movers: "movers", liquid: "liquidity", newest: "newest" };
 
 export function rowToCard(r: AssetRow): FeedCard | null {
   if (!r.solanaMint || !r.rwa || !r.score) return null;
@@ -47,8 +51,9 @@ export function rowToCard(r: AssetRow): FeedCard | null {
     volume24hUsd: r.volume24hUsd,
     marketCapUsd: r.marketCapUsd,
     fdvUsd: r.fdvUsd,
-    poolCreatedAt: null,
-    ageHours: null,
+    // "On Solana since": the oldest pool's date (null for market-maker tokens with no pool).
+    poolCreatedAt: r.solanaSince,
+    ageHours: ageHoursFrom(r.solanaSince),
     holders: r.holders,
     top10Pct: null,
     buys24h: null,
@@ -105,31 +110,22 @@ export interface RwaFeedRequest {
 }
 
 export async function getRwaFeed(req: RwaFeedRequest): Promise<FeedResponse> {
-  let ids: ReadonlySet<string> | undefined;
-  let activated: Map<string, number> | null = null;
-  if (req.mode === "newest") {
-    const m = await newestIds();
-    activated = m;
-    ids = new Set(m.keys());
-  }
+  // Newest: every asset in the tab, ordered by arrival on Solana. CoinGecko's recently listed
+  // coins break ties for tokens with no dated pool (e.g. market-maker tokens).
+  const activated = req.mode === "newest" ? await newestIds().catch(() => new Map<string, number>()) : null;
 
   const offset = (req.cursor - 1) * RWA_PAGE_SIZE;
   const res = await getRwaRows({
     tab: req.tab,
     feed: req.viewOnly ? "viewOnly" : "buyable",
     showRisky: req.showRisky,
-    ids,
     sort: SORT[req.mode],
     dir: "desc",
     offset: activated ? 0 : offset,
-    limit: activated ? 200 : RWA_PAGE_SIZE,
+    limit: activated ? 100_000 : RWA_PAGE_SIZE,
   });
   let rows = res.rows;
-  if (activated) {
-    rows = [...rows]
-      .sort((a, b) => (activated.get(b.id) ?? 0) - (activated.get(a.id) ?? 0))
-      .slice(offset, offset + RWA_PAGE_SIZE);
-  }
+  if (activated) rows = newestOrder(rows, activated).slice(offset, offset + RWA_PAGE_SIZE);
   const cards = rows.map(rowToCard).filter((c): c is FeedCard => c !== null);
   // Counts for the "Show view-only assets" toggle and the empty-tab explainer (first page only).
   const counts =

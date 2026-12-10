@@ -101,6 +101,7 @@ export function toAssetRow(
     uiMultiplier: route.uiMultiplier,
     transferFeeBps: route.transferFeeBps,
     issuerSiteUrl: a.solanaMint && route.buyStatus === "restricted" ? issuerSiteUrl : null,
+    solanaSince: a.solanaMint ? (a.solanaSince ?? null) : null,
     rwa: {
       rwaId: a.rwaId,
       underlying: a.underlying,

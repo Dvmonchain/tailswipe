@@ -165,6 +165,16 @@ export const TokensMultiSchema = z.object({
         .optional(),
     }),
   ),
+  /** With include=top_pools: the pools referenced by each token's relationships. */
+  included: z
+    .array(
+      z.object({
+        id: z.string(),
+        type: z.string(),
+        attributes: z.object({ pool_created_at: z.string().nullable().optional() }).passthrough(),
+      }),
+    )
+    .optional(),
 });
 
 export const TopHoldersSchema = z.object({

@@ -284,6 +284,7 @@ export function Screener() {
             ["marketCap:desc", "Market cap ↓"],
             ["score:desc", "Score ↓"],
             ["name:asc", "Name A–Z"],
+            ["newest:desc", "Newest on Solana"],
           ]}
         />
       </div>
@@ -296,7 +297,7 @@ export function Screener() {
           {query.isPending
             ? "Loading…"
             : d?.loading && !rows.length
-              ? "Loading tokenized stocks…"
+              ? "Loading tokenized assets…"
               : `${from.toLocaleString("en-US")}–${to.toLocaleString("en-US")} of ${(d?.total ?? 0).toLocaleString("en-US")} assets`}
           {query.isFetching && !query.isPending && " · updating"}
         </span>
@@ -333,7 +334,7 @@ export function Screener() {
       ) : rows.length === 0 ? (
         <div className="text-muted-foreground rounded-2xl border border-dashed p-8 text-center text-sm">
           {d?.loading
-            ? "Loading tokenized stocks… this takes a few seconds the first time."
+            ? "Loading tokenized assets… the first visit can take up to a minute."
             : "No assets match these filters."}
         </div>
       ) : (

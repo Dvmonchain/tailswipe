@@ -20,6 +20,7 @@ export function TokenRow({
   change24hPct,
   figureUsd,
   figureLabel,
+  figureText,
   changeLabel = "24h",
   level,
   onNavigate,
@@ -41,6 +42,8 @@ export function TokenRow({
   change24hPct: number | null;
   figureUsd?: number | null;
   figureLabel?: string;
+  /** Shown instead of the money figure (e.g. "Since Feb 2026"). */
+  figureText?: string | null;
   /** What the % means, for screen readers (default "24h"). */
   changeLabel?: string;
   level?: SafetyLevel;
@@ -80,10 +83,16 @@ export function TokenRow({
           </span>
         </span>
         <span className="shrink-0 text-right">
-          {figureUsd !== undefined && (
-            <span className="block font-mono text-[14px] font-semibold tabular-nums" title={figureLabel}>
-              {money(figureUsd, { compact: true })}
+          {figureText ? (
+            <span className="block text-[13px] font-semibold whitespace-nowrap" title={figureLabel}>
+              {figureText}
             </span>
+          ) : (
+            figureUsd !== undefined && (
+              <span className="block font-mono text-[14px] font-semibold tabular-nums" title={figureLabel}>
+                {money(figureUsd, { compact: true })}
+              </span>
+            )
           )}
           <span
             className={cn(

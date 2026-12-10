@@ -33,6 +33,7 @@ const row = (
   uiMultiplier: 1,
   transferFeeBps: 0,
   issuerSiteUrl: null,
+  solanaSince: null,
   rwa: null,
   ...o,
 });
@@ -141,5 +142,20 @@ describe("facet counts (Analyst menu numbers)", () => {
     const f = facetCounts(rows, { ...base, minVolume: 1_000_000 });
     expect(f.minVolume["0"]).toBe(3);
     expect(f.level.any).toBe(1);
+  });
+});
+
+describe("newest on Solana", () => {
+  it("sorts by arrival date, newest first, unknown dates last", () => {
+    const rows = [
+      row("old", { solanaSince: "2025-01-01T00:00:00Z" }),
+      row("none"),
+      row("new", { solanaSince: "2026-12-01T00:00:00Z" }),
+    ];
+    expect(queryRows(rows, { ...base, sort: "newest" }).rows.map((r) => r.id)).toEqual([
+      "new",
+      "old",
+      "none",
+    ]);
   });
 });

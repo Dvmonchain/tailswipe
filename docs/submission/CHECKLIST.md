@@ -27,7 +27,7 @@
   - [x] eligibility notice on tokenized stocks
   - [x] market-hours lock when no route is available
 - [x] No secrets in git or client code.
-- [x] Tests: 254 unit tests; 86 e2e tests at 375px and 1440px with axe
+- [x] Tests: 260 unit tests; 87 e2e tests at 375px and 1440px with axe
       accessibility checks; production build passes.
 - [x] Drafts written: demo script, X post, Earn text (this folder).
 

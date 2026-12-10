@@ -102,4 +102,4 @@ power users a real screener.
 - CSP and security headers; no secrets in the client; production build
   passes.
 
-**Team:** `<name(s), X handles>`
+**Team:** [@DvmOnChain](https://x.com/DvmOnChain) (solo builder, Lagos, Nigeria)

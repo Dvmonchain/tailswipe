@@ -532,7 +532,7 @@ stocks and commodities are not the underlying assets themselves.
 
 ## Team
 
-- `<your name>` · `<X handle>` · Lagos, Nigeria
+- [@DvmOnChain](https://x.com/DvmOnChain) · Lagos, Nigeria
 
 ## Data attribution
 

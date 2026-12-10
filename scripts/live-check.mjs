@@ -110,9 +110,14 @@ if (meme) {
 }
 
 await step("Search", "/api/search?q=bonk", (b) => {
-  const list = b.results ?? b.tokens ?? b.pools ?? [];
-  must(Array.isArray(list) && list.length > 0, "no results");
-  return `${list.length} results`;
+  // Grouped results (Memes, Stocks, ETFs…), as the search box shows them.
+  const list = (b.groups ?? []).flatMap((g) => g.items ?? []);
+  must(list.length > 0, "no results");
+  must(
+    list.some((i) => i.symbol?.toLowerCase() === "bonk"),
+    "Bonk not in results",
+  );
+  return `${list.length} results in ${b.groups.length} group(s)`;
 });
 await step("Currency rates", "/api/rates", (b) => {
   must(b.fx && b.fx.USD === 1 && Object.keys(b.fx).length > 3, "no rates");

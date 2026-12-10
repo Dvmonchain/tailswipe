@@ -1,0 +1,3 @@
+# Never upload local demo files (wallet key, recordings) with the Vercel CLI
+/demo/
+.env*

@@ -46,3 +46,11 @@ next-env.d.ts
 # playwright
 /test-results/
 /playwright-report/
+
+# demo video: recordings, voice and renders stay local; never commit a wallet file
+/demo/clips/
+/demo/*.mp4
+/demo/*.m4a
+/demo/*.wav
+/demo/.demo-wallet.json
+/demo/build/

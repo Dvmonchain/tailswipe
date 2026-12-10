@@ -1463,3 +1463,21 @@ custom field was always in dollars while the sheet showed euros.
   their unchecked mints are queued again by later requests.
 - **Result on Vercel:** the universe build completed: 1,101 Solana tokens
   across 785 assets in 284s.
+
+## 2026-12-10 — Watch-only demo wallet (recording only)
+
+- **What:** `lib/demo/watch.ts` and `components/wallet/demoWatchWallet.ts` add a
+  Wallet Standard wallet called "Demo (watch-only)". It connects with a real
+  public address, so balances and Jupiter quotes are real. It can't sign:
+  `signTransaction` always throws, and it has no `signMessage`.
+- **Gate:** the wallet is on only when the build has `DEMO_WATCH=1` and a valid
+  `DEMO_WATCH_ADDRESS`, and is not a Vercel build (`VERCEL` / `VERCEL_ENV`
+  unset).
+  - `next.config.ts` inlines the address only when the gate is open.
+  - The client registers the wallet only when the address is non-empty.
+  - Unit tests cover the gate and the `next.config` output.
+  - Checked on real builds: a `VERCEL=1 DEMO_WATCH=1` build contains no watch
+    wallet code.
+- **Why:** the demo video shows the real buy flow up to the confirmation
+  screen without new transactions. The proof is the existing mainnet buys
+  (TSLAx, SPCX, XAUT0 on 8 Dec), opened on Solscan.

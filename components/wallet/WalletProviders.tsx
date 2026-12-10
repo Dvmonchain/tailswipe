@@ -36,6 +36,13 @@ export function WalletProviders({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
+    // Demo recording only: inlined as "" in every Vercel build, so this branch and its chunk are
+    // dropped from production (lib/demo/watch.ts).
+    const watch = process.env.NEXT_PUBLIC_DEMO_WATCH_ADDRESS;
+    if (watch) void import("./demoWatchWallet").then((m) => m.registerWatchWallet(watch));
+  }, []);
+
+  useEffect(() => {
     // Returning users (a remembered wallet) reconnect as soon as the page is idle;
     // everyone else gets the wallet stack a few seconds in, or on first Connect tap.
     let remembered = false;

@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { demoWatchConfig } from "./lib/demo/watch";
 
 const isDev = process.env.NODE_ENV === "development";
 const onVercel = Boolean(process.env.VERCEL);
@@ -39,7 +40,11 @@ const securityHeaders = [
     : []),
 ];
 
+// Demo recording only: a watch-only wallet, never in a Vercel build (lib/demo/watch.ts).
+const demoWatch = demoWatchConfig(process.env);
+
 const nextConfig: NextConfig = {
+  env: { NEXT_PUBLIC_DEMO_WATCH_ADDRESS: demoWatch.address ?? "" },
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,

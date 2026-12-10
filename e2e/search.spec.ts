@@ -98,9 +98,13 @@ test.describe("search", () => {
     await mockSearch(page);
     await page.goto("/swipe");
     await openSearch(page);
-    await expect(page.getByTestId("search-placeholder").locator("visible=true").first()).toHaveText(
-      "Search memes, stocks, ETFs, gold — anything on Solana",
-    );
+    await expect(
+      page
+        .getByTestId("search-placeholder")
+        .locator("visible=true")
+        .first()
+        .getByText("Search memes, stocks, ETFs, gold — anything on Solana", { exact: true }),
+    ).toBeVisible();
   });
 
   test("results are grouped by class with chips and score badges; full name in the tooltip", async ({

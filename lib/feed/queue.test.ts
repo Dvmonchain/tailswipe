@@ -31,11 +31,15 @@ describe("mergeQueue", () => {
     expect(mints(mergeQueue([card("a"), card("b")], [card("c")], new Set(["a"]), false))).toEqual(["b", "c"]);
   });
 
-  it("hides cards that turned red unless risky tokens are shown", () => {
-    const prev = [card("a"), card("b")];
-    const incoming = [card("a", "red"), card("b")];
+  it("Risky off: safer and caution only; a card that turned red leaves the queue", () => {
+    const prev = [card("a"), card("b", "yellow")];
+    const incoming = [card("a", "red"), card("b", "yellow")];
     expect(mints(mergeQueue(prev, incoming, new Set(), false))).toEqual(["b"]);
-    expect(mints(mergeQueue(prev, incoming, new Set(), true))).toEqual(["a", "b"]);
+  });
+
+  it("Risky on: high-risk only, never a green or yellow card (e.g. a Quality 94 stock)", () => {
+    const incoming = [card("amc", "green"), card("r1", "red"), card("y", "yellow"), card("r2", "red")];
+    expect(mints(mergeQueue([], incoming, new Set(), true))).toEqual(["r1", "r2"]);
   });
 
   it("dedupes repeated mints", () => {

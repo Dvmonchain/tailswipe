@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ClipboardPaste, Loader2, Search, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ApiTag } from "@/components/api/ApiTag";
 import { SafetyBadge } from "@/components/safety/SafetyBadge";
 import { TokenAvatar } from "@/components/token/TokenAvatar";
@@ -13,6 +13,7 @@ import { AssetTitle } from "@/components/ui/AssetTitle";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { fetchJson } from "@/lib/client/api";
 import { useMoney } from "@/lib/client/rates";
+import { ADDRESS_EXAMPLE } from "@/lib/search/examples";
 import { classifyQuery } from "@/lib/search/rank";
 import type { SearchClass, SearchItem, SearchResponse } from "@/lib/search/types";
 import { cn } from "@/lib/utils";
@@ -43,7 +44,10 @@ function usePrefersReducedMotion() {
 const isTyping = (t: EventTarget | null) =>
   t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
 
+/** Shown on its own in the rotation, never after "try". */
+const ADDRESS_LINE = "Or paste a Solana address";
 const STATIC_PLACEHOLDER = "Search memes, stocks, ETFs, gold — anything on Solana";
+const STATIC_PLACEHOLDER_SHORT = "Search memes, stocks, ETFs, gold";
 const EMPTY_TEXT =
   "Not on Solana (yet). Tailswipe covers memes, long-tail tokens, stocks, ETFs, commodities and pre-IPO tokens on Solana.";
 const EVM_TEXT = "That's an Ethereum-style address. Tailswipe is Solana-only.";
@@ -84,20 +88,73 @@ function RotatingPlaceholder() {
     };
   }, [reduced, examples.length]);
 
-  if (reduced || examples.length === 0) return <>{STATIC_PLACEHOLDER}</>;
-  return (
-    <>
-      Search anything on Solana — try&nbsp;
-      <span
-        data-testid="placeholder-example"
-        className={cn(
-          "text-foreground/80 transition-opacity duration-300",
-          shown ? "opacity-100" : "opacity-0",
-        )}
-      >
-        {examples[i % examples.length]}
+  if (reduced || examples.length === 0)
+    return (
+      <>
+        <span className="max-[359px]:hidden">{STATIC_PLACEHOLDER}</span>
+        <span className="min-[360px]:hidden">{STATIC_PLACEHOLDER_SHORT}</span>
+      </>
+    );
+  const cur = examples[i % examples.length];
+  const next = examples[(i + 1) % examples.length];
+  const fade = cn("transition-opacity duration-300", shown ? "opacity-100" : "opacity-0");
+  // "Paste an address" isn't something to search for, so it gets its own line instead of
+  // "…try paste an address"; the whole line fades when switching to or from it.
+  if (cur === ADDRESS_EXAMPLE)
+    return (
+      <span data-testid="placeholder-example" className={cn("text-foreground/80", fade)}>
+        {ADDRESS_LINE}
       </span>
-    </>
+    );
+  return (
+    <span className={next === ADDRESS_EXAMPLE ? fade : undefined}>
+      {/* Phones under 360px have room for "Try Tesla", not the full lead. */}
+      <span className="max-[359px]:hidden">Search anything on Solana — try&nbsp;</span>
+      <span className="min-[360px]:hidden">Try&nbsp;</span>
+      <span data-testid="placeholder-example" className={cn("text-foreground/80", fade)}>
+        {cur}
+      </span>
+    </span>
+  );
+}
+
+/** Placeholder sizes, largest first: the line shrinks until it fits the field on one line. */
+const FIT_SIZES = [15, 14, 13, 12, 11];
+
+/**
+ * One-line placeholder that is never cut: it measures itself (and re-measures when the text
+ * rotates or the field resizes) and steps the font down until the whole line fits.
+ */
+function FitLine({ children }: { children: React.ReactNode }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const fit = () => {
+      for (const px of FIT_SIZES) {
+        el.style.fontSize = `${px}px`;
+        if (el.scrollWidth <= el.clientWidth) return;
+      }
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    const mo = new MutationObserver(fit);
+    mo.observe(el, { childList: true, subtree: true, characterData: true });
+    return () => {
+      ro.disconnect();
+      mo.disconnect();
+    };
+  }, []);
+  return (
+    <span
+      ref={ref}
+      aria-hidden
+      data-testid="search-placeholder"
+      className="text-muted-foreground pointer-events-none absolute inset-0 flex items-center overflow-hidden text-[15px] whitespace-nowrap"
+    >
+      {children}
+    </span>
   );
 }
 
@@ -242,13 +299,9 @@ function SearchPanel({
         )}
         <div className="relative min-w-0 flex-1">
           {!q && (
-            <span
-              aria-hidden
-              data-testid="search-placeholder"
-              className="text-muted-foreground pointer-events-none absolute inset-0 flex items-center overflow-hidden text-[12px] leading-tight sm:text-[15px] sm:whitespace-nowrap"
-            >
+            <FitLine>
               <RotatingPlaceholder />
-            </span>
+            </FitLine>
           )}
           <input
             ref={inputRef}
@@ -410,7 +463,7 @@ export function SearchBox({ className }: { className?: string }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <div className={cn("hidden w-full max-w-md lg:block", className)}>
+      <div className={cn("hidden w-full max-w-md lg:block xl:max-w-lg", className)}>
         <SearchPanel compact />
       </div>
       <button

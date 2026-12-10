@@ -344,6 +344,26 @@ test.describe("buying (fake wallet, mocked Jupiter)", () => {
     expect(await page.evaluate(() => (window as unknown as { __signed?: number }).__signed ?? 0)).toBe(0);
   });
 
+  test("High-risk only shows red tokens only; the switch says which list you're on", async ({ page }) => {
+    const [g, y] = FEED.cards;
+    const green = { ...g, safety: { ...g.safety, level: "green" as const, score: 94 } };
+    const red = { ...y, safety: { ...y.safety, level: "red" as const, score: 20 } };
+    await mockApi(page, { cards: [green, red] });
+    await page.goto("/swipe");
+    const safer = page.getByRole("radio", { name: /Safer/ });
+    const risky = page.getByRole("radio", { name: /High-risk/ });
+    await expect(safer).toHaveAttribute("aria-checked", "true");
+    await expect(page.getByRole("heading", { name: green.name, exact: true })).toBeVisible();
+    await risky.click();
+    await expect(risky).toHaveAttribute("aria-checked", "true");
+    await expect(page.getByRole("status").filter({ hasText: "Showing high-risk tokens only" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: red.name, exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: green.name, exact: true })).toHaveCount(0);
+    await page.getByRole("button", { name: "Back to safer + caution" }).click();
+    await expect(safer).toHaveAttribute("aria-checked", "true");
+    await expect(page.getByRole("heading", { name: green.name, exact: true })).toBeVisible();
+  });
+
   test("red tokens need an explicit risk acknowledgement", async ({ page }) => {
     const red = { ...first, safety: { ...first.safety, level: "red" as const, score: 20 } };
     await installTestWallet(page);
@@ -381,6 +401,30 @@ test.describe("tokenized stocks (RWA)", () => {
   // Cards show "SpaceX", not "SpaceX (Backpack Securities)": the issuer has its own chip.
   // Card titles drop the issuer suffix the issuer chip shows (lib/rwa/displayName).
   const shown = (c: typeof spcx) => displayName(c!.name, c!.rwa.issuerName);
+
+  test("switching class resets the view: Most liquid for tokenized assets, Trending for All and Memes", async ({
+    page,
+  }) => {
+    await mockApi(page, { settings: { rwaNoticeSeen: true } });
+    await page.goto("/swipe");
+    const tab = (name: string) =>
+      page.getByRole("tablist", { name: "Feed" }).getByRole("tab", { name, exact: true });
+    const cls = (name: string) => page.getByRole("button", { name, exact: true });
+    await cls("Stocks").click();
+    await expect(tab("Most liquid")).toHaveAttribute("aria-selected", "true");
+    await tab("Newest").click();
+    await expect(tab("Newest")).toHaveAttribute("aria-selected", "true");
+    for (const next of ["ETFs", "Commodities", "Pre-IPO"]) {
+      await cls(next).click();
+      await expect(tab("Most liquid")).toHaveAttribute("aria-selected", "true");
+      await tab("Newest").click();
+    }
+    await cls("Memes & Long Tail").click();
+    await expect(tab("Trending")).toHaveAttribute("aria-selected", "true");
+    await tab("Fresh").click();
+    await cls("All").click();
+    await expect(tab("Trending")).toHaveAttribute("aria-selected", "true");
+  });
 
   test("switch to Stocks → RWA card → swipe → buy sheet pays with USDC", async ({ page }) => {
     // US market open (Tue 11:00 New York): a closed market adds a note line, and at 375×812 the

@@ -7,6 +7,14 @@ import type { FeedCard } from "./types";
  * - Drops queued cards that have since turned red when risky tokens are hidden.
  * - Appends new cards that haven't been seen yet.
  */
+/**
+ * The Risky switch picks one of two lists, never a mix: off = safer and caution tokens
+ * (high-risk hidden); on = high-risk tokens only.
+ */
+export function inView(c: FeedCard, riskyOnly: boolean): boolean {
+  return (c.safety.level === "red") === riskyOnly;
+}
+
 export function mergeQueue(
   prev: readonly FeedCard[],
   incoming: readonly FeedCard[],
@@ -19,13 +27,13 @@ export function mergeQueue(
   for (const c of prev) {
     if (seen.has(c.mint) || inQueue.has(c.mint)) continue;
     const next = latest.get(c.mint) ?? c;
-    if (!showRisky && next.safety.level === "red") continue;
+    if (!inView(next, showRisky)) continue;
     out.push(next);
     inQueue.add(c.mint);
   }
   for (const c of incoming) {
     if (seen.has(c.mint) || inQueue.has(c.mint)) continue;
-    if (!showRisky && c.safety.level === "red") continue;
+    if (!inView(c, showRisky)) continue;
     out.push(c);
     inQueue.add(c.mint);
   }

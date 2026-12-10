@@ -105,6 +105,8 @@ export interface RwaFeedRequest {
   mode: RwaFeedMode;
   cursor: number;
   showRisky: boolean;
+  /** Swipe deck's Risky switch: high-risk (red Quality Score) assets only. */
+  riskyOnly?: boolean;
   /** Also show Solana assets that can't be bought right now (restricted / no market), after the buyable ones. */
   viewOnly?: boolean;
 }
@@ -118,7 +120,8 @@ export async function getRwaFeed(req: RwaFeedRequest): Promise<FeedResponse> {
   const res = await getRwaRows({
     tab: req.tab,
     feed: req.viewOnly ? "viewOnly" : "buyable",
-    showRisky: req.showRisky,
+    showRisky: req.showRisky || !!req.riskyOnly,
+    ...(req.riskyOnly && { level: "red" as const }),
     sort: SORT[req.mode],
     dir: "desc",
     offset: activated ? 0 : offset,

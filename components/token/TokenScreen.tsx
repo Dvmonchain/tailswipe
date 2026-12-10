@@ -92,7 +92,7 @@ export function TokenScreen({
 
   return (
     <AppShell>
-      <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 pt-4">
+      <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 pt-4 lg:max-w-6xl lg:px-6 2xl:max-w-[1400px]">
         <Link
           href="/swipe"
           className="text-muted-foreground hover:text-foreground mb-4 inline-flex items-center gap-1 text-sm"
@@ -168,129 +168,143 @@ function TokenBody({ detail }: { detail: TokenDetail }) {
   const [buyKey, setBuyKey] = useState(0);
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center gap-3">
-        <TokenAvatar src={c.imageUrl} symbol={c.symbol} size={52} />
-        <div className="min-w-0 flex-1">
-          <AssetTitle as="h1" size="hero" name={c.name} className="leading-tight font-black tracking-tight" />
-          <p className="text-muted-foreground text-sm [overflow-wrap:anywhere]">
-            ${c.symbol} · {c.dex ?? "Solana"} {c.quoteSymbol ? `· ${c.symbol}/${c.quoteSymbol}` : ""}
-          </p>
+    // Phones/tablets: one column, safety right after the summary (max-lg:order-*).
+    // Desktop: market data on the left, safety and details on the right, centred next to the
+    // sidebar (same layout as the tokenized-asset page). The column wrappers are `contents`
+    // below lg so their sections join one flex column and can be ordered.
+    <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(300px,380px)] lg:items-start lg:gap-6 xl:gap-8">
+      <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-4">
+        <div className="flex items-center gap-3 max-lg:order-1">
+          <TokenAvatar src={c.imageUrl} symbol={c.symbol} size={52} />
+          <div className="min-w-0 flex-1">
+            <AssetTitle
+              as="h1"
+              size="hero"
+              name={c.name}
+              className="leading-tight font-black tracking-tight"
+            />
+            <p className="text-muted-foreground text-sm [overflow-wrap:anywhere]">
+              ${c.symbol} · {c.dex ?? "Solana"} {c.quoteSymbol ? `· ${c.symbol}/${c.quoteSymbol}` : ""}
+            </p>
+          </div>
+          <SafetyBadge level={c.safety.level} score={c.safety.score} />
         </div>
-        <SafetyBadge level={c.safety.level} score={c.safety.score} />
-      </div>
 
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="font-mono text-3xl font-semibold tabular-nums">{money(c.priceUsd)}</p>
-          <p className="text-muted-foreground text-sm">
-            <span className={cn((c.change24hPct ?? 0) >= 0 ? "text-safe" : "text-danger")}>
-              {c.change24hPct === null
-                ? "—"
-                : `${c.change24hPct >= 0 ? "+" : ""}${c.change24hPct.toFixed(1)}%`}
-            </span>{" "}
-            today
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <TokenStar card={c} />
-          <ShareMenu card={c} variant="icon" />
-          {c.safety.level !== "red" && (
+        <div className="flex flex-wrap items-end justify-between gap-3 max-lg:order-2">
+          <div>
+            <p className="font-mono text-3xl font-semibold tabular-nums">{money(c.priceUsd)}</p>
+            <p className="text-muted-foreground text-sm">
+              <span className={cn((c.change24hPct ?? 0) >= 0 ? "text-safe" : "text-danger")}>
+                {c.change24hPct === null
+                  ? "—"
+                  : `${c.change24hPct >= 0 ? "+" : ""}${c.change24hPct.toFixed(1)}%`}
+              </span>{" "}
+              today
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <TokenStar card={c} />
+            <ShareMenu card={c} variant="icon" />
+            {c.safety.level !== "red" && (
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={() => void copyBlink(c)}
+                aria-label="Copy Blink link"
+              >
+                <Link2 aria-hidden />
+              </Button>
+            )}
             <Button
-              variant="outline"
-              size="icon"
-              onClick={() => void copyBlink(c)}
-              aria-label="Copy Blink link"
+              onClick={() => {
+                setBuyKey((k) => k + 1);
+                setBuyOpen(true);
+              }}
+              className="bg-honey text-honey-foreground hover:bg-honey rounded-full font-bold hover:brightness-110"
             >
-              <Link2 aria-hidden />
+              <Zap aria-hidden /> Buy {money(defaultBuyUsd, { whole: true })}
             </Button>
-          )}
-          <Button
-            onClick={() => {
-              setBuyKey((k) => k + 1);
-              setBuyOpen(true);
-            }}
-            className="bg-honey text-honey-foreground hover:bg-honey rounded-full font-bold hover:brightness-110"
-          >
-            <Zap aria-hidden /> Buy {money(defaultBuyUsd, { whole: true })}
-          </Button>
+          </div>
+        </div>
+
+        <Section title="Price" className="max-lg:order-3">
+          <PriceChart mint={c.mint} pool={c.poolAddress} />
+          <ApiTag section="detail.chart" />
+        </Section>
+
+        <Section title={c.summarySource === "ai" ? "AI summary" : "Quick summary"} className="max-lg:order-4">
+          <p className="text-sm leading-relaxed">{text(c.summary)}</p>
+        </Section>
+
+        <div className="grid grid-cols-1 gap-4 max-lg:order-6 md:grid-cols-2">
+          <Section title="Market">
+            <dl className="space-y-1.5 text-sm">
+              <Stat label="Liquidity" value={money(c.liquidityUsd, { compact: true })} />
+              <Stat
+                label="Locked liquidity"
+                value={
+                  detail.lockedLiquidityPct === null ? "unknown" : `${detail.lockedLiquidityPct.toFixed(0)}%`
+                }
+              />
+              <Stat label="24h volume" value={money(c.volume24hUsd, { compact: true })} />
+              <Stat label="Market cap" value={money(c.marketCapUsd, { compact: true })} />
+              <Stat label="FDV" value={money(c.fdvUsd, { compact: true })} />
+              <Stat label="Pool age" value={c.ageHours === null ? "unknown" : formatAgeHours(c.ageHours)} />
+              <Stat
+                label="24h trades"
+                value={
+                  c.buys24h === null
+                    ? "unknown"
+                    : `${formatCountCompact(c.buys24h)} buys / ${formatCountCompact(c.sells24h ?? 0)} sells`
+                }
+              />
+            </dl>
+            <ApiTag section="detail.stats" />
+          </Section>
+          <Section title="Holders">
+            <Distribution detail={detail} />
+            <TopHolders mint={c.mint} />
+            <ApiTag section="detail.holders" />
+          </Section>
         </div>
       </div>
-
-      <Section title="Price">
-        <PriceChart mint={c.mint} pool={c.poolAddress} />
-        <ApiTag section="detail.chart" />
-      </Section>
-
-      <Section title={c.summarySource === "ai" ? "AI summary" : "Quick summary"}>
-        <p className="text-sm leading-relaxed">{text(c.summary)}</p>
-      </Section>
-
-      <Section title="Safety breakdown">
-        <SafetyBreakdown detail={detail} />
-        <ApiTag section="detail.safety" />
-      </Section>
-
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <Section title="Market">
-          <dl className="space-y-1.5 text-sm">
-            <Stat label="Liquidity" value={money(c.liquidityUsd, { compact: true })} />
-            <Stat
-              label="Locked liquidity"
-              value={
-                detail.lockedLiquidityPct === null ? "unknown" : `${detail.lockedLiquidityPct.toFixed(0)}%`
-              }
-            />
-            <Stat label="24h volume" value={money(c.volume24hUsd, { compact: true })} />
-            <Stat label="Market cap" value={money(c.marketCapUsd, { compact: true })} />
-            <Stat label="FDV" value={money(c.fdvUsd, { compact: true })} />
-            <Stat label="Pool age" value={c.ageHours === null ? "unknown" : formatAgeHours(c.ageHours)} />
-            <Stat
-              label="24h trades"
-              value={
-                c.buys24h === null
-                  ? "unknown"
-                  : `${formatCountCompact(c.buys24h)} buys / ${formatCountCompact(c.sells24h ?? 0)} sells`
-              }
-            />
-          </dl>
-          <ApiTag section="detail.stats" />
+      <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-4">
+        <Section title="Safety breakdown" className="max-lg:order-5">
+          <SafetyBreakdown detail={detail} />
+          <ApiTag section="detail.safety" />
         </Section>
-        <Section title="Holders">
-          <Distribution detail={detail} />
-          <TopHolders mint={c.mint} />
-          <ApiTag section="detail.holders" />
-        </Section>
-      </div>
 
-      {(detail.description || detail.websites.length > 0 || detail.twitter || detail.telegram) && (
-        <Section title="About">
-          {detail.description && <p className="text-muted-foreground text-sm">{detail.description}</p>}
-          <p className="text-muted-foreground text-xs">
-            Written by the token&apos;s creators; not verified by Tailswipe.
-          </p>
-          <div className="flex flex-wrap gap-2 text-sm">
-            {detail.websites.map((w) => (
-              <ExtLink key={w} href={w}>
-                {new URL(w).hostname}
-              </ExtLink>
-            ))}
-            {detail.twitter && <ExtLink href={`https://x.com/${detail.twitter}`}>@{detail.twitter}</ExtLink>}
-            {detail.telegram && <ExtLink href={`https://t.me/${detail.telegram}`}>Telegram</ExtLink>}
+        {(detail.description || detail.websites.length > 0 || detail.twitter || detail.telegram) && (
+          <Section title="About" className="max-lg:order-7">
+            {detail.description && <p className="text-muted-foreground text-sm">{detail.description}</p>}
+            <p className="text-muted-foreground text-xs">
+              Written by the token&apos;s creators; not verified by Tailswipe.
+            </p>
+            <div className="flex flex-wrap gap-2 text-sm">
+              {detail.websites.map((w) => (
+                <ExtLink key={w} href={w}>
+                  {new URL(w).hostname}
+                </ExtLink>
+              ))}
+              {detail.twitter && (
+                <ExtLink href={`https://x.com/${detail.twitter}`}>@{detail.twitter}</ExtLink>
+              )}
+              {detail.telegram && <ExtLink href={`https://t.me/${detail.telegram}`}>Telegram</ExtLink>}
+            </div>
+          </Section>
+        )}
+
+        <Section title="Addresses" className="max-lg:order-8">
+          <div className="space-y-1 text-sm">
+            <ExtLink href={`https://solscan.io/token/${c.mint}`} block>
+              <span>Token mint</span> <span className="font-mono">{short(c.mint)}</span>
+            </ExtLink>
+            <ExtLink href={`https://www.geckoterminal.com/solana/pools/${c.poolAddress}`} block>
+              <span>Pool on GeckoTerminal</span> <span className="font-mono">{short(c.poolAddress)}</span>
+            </ExtLink>
           </div>
         </Section>
-      )}
-
-      <Section title="Addresses">
-        <div className="space-y-1 text-sm">
-          <ExtLink href={`https://solscan.io/token/${c.mint}`} block>
-            <span>Token mint</span> <span className="font-mono">{short(c.mint)}</span>
-          </ExtLink>
-          <ExtLink href={`https://www.geckoterminal.com/solana/pools/${c.poolAddress}`} block>
-            <span>Pool on GeckoTerminal</span> <span className="font-mono">{short(c.poolAddress)}</span>
-          </ExtLink>
-        </div>
-      </Section>
+      </div>
 
       <BuySheet key={buyKey} card={c} open={buyOpen} onOpenChange={setBuyOpen} />
     </div>

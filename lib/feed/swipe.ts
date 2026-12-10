@@ -15,6 +15,8 @@ export interface SwipeFeedRequest {
   mode?: FeedMode;
   cursor: number;
   showRisky: boolean;
+  /** The deck's Risky switch: high-risk tokens only (memes and tokenized assets alike). */
+  riskyOnly?: boolean;
   /** RWA class tabs: include assets that can't be bought on Solana right now (after buyable ones). */
   viewOnly?: boolean;
 }
@@ -27,13 +29,15 @@ export interface SwipeFeedRequest {
  * A tokenized-asset build that's still running is handed to `schedule` so it can finish.
  */
 export async function getSwipeFeed(req: SwipeFeedRequest, schedule: Scheduler): Promise<FeedResponse> {
-  const { assetClass, cursor, showRisky } = req;
+  const { assetClass, cursor, showRisky, riskyOnly = false } = req;
   let body: FeedResponse;
   if (assetClass === "meme" || assetClass === "all") {
     const mode = (req.mode ?? "trending") as MemeFeedMode;
-    body = await getFeedResponse({ mode, cursor, showRisky }, schedule);
+    body = await getFeedResponse({ mode, cursor, showRisky, riskyOnly }, schedule);
     if (assetClass === "all") {
-      const rwa = await getRwaFeed({ tab: "all", mode: "liquid", cursor, showRisky }).catch(() => null);
+      const rwa = await getRwaFeed({ tab: "all", mode: "liquid", cursor, showRisky, riskyOnly }).catch(
+        () => null,
+      );
       if (rwa) {
         // Same page number on both sides keeps paging simple; RWA leftovers on a page are skipped.
         const take = Math.max(2, Math.ceil(body.cards.length / 3));
@@ -46,7 +50,7 @@ export async function getSwipeFeed(req: SwipeFeedRequest, schedule: Scheduler): 
     }
   } else {
     const mode = (req.mode ?? "liquid") as RwaFeedMode;
-    body = await getRwaFeed({ tab: assetClass, mode, cursor, showRisky, viewOnly: req.viewOnly });
+    body = await getRwaFeed({ tab: assetClass, mode, cursor, showRisky, riskyOnly, viewOnly: req.viewOnly });
   }
   const build = currentBuild();
   if (build) schedule(build.then(() => undefined));

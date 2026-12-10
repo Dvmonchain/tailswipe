@@ -91,8 +91,8 @@ export function SettingsSheet() {
               onChange={(v) => updateSettings({ quickMode: v })}
             />
             <ToggleRow
-              label="Show risky tokens"
-              hint="Include red (high-risk) tokens in the feed. Buying them always needs an extra confirmation."
+              label="High-risk only"
+              hint="Swipe shows only red (high-risk) tokens instead of safer and caution ones. Buying them always needs an extra confirmation."
               checked={s.showRisky}
               onChange={(v) => updateSettings({ showRisky: v })}
             />

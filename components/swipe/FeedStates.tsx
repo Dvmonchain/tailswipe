@@ -123,13 +123,16 @@ export function FeedEmpty({
   hiddenRisky,
   showRisky,
   onShowRisky,
+  onHideRisky,
   onSwitchMode,
   onStartOver,
 }: {
   mode: FeedMode;
   hiddenRisky: number;
+  /** High-risk only mode (the deck's Risky switch). */
   showRisky: boolean;
   onShowRisky: () => void;
+  onHideRisky: () => void;
   onSwitchMode: (m: FeedMode) => void;
   onStartOver: () => void;
 }) {
@@ -137,18 +140,25 @@ export function FeedEmpty({
     <Frame>
       <Sparkles aria-hidden className="text-safe size-10" />
       <div>
-        <p className="text-lg font-semibold">You&apos;re all caught up on {MODE_LABEL[mode]}</p>
+        <p className="text-lg font-semibold">
+          {showRisky
+            ? `No more high-risk tokens in ${MODE_LABEL[mode]}`
+            : `You're all caught up on ${MODE_LABEL[mode]}`}
+        </p>
         <p className="text-muted-foreground mt-1 max-w-xs text-sm">
-          {!showRisky && hiddenRisky > 0
-            ? `${hiddenRisky} high-risk token${hiddenRisky === 1 ? " was" : "s were"} hidden to keep you safe.`
-            : "New cards show up as the market moves. Check back in a minute."}
+          {showRisky
+            ? "You're viewing high-risk tokens only. Switch back to see safer and caution tokens."
+            : !showRisky && hiddenRisky > 0
+              ? `${hiddenRisky} high-risk token${hiddenRisky === 1 ? " was" : "s were"} hidden to keep you safe.`
+              : "New cards show up as the market moves. Check back in a minute."}
         </p>
       </div>
       <div className="flex w-full max-w-xs flex-col gap-2">
-        {mode !== "safer" && (mode === "trending" || mode === "fresh") && (
+        {showRisky && <Button onClick={onHideRisky}>Back to safer + caution</Button>}
+        {!showRisky && mode !== "safer" && (mode === "trending" || mode === "fresh") && (
           <Button onClick={() => onSwitchMode("safer")}>Browse Safer picks</Button>
         )}
-        {mode !== "liquid" && (mode === "movers" || mode === "newest") && (
+        {!showRisky && mode !== "liquid" && (mode === "movers" || mode === "newest") && (
           <Button onClick={() => onSwitchMode("liquid")}>Browse Most liquid</Button>
         )}
         <Button variant="outline" onClick={onStartOver}>
@@ -156,7 +166,7 @@ export function FeedEmpty({
         </Button>
         {!showRisky && hiddenRisky > 0 && (
           <Button variant="ghost" onClick={onShowRisky} className="text-danger">
-            <ShieldOff aria-hidden /> Show risky tokens
+            <ShieldOff aria-hidden /> See high-risk tokens only
           </Button>
         )}
       </div>

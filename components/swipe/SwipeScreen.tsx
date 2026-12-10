@@ -46,6 +46,8 @@ import type { SwipeCardHandle } from "./SwipeCard";
 const BuySheet = dynamic(() => import("@/components/buy/BuySheet").then((m) => m.BuySheet), { ssr: false });
 
 const TAB_LABEL = FEED_MODE_LABEL;
+const SHORT_TAB_LABEL: Partial<Record<FeedMode, string>> = { liquid: "Liquid", movers: "Movers" };
+
 const modesFor = (t: AssetTab): readonly FeedMode[] =>
   t === "all" || t === "meme" ? FEED_MODES : RWA_FEED_MODES;
 
@@ -68,8 +70,11 @@ export function SwipeScreen({
   const modes = modesFor(assetTab);
   const rwaTab = assetTab !== "all" && assetTab !== "meme";
   const switchAssetTab = (t: AssetTab) => {
+    // Every class switch starts on its default view: Trending for All and Memes, Most liquid for
+    // Stocks, ETFs, Commodities and Pre-IPO. "Newest" exists in both lists but is never carried
+    // over: the person picks Newest or Top movers themselves.
+    if (t !== assetTab) setMode(modesFor(t)[0]);
     setAssetTab(t);
-    if (!modesFor(t).includes(mode)) setMode(modesFor(t)[0]);
     track("asset_class_switch");
   };
 
@@ -87,19 +92,30 @@ export function SwipeScreen({
         onValueChange={(v) => setMode(v as FeedMode)}
         className="flex min-h-0 flex-1 flex-col gap-0"
       >
-        <div className="flex items-center justify-between gap-2 px-3 pt-3 pb-2 sm:px-4">
+        {/* Wraps on narrow phones: the Safer / High-risk switch moves under the feed tabs. */}
+        <div className="flex flex-wrap items-center justify-between gap-2 px-3 pt-3 pb-2 sm:px-4">
           <TabsList aria-label="Feed" className="bg-surface h-10 rounded-2xl p-1 ring-1 ring-white/[0.06]">
             {modes.map((m) => (
               <TabsTrigger
                 key={m}
                 value={m}
-                className="data-active:bg-honey data-active:text-honey-foreground dark:data-active:bg-honey dark:data-active:text-honey-foreground rounded-xl px-3 text-[13px] font-semibold dark:data-active:border-transparent"
+                className="data-active:bg-honey data-active:text-honey-foreground dark:data-active:bg-honey dark:data-active:text-honey-foreground rounded-xl px-3 text-[13px] font-semibold max-sm:px-2 dark:data-active:border-transparent"
               >
-                {TAB_LABEL[m]}
+                {SHORT_TAB_LABEL[m] ? (
+                  <>
+                    {/* Phones: short label so the row (and the risk switch) stays on one line. */}
+                    <span className="sm:hidden" aria-hidden>
+                      {SHORT_TAB_LABEL[m]}
+                    </span>
+                    <span className="max-sm:sr-only">{TAB_LABEL[m]}</span>
+                  </>
+                ) : (
+                  TAB_LABEL[m]
+                )}
               </TabsTrigger>
             ))}
           </TabsList>
-          <div className="flex items-center gap-1">
+          <div className="ml-auto flex items-center gap-1">
             <StreakPill />
             <button
               type="button"
@@ -110,24 +126,64 @@ export function SwipeScreen({
             >
               {paused ? <Play className="size-4" aria-hidden /> : <Pause className="size-4" aria-hidden />}
             </button>
-            <button
-              type="button"
-              onClick={() => updateSettings({ showRisky: !showRisky })}
-              aria-pressed={showRisky}
-              className={cn(
-                "flex h-8 items-center gap-1 rounded-full px-2.5 text-xs font-medium whitespace-nowrap ring-1 ring-inset",
-                showRisky ? "bg-danger/10 text-danger ring-danger/30" : "bg-safe/10 text-safe ring-safe/30",
-              )}
+            {/* Two lists, never a mix: the active side is filled, so it always says what you see. */}
+            <div
+              role="radiogroup"
+              aria-label="Which tokens to show"
+              className="bg-surface flex h-9 items-center gap-0.5 rounded-full p-0.5 ring-1 ring-white/10"
             >
-              {showRisky ? (
-                <ShieldOff className="size-3.5" aria-hidden />
-              ) : (
+              <button
+                type="button"
+                role="radio"
+                aria-checked={!showRisky}
+                onClick={() => updateSettings({ showRisky: false })}
+                className={cn(
+                  "flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-semibold whitespace-nowrap transition-colors max-sm:px-2",
+                  !showRisky
+                    ? "bg-safe text-safe-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
                 <Shield className="size-3.5" aria-hidden />
-              )}
-              <span className="max-[440px]:sr-only">{showRisky ? "Risky shown" : "Risky hidden"}</span>
-            </button>
+                {/* Phones: icon only (the row must stay one line so the card keeps its height). */}
+                <span className="max-sm:sr-only">Safer + caution</span>
+              </button>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={showRisky}
+                onClick={() => updateSettings({ showRisky: true })}
+                className={cn(
+                  "flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-semibold whitespace-nowrap transition-colors max-sm:px-2",
+                  showRisky ? "bg-danger text-white shadow-sm" : "text-muted-foreground hover:text-danger",
+                )}
+              >
+                <ShieldOff className="size-3.5" aria-hidden />
+                <span className="max-sm:sr-only">High-risk only</span>
+              </button>
+            </div>
           </div>
         </div>
+
+        {showRisky && (
+          <p
+            role="status"
+            className="bg-danger/10 text-danger ring-danger/30 mx-4 mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl px-3 py-2 text-xs font-medium ring-1 ring-inset"
+          >
+            <ShieldOff className="size-3.5 shrink-0" aria-hidden />
+            <span>
+              Showing high-risk tokens only (red score).
+              <span className="max-sm:hidden"> Buying one always needs an extra confirmation.</span>
+            </span>
+            <button
+              type="button"
+              onClick={() => updateSettings({ showRisky: false })}
+              className="text-foreground font-semibold underline underline-offset-2"
+            >
+              Back to safer + caution
+            </button>
+          </p>
+        )}
 
         <div className="mx-4 mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
           <ApiTag section={assetTab === "all" || assetTab === "meme" ? `feed.${mode}` : "rwa.card"} />
@@ -317,6 +373,7 @@ function Deck({
         hiddenRisky={deck.hiddenRisky}
         showRisky={showRisky}
         onShowRisky={() => updateSettings({ showRisky: true })}
+        onHideRisky={() => updateSettings({ showRisky: false })}
         onSwitchMode={onSwitchMode}
         onStartOver={deck.resetSeen}
       />

@@ -1,3 +1,6 @@
+"use client";
+
+import { useLayoutEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
 
 /**
@@ -54,8 +57,41 @@ export function AssetTitle({
   as?: "h1" | "h2" | "h3" | "p" | "span";
   className?: string;
 }) {
+  const ref = useRef<HTMLElement>(null);
+  // A single word too long for the line ("TwoStrangers" on a narrow card) shrinks the title
+  // instead of splitting mid-word; only something that still can't fit at 70% breaks.
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const fit = () => {
+      if (!el.clientWidth) return;
+      el.style.fontSize = "";
+      el.style.overflowWrap = "normal";
+      let px = parseFloat(getComputedStyle(el).fontSize);
+      const min = px * 0.7;
+      while (el.scrollWidth > el.clientWidth + 1 && px > min) {
+        px -= 1;
+        el.style.fontSize = `${px}px`;
+      }
+      el.style.overflowWrap = "";
+    };
+    fit();
+    // Widths change when the web font arrives; measure again then.
+    let live = true;
+    void document.fonts?.ready.then(() => live && fit());
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    return () => {
+      live = false;
+      ro.disconnect();
+    };
+  }, [name]);
   return (
-    <Tag className={cn(TITLE_WRAP, titleSizeClass(name, size), className)} title={fullName ?? name}>
+    <Tag
+      ref={ref as React.Ref<never>}
+      className={cn(TITLE_WRAP, "min-w-0", titleSizeClass(name, size), className)}
+      title={fullName ?? name}
+    >
       {name}
     </Tag>
   );

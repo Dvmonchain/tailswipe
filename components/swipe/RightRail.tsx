@@ -74,6 +74,8 @@ export function RightRail({
         limit: String(LIST_SIZE),
         solanaOnly: "true",
         showRisky: String(showRisky),
+        // The deck's High-risk only switch applies to these lists too.
+        ...(showRisky && { level: "red" }),
       }).toString()
     : "";
   const list = useQuery({

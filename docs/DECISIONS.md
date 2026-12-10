@@ -1334,3 +1334,39 @@ custom field was always in dollars while the sheet showed euros.
   this score", other versions and venues right) in a centred 1152px / 1400px
   container next to the sidebar. Before, it was one 768px column with up to
   600px empty on each side.
+
+## Risky switch shows one list, class switches reset the view, meme page layout (10 Dec 2026)
+
+- **Risky = high-risk only.** Before, "Risky shown" _added_ red tokens to
+  everything, so a Quality 94 stock still appeared under it. Now the swipe deck
+  shows one of two lists, never a mix:
+  - **Safer + caution** (default): red hidden.
+  - **High-risk only**: red Safety or Quality score only.
+
+  Details:
+  - The server filters it: `/api/feed?riskyOnly=true`, with the meme pipeline
+    keeping only red and the RWA rows queried with `level=red`, so paging still
+    works.
+  - The browser queue applies the same rule (`inView` in `lib/feed/queue.ts`).
+  - The side panel's lists follow it.
+  - The control is a two-option switch whose active side is filled green or
+    red. While high-risk is on, a red banner says so, with "Back to safer +
+    caution".
+  - On phones the switch is icon-only (with screen-reader names) and the
+    Stocks tabs read "Liquid" / "Movers", so the row stays on one line and the
+    card keeps its height.
+  - The Analyst screener keeps its own Safety-level filter.
+
+- **Class switches reset the view.** Stocks, ETFs, Commodities and Pre-IPO
+  start on Most liquid; All and Memes start on Trending. "Newest" exists in
+  every tokenized-asset tab but is no longer carried from one to the next.
+- **Meme token page:** same two-column desktop layout as the asset page:
+  price, chart, summary, market and holders on the left; safety breakdown,
+  About and addresses on the right. On phones the order is unchanged.
+- **Search placeholder:** "paste an address" is its own line ("Or paste a
+  Solana address"), never "…try paste an address". The line measures itself
+  and steps its font down (15 → 11px) until it fits. Under 360px it reads
+  "Try Tesla".
+- **Titles:** a single word too long for the line (e.g. "TwoStrangers" on a
+  phone card) shrinks the title instead of breaking mid-word. It is measured
+  again after the web font loads.

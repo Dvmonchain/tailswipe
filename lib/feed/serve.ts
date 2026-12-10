@@ -12,6 +12,8 @@ export interface FeedRequest {
   mode: MemeFeedMode;
   cursor: number;
   showRisky: boolean;
+  /** Swipe deck's Risky switch: high-risk (red) tokens only. */
+  riskyOnly?: boolean;
 }
 
 /**
@@ -19,10 +21,10 @@ export interface FeedRequest {
  * /swipe's HTML. `schedule` runs background refreshes/prefetches.
  */
 export async function getFeedResponse(
-  { mode, cursor, showRisky }: FeedRequest,
+  { mode, cursor, showRisky, riskyOnly = false }: FeedRequest,
   schedule: Scheduler,
 ): Promise<FeedResponse> {
-  const source = feedSource(mode, showRisky);
+  const source = feedSource(mode, showRisky || riskyOnly);
   const cards: FeedCard[] = [];
   let hiddenRisky = 0;
   let page = cursor;
@@ -31,7 +33,10 @@ export async function getFeedResponse(
     const result = await getEnrichedPage(source, page, schedule);
     hasMore = result.upstreamHadPools;
     for (const c of result.cards) {
-      if (!showRisky && c.safety.level === "red") hiddenRisky++;
+      const red = c.safety.level === "red";
+      if (riskyOnly) {
+        if (red) cards.push(c);
+      } else if (!showRisky && red) hiddenRisky++;
       else cards.push(c);
     }
     if (!hasMore || cards.length >= MIN_VISIBLE) {

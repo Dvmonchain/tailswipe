@@ -52,7 +52,7 @@ export function useDeck(
     queryKey: ["feed", assetClass, mode, showRisky, viewOnly],
     queryFn: ({ pageParam }) =>
       fetchJson<FeedResponse>(
-        `/api/feed?assetClass=${assetClass}&mode=${mode}&cursor=${pageParam}&showRisky=${showRisky}${viewOnly ? "&viewOnly=true" : ""}`,
+        `/api/feed?assetClass=${assetClass}&mode=${mode}&cursor=${pageParam}&showRisky=${showRisky}&riskyOnly=${showRisky}${viewOnly ? "&viewOnly=true" : ""}`,
       ),
     initialPageParam: "1",
     ...(initialFeed && {

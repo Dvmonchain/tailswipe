@@ -147,7 +147,9 @@ export const ENDPOINTS: Record<EndpointId, EndpointMeta> = {
   rwa_detail: {
     id: "rwa_detail",
     path: "/rwas/{id}?tokens=true&tokenized_market_data=true",
-    ttlSeconds: 600,
+    // Token lists and mints rarely change; a long TTL lets a build cut off by the 300 s function
+    // limit (Vercel) resume instead of starting over. Prices come from the markets list, not here.
+    ttlSeconds: 6 * 60 * 60,
     purpose: "Which tokens track an asset, their issuers and Solana mints",
     docs: `${DOCS}/rwas-id`,
   },

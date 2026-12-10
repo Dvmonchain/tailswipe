@@ -1423,3 +1423,17 @@ custom field was always in dollars while the sheet showed euros.
   the feed loaded, and an e2e test still covers it.
 - **Tests:** the two landing-page tests are marked `test.slow()`. The page is
   long, and its axe scan went past 45s under full-suite load.
+
+## 2026-12-10 — The tokenized-asset build can resume on Vercel
+
+- **Seen on the first Vercel deploy:** the build fetches 1,097 RWA details at
+  about 2.5 calls/s. That's roughly 7 minutes, but Vercel stops background
+  work after 300s. Each new run started from zero, so the stock, ETF and
+  Analyst lists never filled.
+- **Fix:**
+  - RWA details are cached for 6 hours instead of 10 minutes. They hold token
+    lists and mints, which rarely change; prices come from the markets list.
+  - The build checks the cache before taking a pacing slot.
+  - A cut-off run now resumes: the second run only fetches what's missing.
+- **Also needed on Vercel:** Upstash Redis, so every serverless instance shares
+  one cache and one build.

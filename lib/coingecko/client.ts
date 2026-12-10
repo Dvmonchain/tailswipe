@@ -111,6 +111,11 @@ function backoff(attempt: number) {
   return Math.min(500 * 2 ** attempt, 4_000) + Math.floor(Math.random() * 250);
 }
 
+/** A cached response for `path`, without calling CoinGecko (undefined when not cached). */
+export async function cgPeek<T>(path: string): Promise<T | undefined> {
+  return getCache().get<T>(`cg:${path}`);
+}
+
 /**
  * Fetch + validate + cache. `ttlSeconds` comes from the endpoint registry.
  */

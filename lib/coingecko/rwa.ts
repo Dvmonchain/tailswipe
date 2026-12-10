@@ -1,6 +1,6 @@
 import "server-only";
 import { z } from "zod";
-import { cgGet } from "./client";
+import { cgGet, cgPeek } from "./client";
 import { ENDPOINTS } from "./registry";
 
 /**
@@ -98,12 +98,16 @@ export function getRwaMarkets(page: number, perPage = 250) {
 }
 
 /** One RWA with its tokens (issuer + per-chain addresses). */
+const rwaDetailPath = (id: string) =>
+  `/rwas/${enc(id)}?tokens=true&tokenized_market_data=true&sparkline=true`;
+
 export function getRwaDetail(id: string) {
-  return cgGet(
-    `/rwas/${enc(id)}?tokens=true&tokenized_market_data=true&sparkline=true`,
-    RwaDetailSchema,
-    ENDPOINTS.rwa_detail.ttlSeconds,
-  );
+  return cgGet(rwaDetailPath(id), RwaDetailSchema, ENDPOINTS.rwa_detail.ttlSeconds);
+}
+
+/** The cached detail, if any: lets a restarted universe build skip what it already fetched. */
+export function peekRwaDetail(id: string) {
+  return cgPeek<z.infer<typeof RwaDetailSchema>>(rwaDetailPath(id));
 }
 
 export function getRwaIssuers() {

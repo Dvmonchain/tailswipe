@@ -6,6 +6,7 @@ import { getTokenInfo, getTokensMulti } from "@/lib/coingecko/endpoints";
 import { ENDPOINTS } from "@/lib/coingecko/registry";
 import {
   getRwaDetail,
+  peekRwaDetail,
   getRwaIssuers,
   getRwaMarkets,
   getRwaTickers,
@@ -254,10 +255,12 @@ async function buildUniverse(): Promise<Universe> {
         `[rwa] details ${detailsDone}/${markets.length} (${((Date.now() - started) / 1000).toFixed(0)}s)`,
       );
     }
-    const d = await paced(() => getRwaDetail(m.id)).catch((e) => {
-      if (e instanceof CoinGeckoError && e.code === "RATE_LIMITED") throw e;
-      return null;
-    });
+    // Already fetched by an earlier (cut-off) build: no call, no pacing slot.
+    const d = ((await peekRwaDetail(m.id).catch(() => undefined)) ??
+      (await paced(() => getRwaDetail(m.id)).catch((e) => {
+        if (e instanceof CoinGeckoError && e.code === "RATE_LIMITED") throw e;
+        return null;
+      }))) as Awaited<ReturnType<typeof getRwaDetail>> | null;
     const md = m.tokenized_market_data;
     const ref = {
       priceUsd: md?.current_price ?? null,

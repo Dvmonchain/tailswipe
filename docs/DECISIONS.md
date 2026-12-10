@@ -1455,3 +1455,11 @@ custom field was always in dollars while the sheet showed euros.
   from zero after each cut-off. Each result is now saved per token
   (`rwa:holders:v1:<mint>`, `rwa:venues:v1:<rwaId>`, 6h), so a cut-off build
   resumes where it stopped.
+- **Follow-up 2:** the shared "Jupiter turn" kept every non-holding instance
+  waiting inside `after()` until Vercel's 300s cut-off. That was about 500
+  five-minute functions in 20 minutes, which would use up the Hobby plan's
+  allowance. It is replaced by one buy-check worker app-wide
+  (`buycheck:worker`, 90s turns). The other instances return immediately, and
+  their unchecked mints are queued again by later requests.
+- **Result on Vercel:** the universe build completed: 1,101 Solana tokens
+  across 785 assets in 284s.

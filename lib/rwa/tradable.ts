@@ -220,19 +220,33 @@ function ttlFor(c: BuyCheck) {
   return TTL_SECONDS;
 }
 
+/**
+ * One buy-check worker app-wide (Redis claim), for at most WORKER_MS per turn. Serverless instances
+ * that aren't the worker return at once instead of holding their function open (Vercel bills that
+ * time and stops it at 300 s); unchecked mints are queued again by the next request that sees them.
+ */
+const WORKER_MS = 90_000;
+
 async function drain() {
   running = true;
   try {
     const cache = getCache();
+    if (!(await cache.claim("buycheck:worker", WORKER_MS))) {
+      queue.clear();
+      return;
+    }
+    // Stop a little early so the claim has lapsed when the next worker asks for it.
+    const stopAt = Date.now() + WORKER_MS - 10_000;
     while (queue.size) {
       const next = [...queue.values()].sort((a, b) => b.priority - a.priority)[0]!;
       queue.delete(next.mint);
       const have = await cache.get<Stored>(key(next.mint));
       if (have && !isStale(have)) continue;
-      // Serverless instances share Redis: one of them checks a given mint, and all of them
-      // together take one Jupiter turn per check, so the keyless rate limit holds app-wide.
+      if (Date.now() > stopAt) {
+        queue.set(next.mint, next); // handed to the next worker
+        break;
+      }
       if (!(await cache.claim(`buycheck:${next.mint}`, 60_000))) continue;
-      while (!(await cache.claim("jupiter:turn", GAP_MS * 3))) await wait(GAP_MS / 2 + Math.random() * 400);
       try {
         const res = await checkBuyability(next.mint);
         retries.delete(next.mint);

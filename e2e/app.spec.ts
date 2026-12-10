@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { displayName } from "../lib/rwa/displayName";
 import {
   ASSET_DETAIL,
   COMPARE,
@@ -378,7 +379,8 @@ test.describe("buying (fake wallet, mocked Jupiter)", () => {
 test.describe("tokenized stocks (RWA)", () => {
   const [spcx, nvdax] = FEED_RWA.cards;
   // Cards show "SpaceX", not "SpaceX (Backpack Securities)": the issuer has its own chip.
-  const shown = (c: typeof spcx) => c!.name.replace(` (${c!.rwa.issuerName})`, "");
+  // Card titles drop the issuer suffix the issuer chip shows (lib/rwa/displayName).
+  const shown = (c: typeof spcx) => displayName(c!.name, c!.rwa.issuerName);
 
   test("switch to Stocks → RWA card → swipe → buy sheet pays with USDC", async ({ page }) => {
     // US market open (Tue 11:00 New York): a closed market adds a note line, and at 375×812 the
@@ -473,7 +475,7 @@ test.describe("tokenized stocks (RWA)", () => {
     await page.getByRole("button", { name: /^Skip/ }).click();
     await expect(page.getByRole("heading", { name: shown(nvdax), exact: true })).toBeVisible();
     await page.getByRole("button", { name: /^Skip/ }).click();
-    await expect(page.getByRole("heading", { name: "Closed Market xStock" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Closed Market", exact: true })).toBeVisible();
     await connectTestWallet(page);
     await page.getByRole("button", { name: /^Buy /, exact: false }).first().click();
     const sheet = page.getByRole("dialog", { name: "Buy CLOSEDX" });
@@ -485,7 +487,7 @@ test.describe("tokenized stocks (RWA)", () => {
 test.describe("RWA buyability", () => {
   const { restricted, noMarket } = FEED_RWA_VIEW_ONLY;
   const shownName = (c: { name: string; rwa: { issuerName: string | null } }) =>
-    c.name.replace(` (${c.rwa.issuerName})`, "");
+    displayName(c.name, c.rwa.issuerName);
 
   test("view-only assets: hidden by default, toggle shows them after buyable ones", async ({ page }) => {
     await mockApi(page, { settings: { rwaNoticeSeen: true } });
@@ -496,7 +498,7 @@ test.describe("RWA buyability", () => {
     await toggle.check();
     // Buyable first: SpaceX is still on top; skip through to the restricted one.
     await expect(page.getByRole("heading", { name: "SpaceX", exact: true })).toBeVisible();
-    for (const name of ["SpaceX", "NVIDIA xStock", "Closed Market xStock"]) {
+    for (const name of ["SpaceX", "NVIDIA", "Closed Market"]) {
       await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
       await page.getByRole("button", { name: /^Skip/ }).click();
     }
@@ -514,7 +516,7 @@ test.describe("RWA buyability", () => {
     await mockApi(page, { settings: { rwaNoticeSeen: true, showViewOnly: true } });
     await page.goto("/swipe?class=stock");
     await expect(page.getByRole("heading", { name: "SpaceX", exact: true })).toBeVisible();
-    for (const name of ["SpaceX", "NVIDIA xStock", "Closed Market xStock"]) {
+    for (const name of ["SpaceX", "NVIDIA", "Closed Market"]) {
       await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
       await page.getByRole("button", { name: /^Skip/ }).click();
     }

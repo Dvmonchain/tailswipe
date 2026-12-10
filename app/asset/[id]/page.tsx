@@ -16,7 +16,7 @@ export default function AssetPage(props: PageProps<"/asset/[id]">) {
   return (
     <Suspense
       fallback={
-        <div className="mx-auto max-w-3xl px-4 pt-20">
+        <div className="mx-auto max-w-3xl px-4 pt-20 lg:max-w-6xl lg:px-6 2xl:max-w-[1400px]">
           <AssetScreenSkeleton />
         </div>
       }

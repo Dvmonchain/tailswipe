@@ -120,6 +120,7 @@ export function queryRows(all: readonly AssetRow[], q: RowQuery): RowQueryResult
     rows = rows.filter(
       (r) =>
         r.name.toLowerCase().includes(s) ||
+        r.rwa?.fullName?.toLowerCase().includes(s) ||
         r.symbol.toLowerCase().includes(s) ||
         r.rwa?.underlying.toLowerCase() === s ||
         r.rwa?.issuerName?.toLowerCase().includes(s) ||

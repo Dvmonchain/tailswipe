@@ -1,5 +1,6 @@
 "use client";
 
+import { TITLE_WRAP } from "@/components/ui/AssetTitle";
 import { CoinGeckoAttribution } from "@/components/CoinGeckoAttribution";
 import {
   CheckCircle2,
@@ -260,15 +261,20 @@ export function BuySheet({
           <div className="flex items-center gap-3 pr-8">
             <TokenAvatar src={card.imageUrl} symbol={card.symbol} size={40} />
             <div className="min-w-0 flex-1 text-left">
-              <SheetTitle className="truncate">Buy {card.symbol}</SheetTitle>
-              <SheetDescription className="truncate">{card.name}</SheetDescription>
+              {/* The badge sits beside "Buy SYM" so the name below gets the full width (≤ 2 lines). */}
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <SheetTitle className={TITLE_WRAP}>Buy {card.symbol}</SheetTitle>
+                <SafetyBadge
+                  level={card.safety.level}
+                  score={card.safety.score}
+                  size="sm"
+                  kind={card.safety.kind}
+                />
+              </div>
+              <SheetDescription className={TITLE_WRAP} title={card.rwa?.fullName ?? card.name}>
+                {card.name}
+              </SheetDescription>
             </div>
-            <SafetyBadge
-              level={card.safety.level}
-              score={card.safety.score}
-              size="sm"
-              kind={card.safety.kind}
-            />
           </div>
         </SheetHeader>
 

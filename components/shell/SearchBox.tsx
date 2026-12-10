@@ -3,13 +3,18 @@
 import { CoinGeckoAttribution } from "@/components/CoinGeckoAttribution";
 import { useQuery } from "@tanstack/react-query";
 import { ClipboardPaste, Loader2, Search, X } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { ApiTag } from "@/components/api/ApiTag";
-import { TokenRow } from "@/components/token/TokenRow";
+import { SafetyBadge } from "@/components/safety/SafetyBadge";
+import { TokenAvatar } from "@/components/token/TokenAvatar";
+import { AssetTitle } from "@/components/ui/AssetTitle";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { fetchJson } from "@/lib/client/api";
-import type { SearchResponse } from "@/lib/search/types";
+import { useMoney } from "@/lib/client/rates";
+import { classifyQuery } from "@/lib/search/rank";
+import type { SearchClass, SearchItem, SearchResponse } from "@/lib/search/types";
 import { cn } from "@/lib/utils";
 
 function useDebounced<T>(value: T, ms: number) {
@@ -21,10 +26,139 @@ function useDebounced<T>(value: T, ms: number) {
   return v;
 }
 
+const REDUCED_QUERY = "(prefers-reduced-motion: reduce)";
+function subscribeReduced(on: () => void) {
+  const mq = window.matchMedia(REDUCED_QUERY);
+  mq.addEventListener("change", on);
+  return () => mq.removeEventListener("change", on);
+}
+function usePrefersReducedMotion() {
+  return useSyncExternalStore(
+    subscribeReduced,
+    () => window.matchMedia(REDUCED_QUERY).matches,
+    () => false,
+  );
+}
+
 const isTyping = (t: EventTarget | null) =>
   t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
 
-/** Search field + live results. Paste a mint to jump straight to it. */
+const STATIC_PLACEHOLDER = "Search memes, stocks, ETFs, gold — anything on Solana";
+const EMPTY_TEXT =
+  "Not on Solana (yet). Tailswipe covers memes, long-tail tokens, stocks, ETFs, commodities and pre-IPO tokens on Solana.";
+const EVM_TEXT = "That's an Ethereum-style address. Tailswipe is Solana-only.";
+const INVALID_TEXT = "That doesn't look like a Solana address.";
+const ROTATE_MS = 2_500;
+const FADE_MS = 300;
+/** Results per group in the "All" view; a class chip shows the whole group. */
+const ALL_PER_GROUP = 4;
+
+/**
+ * "Search anything on Solana — try Tesla", cycling through examples that exist and are buyable
+ * in Tailswipe's index (/api/search/examples). Static text when motion is reduced.
+ */
+function RotatingPlaceholder() {
+  const reduced = usePrefersReducedMotion();
+  const { data } = useQuery({
+    queryKey: ["search-examples"],
+    queryFn: () => fetchJson<{ examples: string[] }>("/api/search/examples"),
+    staleTime: 10 * 60_000,
+    enabled: !reduced,
+  });
+  const examples = data?.examples ?? [];
+  const [i, setI] = useState(0);
+  const [shown, setShown] = useState(true);
+  useEffect(() => {
+    if (reduced || examples.length < 2) return;
+    let fade: ReturnType<typeof setTimeout> | undefined;
+    const t = setInterval(() => {
+      setShown(false);
+      fade = setTimeout(() => {
+        setI((n) => (n + 1) % examples.length);
+        setShown(true);
+      }, FADE_MS);
+    }, ROTATE_MS);
+    return () => {
+      clearInterval(t);
+      clearTimeout(fade);
+    };
+  }, [reduced, examples.length]);
+
+  if (reduced || examples.length === 0) return <>{STATIC_PLACEHOLDER}</>;
+  return (
+    <>
+      Search anything on Solana — try&nbsp;
+      <span
+        data-testid="placeholder-example"
+        className={cn(
+          "text-foreground/80 transition-opacity duration-300",
+          shown ? "opacity-100" : "opacity-0",
+        )}
+      >
+        {examples[i % examples.length]}
+      </span>
+    </>
+  );
+}
+
+function ResultRow({ r, onGo }: { r: SearchItem; onGo: (href: string) => void }) {
+  const money = useMoney();
+  const up = (r.change24hPct ?? 0) >= 0;
+  return (
+    <Link
+      href={r.href}
+      onClick={(e) => {
+        e.preventDefault();
+        onGo(r.href);
+      }}
+      className="flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-white/[0.05] focus-visible:bg-white/[0.05] focus-visible:outline-none"
+    >
+      <TokenAvatar src={r.imageUrl} symbol={r.symbol} size={36} className="shrink-0 rounded-xl" />
+      <span className="min-w-0 flex-1">
+        <AssetTitle
+          name={r.name}
+          fullName={r.fullName}
+          size="row"
+          className="block leading-snug font-semibold"
+        />
+        <span className="text-muted-foreground flex flex-wrap items-center gap-x-2 text-xs">
+          <span>
+            <span className="text-foreground/80 font-semibold">{r.symbol}</span>
+            {r.issuerName && <> · {r.issuerName}</>}
+          </span>
+          <span className="font-mono tabular-nums">{money(r.priceUsd, { subscript: true })}</span>
+          {r.change24hPct !== null && (
+            <span className={cn("font-mono tabular-nums", up ? "text-safe" : "text-danger")}>
+              {up ? "+" : ""}
+              {r.change24hPct.toFixed(1)}%
+            </span>
+          )}
+        </span>
+      </span>
+      {r.score ? (
+        <SafetyBadge
+          size="sm"
+          kind={r.score.kind}
+          level={r.score.level}
+          score={r.score.score}
+          className="shrink-0"
+        />
+      ) : (
+        <span className="text-muted-foreground shrink-0 text-[11px]">Score on open</span>
+      )}
+    </Link>
+  );
+}
+
+function Message({ children }: { children: React.ReactNode }) {
+  return (
+    <p className="text-muted-foreground px-3 py-4 text-sm" role="status">
+      {children}
+    </p>
+  );
+}
+
+/** Search field + live results grouped by class. Paste a mint to jump straight to it. */
 function SearchPanel({
   autoFocus,
   onDone,
@@ -39,11 +173,17 @@ function SearchPanel({
   const inputRef = useRef<HTMLInputElement>(null);
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
+  const [chip, setChip] = useState<{ query: string; cls: SearchClass | "all" }>({ query: "", cls: "all" });
   const query = useDebounced(q.trim(), 280);
+  // A new query always starts on "All".
+  const active = chip.query === query ? chip.cls : "all";
+  // Address mistakes are caught instantly, without a request.
+  const kind = classifyQuery(query);
+  const badAddress = kind === "evm" || kind === "invalid";
   const { data, isFetching, isError } = useQuery({
     queryKey: ["search", query],
     queryFn: () => fetchJson<SearchResponse>(`/api/search?q=${encodeURIComponent(query)}`),
-    enabled: query.length >= 2,
+    enabled: query.length >= 2 && !badAddress,
     staleTime: 30_000,
   });
 
@@ -66,9 +206,13 @@ function SearchPanel({
     onDone?.();
     router.push(href);
   };
+  const ready = data && data.query === query ? data : null;
+  const groups = ready ? ready.groups.filter((g) => active === "all" || g.assetClass === active) : [];
   const submit = () => {
-    if (data?.directMint) go(`/token/${data.directMint}`);
-    else if (data?.results[0]) go(`/token/${data.results[0].mint}?pool=${data.results[0].poolAddress}`);
+    if (badAddress || !ready) return;
+    const first = groups[0]?.items[0];
+    if (ready.directHref) go(ready.directHref);
+    else if (first) go(first.href);
   };
   const paste = async () => {
     try {
@@ -82,6 +226,12 @@ function SearchPanel({
   };
 
   const showList = (open || !compact) && query.length >= 2;
+  const chips = ready
+    ? [
+        { assetClass: "all" as const, label: "All", n: 0 },
+        ...ready.groups.map((g) => ({ assetClass: g.assetClass, label: g.label, n: g.items.length })),
+      ]
+    : [];
   return (
     <div className="relative w-full">
       <div className="bg-surface focus-within:ring-honey/60 flex h-11 items-center gap-2 rounded-2xl px-3 ring-1 ring-white/[0.08]">
@@ -90,29 +240,39 @@ function SearchPanel({
         ) : (
           <Search className="text-muted-foreground size-4 shrink-0" aria-hidden />
         )}
-        <input
-          ref={inputRef}
-          value={q}
-          autoFocus={autoFocus}
-          onChange={(e) => {
-            setQ(e.target.value);
-            setOpen(true);
-          }}
-          onFocus={() => setOpen(true)}
-          onBlur={() => setTimeout(() => setOpen(false), 150)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") submit();
-            if (e.key === "Escape") (e.target as HTMLInputElement).blur();
-          }}
-          placeholder="Search token or paste address"
-          aria-label="Search tokens by name, symbol or address"
-          aria-controls={listId}
-          aria-expanded={showList}
-          role="combobox"
-          autoComplete="off"
-          spellCheck={false}
-          className="placeholder:text-muted-foreground min-w-0 flex-1 bg-transparent text-[15px] outline-none"
-        />
+        <div className="relative min-w-0 flex-1">
+          {!q && (
+            <span
+              aria-hidden
+              data-testid="search-placeholder"
+              className="text-muted-foreground pointer-events-none absolute inset-0 flex items-center overflow-hidden text-[12px] leading-tight sm:text-[15px] sm:whitespace-nowrap"
+            >
+              <RotatingPlaceholder />
+            </span>
+          )}
+          <input
+            ref={inputRef}
+            value={q}
+            autoFocus={autoFocus}
+            onChange={(e) => {
+              setQ(e.target.value);
+              setOpen(true);
+            }}
+            onFocus={() => setOpen(true)}
+            onBlur={() => setTimeout(() => setOpen(false), 150)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") submit();
+              if (e.key === "Escape") (e.target as HTMLInputElement).blur();
+            }}
+            aria-label="Search memes, stocks, ETFs, commodities and pre-IPO tokens on Solana, or paste an address"
+            aria-controls={listId}
+            aria-expanded={showList}
+            role="combobox"
+            autoComplete="off"
+            spellCheck={false}
+            className="w-full bg-transparent text-[15px] outline-none"
+          />
+        </div>
         {q ? (
           <button
             type="button"
@@ -127,9 +287,11 @@ function SearchPanel({
             type="button"
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => void paste()}
-            className="text-muted-foreground hover:text-foreground flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium ring-1 ring-white/10"
+            aria-label="Paste an address"
+            className="text-muted-foreground hover:text-foreground flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium ring-1 ring-white/10"
           >
-            Paste <ClipboardPaste className="size-3.5" aria-hidden />
+            <span className="hidden min-[400px]:inline">Paste</span>
+            <ClipboardPaste className="size-3.5" aria-hidden />
           </button>
         )}
         {compact && (
@@ -146,50 +308,96 @@ function SearchPanel({
         <div
           id={listId}
           role="listbox"
+          aria-label="Search results"
+          onMouseDown={(e) => {
+            // Keep focus in the field while clicking chips and results.
+            if ((e.target as HTMLElement).closest("button,a")) e.preventDefault();
+          }}
           className={cn(
-            "bg-popover z-50 mt-2 max-h-[60dvh] overflow-y-auto rounded-2xl p-1.5 ring-1 ring-white/10",
+            "bg-popover z-50 mt-2 max-h-[70dvh] overflow-y-auto rounded-2xl p-1.5 ring-1 ring-white/10",
             compact && "absolute inset-x-0 shadow-2xl shadow-black/60",
           )}
         >
-          {isError ? (
-            <p className="text-muted-foreground px-3 py-4 text-sm">Search is busy. Try again in a moment.</p>
-          ) : data && data.query === query ? (
+          {kind === "evm" ? (
+            <Message>{EVM_TEXT}</Message>
+          ) : kind === "invalid" ? (
+            <Message>{INVALID_TEXT}</Message>
+          ) : isError ? (
+            <Message>Search is busy. Try again in a moment.</Message>
+          ) : ready ? (
             <>
-              {data.directMint && !data.results.some((r) => r.mint === data.directMint) && (
+              {ready.addressError === "evm" && <Message>{EVM_TEXT}</Message>}
+              {ready.addressError === "invalid" && <Message>{INVALID_TEXT}</Message>}
+              {ready.directHref && ready.groups.length === 0 && (
                 <button
                   type="button"
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => go(`/token/${data.directMint}`)}
+                  onClick={() => go(ready.directHref!)}
                   className="w-full rounded-xl px-3 py-2.5 text-left text-sm hover:bg-white/5"
                 >
-                  Open token <span className="font-mono">{data.directMint.slice(0, 6)}…</span>
+                  Open token <span className="font-mono">{query.slice(0, 6)}…</span>
                 </button>
               )}
-              {data.results.length === 0 && !data.directMint && (
-                <p className="text-muted-foreground px-3 py-4 text-sm">No Solana tokens match “{query}”.</p>
+              {!ready.addressError && ready.groups.length === 0 && !ready.directHref && (
+                <Message>{EMPTY_TEXT}</Message>
               )}
-              {data.results.map((r) => (
+              {chips.length > 1 && (
                 <div
-                  key={r.poolAddress}
-                  role="option"
-                  aria-selected={false}
-                  onMouseDown={(e) => e.preventDefault()}
+                  className="flex flex-wrap gap-1.5 px-1.5 pt-1 pb-2"
+                  role="group"
+                  aria-label="Filter by class"
                 >
-                  <TokenRow
-                    {...r}
-                    figureUsd={r.liquidityUsd}
-                    figureLabel="Liquidity"
-                    onNavigate={() => go(`/token/${r.mint}?pool=${r.poolAddress}`)}
-                  />
+                  {chips.map((c) => (
+                    <button
+                      key={c.assetClass}
+                      type="button"
+                      aria-pressed={active === c.assetClass}
+                      onClick={() => setChip({ query, cls: c.assetClass })}
+                      className={cn(
+                        "rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset",
+                        active === c.assetClass
+                          ? "bg-honey text-background ring-honey"
+                          : "text-muted-foreground hover:text-foreground ring-white/10",
+                      )}
+                    >
+                      {c.label}
+                      {c.n > 0 && <span className="ml-1 font-mono opacity-70">{c.n}</span>}
+                    </button>
+                  ))}
                 </div>
+              )}
+              {groups.map((g) => (
+                <section key={g.assetClass} aria-label={g.label} className="pb-1">
+                  <h3 className="text-muted-foreground px-2 pt-1 pb-0.5 text-[11px] font-semibold tracking-wide uppercase">
+                    {g.label}
+                  </h3>
+                  {(active === "all" ? g.items.slice(0, ALL_PER_GROUP) : g.items).map((r) => (
+                    <div key={r.mint} role="option" aria-selected={false}>
+                      <ResultRow r={r} onGo={go} />
+                    </div>
+                  ))}
+                  {active === "all" && g.items.length > ALL_PER_GROUP && (
+                    <button
+                      type="button"
+                      onClick={() => setChip({ query, cls: g.assetClass })}
+                      className="text-honey px-2 py-1 text-xs font-semibold hover:underline"
+                    >
+                      See all {g.items.length} {g.label}
+                    </button>
+                  )}
+                </section>
               ))}
+              {ready.indexLoading && (
+                <p className="text-muted-foreground px-2 pb-1 text-xs">
+                  Tokenized assets are still loading: more may appear.
+                </p>
+              )}
               <div className="m-2 flex flex-wrap items-center justify-between gap-2">
                 <ApiTag section="search" />
                 <CoinGeckoAttribution />
               </div>
             </>
           ) : (
-            <p className="text-muted-foreground px-3 py-4 text-sm">Searching…</p>
+            <Message>Searching…</Message>
           )}
         </div>
       )}
@@ -197,19 +405,19 @@ function SearchPanel({
   );
 }
 
-/** Desktop: inline field. Mobile: an icon that opens a full-width search sheet. */
+/** Desktop (1024px+): inline field. Phones and tablets: an icon that opens a search sheet. */
 export function SearchBox({ className }: { className?: string }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <div className={cn("hidden w-full max-w-md md:block", className)}>
+      <div className={cn("hidden w-full max-w-md lg:block", className)}>
         <SearchPanel compact />
       </div>
       <button
         type="button"
         onClick={() => setOpen(true)}
         aria-label="Search tokens"
-        className="bg-surface text-muted-foreground hover:text-foreground grid size-10 place-items-center rounded-full ring-1 ring-white/[0.08] md:hidden"
+        className="bg-surface text-muted-foreground hover:text-foreground grid size-10 place-items-center rounded-full ring-1 ring-white/[0.08] lg:hidden"
       >
         <Search className="size-[18px]" aria-hidden />
       </button>

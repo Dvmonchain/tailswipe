@@ -1,5 +1,6 @@
 "use client";
 
+import { AssetTitle } from "@/components/ui/AssetTitle";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import {
   ArrowDown,
@@ -659,8 +660,13 @@ function ScreenerTable({
                   >
                     <TokenAvatar src={r.imageUrl} symbol={r.symbol} size={28} />
                     <span className="min-w-0">
-                      <span className="block truncate font-semibold hover:underline">{r.name}</span>
-                      <span className="text-muted-foreground block truncate text-[11px]">
+                      <AssetTitle
+                        name={r.name}
+                        fullName={r.rwa?.fullName}
+                        size="row"
+                        className="block leading-snug font-semibold hover:underline"
+                      />
+                      <span className="text-muted-foreground block text-[11px] [overflow-wrap:anywhere]">
                         {r.symbol}
                         {r.rwa?.issuerName ? ` · ${r.rwa.issuerName}` : ""}
                       </span>
@@ -753,8 +759,13 @@ function ScreenerCards({ rows }: { rows: AssetRow[] }) {
               <Link href={assetHref(r)} className="flex min-w-0 flex-1 items-center gap-2">
                 <TokenAvatar src={r.imageUrl} symbol={r.symbol} size={32} />
                 <span className="min-w-0">
-                  <span className="block truncate font-semibold">{r.name}</span>
-                  <span className="text-muted-foreground block truncate text-[11px]">
+                  <AssetTitle
+                    name={r.name}
+                    fullName={r.rwa?.fullName}
+                    size="row"
+                    className="block leading-snug font-semibold"
+                  />
+                  <span className="text-muted-foreground block text-[11px] [overflow-wrap:anywhere]">
                     {CLASS_LABEL[r.assetClass]} · {r.symbol}
                     {r.rwa?.issuerName ? ` · ${r.rwa.issuerName}` : ""}
                   </span>

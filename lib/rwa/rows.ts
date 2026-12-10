@@ -1,3 +1,4 @@
+import { displayName } from "./displayName";
 import type { AssetRow } from "@/lib/assets/types";
 import { computeRwaQuality, type RwaQualityResult } from "@/lib/safety/rwa";
 import type { UniverseAsset } from "./resolver";
@@ -67,7 +68,7 @@ export function toAssetRow(
   return {
     id: a.id,
     assetClass: a.assetClass,
-    name: a.name,
+    name: displayName(a.name, a.issuerName),
     symbol: a.symbol,
     imageUrl: a.imageUrl,
     solanaMint: a.solanaMint,
@@ -109,6 +110,7 @@ export function toAssetRow(
       issuerId: a.issuerId,
       issuerName: a.issuerName,
       issuerRecognized: a.issuerRecognized,
+      fullName: a.name,
       referencePriceUsd: a.ref.priceUsd,
       trackingPct: q?.trackingPct ?? null,
       venueCount: a.venueCount,

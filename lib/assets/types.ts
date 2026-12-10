@@ -63,6 +63,8 @@ export const RwaInfoSchema = z.object({
   issuerId: z.string().nullable(),
   issuerName: z.string().nullable(),
   issuerRecognized: z.boolean(),
+  /** The full CoinGecko name; `name` drops the issuer suffix the badge already shows. */
+  fullName: z.string().nullable().default(null),
   /** CoinGecko RWA price: average across tokenized versions (not the underlying's spot price). */
   referencePriceUsd: z.number().nullable(),
   /** Signed premium (+) / discount (−) vs. that market average, in %. */

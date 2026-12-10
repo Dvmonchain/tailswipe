@@ -1,5 +1,7 @@
 "use client";
 
+import { AssetTitle } from "@/components/ui/AssetTitle";
+import { displayName } from "@/lib/rwa/displayName";
 import {
   Activity,
   AlertTriangle,
@@ -140,14 +142,6 @@ function priceSize(text: string) {
   return "text-[19px]";
 }
 
-/** Long names step down one size, then wrap to two balanced lines (full name in the tooltip). */
-function nameSize(name: string) {
-  const n = [...name].length;
-  if (n <= 14) return "text-[26px]";
-  if (n <= 20) return "text-[22px]";
-  return "text-[19px]";
-}
-
 /** Issuer, asset class and underlying ticker under the name of a tokenized-asset card. */
 function RwaIdentity({ card }: { card: FeedCard }) {
   const rwa = card.rwa!;
@@ -238,9 +232,9 @@ export function CardFace({ card, isTop }: { card: FeedCard; isTop: boolean }) {
   const showUsd = currency !== "USD" && usd !== null && usd !== price;
   const reasons = cardReasons(card.safety.reasons, 3);
   const rwa = card.rwa;
-  // "SpaceX (Backpack Securities)" → "SpaceX": the issuer has its own chip right underneath.
-  const suffix = rwa?.issuerName ? ` (${rwa.issuerName})` : null;
-  const name = suffix && card.name.endsWith(suffix) ? card.name.slice(0, -suffix.length) : card.name;
+  // "SpaceX (Backpack Securities)" → "SpaceX", "Tesla xStock" → "Tesla": the issuer has its own
+  // chip right underneath. Done server-side too; repeated here for cards cached before that.
+  const name = rwa ? displayName(card.name, rwa.issuerName) : card.name;
   const { defaultBuyUsd } = useSettings();
   const units = rwa && card.priceUsd ? defaultBuyUsd / card.priceUsd : null;
   // Summary + reasons share whatever height is left: whole lines only, never cut or spilling out.
@@ -280,15 +274,13 @@ export function CardFace({ card, isTop }: { card: FeedCard; isTop: boolean }) {
           />
           <div className="min-w-0 flex-1 pt-0.5">
             <div className="flex min-w-0 items-center gap-1.5">
-              <h2
-                className={cn(
-                  "line-clamp-2 leading-[1.1] font-extrabold tracking-tight text-balance break-words",
-                  nameSize(name),
-                )}
-                title={card.name}
-              >
-                {name}
-              </h2>
+              <AssetTitle
+                as="h2"
+                size="card"
+                name={name}
+                fullName={rwa?.fullName ?? (name !== card.name ? card.name : null)}
+                className="leading-[1.1] font-extrabold tracking-tight"
+              />
               {card.gtVerified && <VerifiedBadge />}
             </div>
             {rwa ? (

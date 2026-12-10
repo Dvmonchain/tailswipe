@@ -1274,3 +1274,63 @@ custom field was always in dollars while the sheet showed euros.
     "0.250". It's unit-tested; €120 is 120.
   - Local → USD uses CoinGecko rates. USD → lamports / USDC units happens
     only when the quote is planned.
+
+## One resolveAsset(mint), grouped search, full names (10 Dec 2026)
+
+- **Bug:** USO (an oil ETF) opened as a memecoin ("High risk 30", Raydium pool
+  name). `/token/[mint]` asked the tokenized-asset index, which lives in server
+  memory and takes 12–19 min to build. On a cold or partial index the answer
+  was "not found", so the page fell through to the meme page.
+- **Fix: `resolveAsset(mint)`** (`lib/rwa/resolveAsset.ts`; the pure core is
+  `lib/rwa/resolveMint.ts`). Every way of opening a token by address goes
+  through it: feed cards, the ticker, the watchlist, wallet lists, shared links
+  and pasted mints all land on `/token/[mint]`, and search uses it too. It
+  checks, in order:
+  1. the live index;
+  2. `lib/rwa/knownMints.json`, a committed snapshot of all 1,103 RWA mints on
+     Solana from the same CoinGecko `/rwas` index (`pnpm rwa:snapshot`
+     regenerates it);
+  3. while the index is incomplete, an unknown address with Ondo's vanity
+     "…ondo" suffix shows "Checking this tokenized asset…" and re-checks every
+     5 s. It is not guessed either way.
+
+  The mint alone decides; a stale `?pool=` on an old link doesn't matter.
+  Unit tests: TSLAx, SPY, USO and XAUT0 resolve as RWAs on a cold, partial and
+  complete index; BONK resolves as a meme. e2e tests open each by address.
+
+- **Display names drop the issuer suffix** the issuer badge already shows:
+  "(Backpack Securities)", "(Ondo Tokenized Stock)", "xStock",
+  "(Republic Pre-IPO)", "PreStocks", and so on (`lib/rwa/displayName.ts`). The
+  patterns come from the issuer's own name (CoinGecko's issuer list), not a
+  fixed list. The full CoinGecko name is kept as `rwa.fullName`; it is the
+  tooltip and the "Name" row on the asset page, and search matches it.
+- **No "…" on titles.** One `AssetTitle` component is used for cards, detail
+  pages, the buy sheet, search, lists and Analyst tables. A long name first
+  steps down one fluid size (`clamp()`), then wraps with
+  `text-wrap: balance`. There is no `line-clamp` or `truncate`. On phones the
+  asset page gives the title its own full-width row, and the buy sheet puts
+  the score badge beside "Buy SYM", so names stay within two lines at 320px.
+  Screenshots at 320 / 375 / 414 / 768 / 1024 / 1440 are in `docs/qa/names/`
+  (`node e2e/manual/names-qa.mjs`).
+- **Search** (`/api/search`): Tailswipe's CoinGecko-backed index (tokenized
+  assets plus scored memes) and CoinGecko onchain pool search for anything
+  else. Results are grouped into Memes & Long Tail · Stocks · ETFs ·
+  Commodities · Pre-IPO, with filter chips and Safety or Quality badges.
+  - Ranking: ticker > underlying > exact name > prefix > word > mid-word
+    (mid-word only for 4+ characters). Pools under $100k are capped below
+    real assets.
+  - Group order: a real-world asset that matches exactly leads over a meme
+    that borrowed the name ("gold" opens on Commodities; "BONK" on Memes).
+  - States: no match gives "Not on Solana (yet)…"; `0x…` gives "That's an
+    Ethereum-style address. Tailswipe is Solana-only."; a long non-base58
+    string gives "That doesn't look like a Solana address." Both address
+    messages appear instantly, without a request.
+  - Placeholder: "Search anything on Solana — try …" rotates every 2.5 s
+    through examples from `/api/search/examples`, offered only if the index
+    has a buyable match. It is static when motion is reduced.
+  - From 1024px the field is inline. Below that, a search icon opens it: at
+    768px the header had squeezed the inline field to zero width.
+- **Asset page layout:** two columns from 1024px (market data left, "why
+  this score", other versions and venues right) in a centred 1152px / 1400px
+  container next to the sidebar. Before, it was one 768px column with up to
+  600px empty on each side.

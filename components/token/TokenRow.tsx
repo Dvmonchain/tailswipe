@@ -1,5 +1,6 @@
 "use client";
 
+import { AssetTitle } from "@/components/ui/AssetTitle";
 import Link from "next/link";
 import { TokenAvatar } from "@/components/token/TokenAvatar";
 import { useMoney } from "@/lib/client/rates";
@@ -28,7 +29,10 @@ export function TokenRow({
   className,
   href,
   levelLabel,
+  fullName,
 }: {
+  /** Full CoinGecko name for the tooltip (tokenized assets). */
+  fullName?: string | null;
   /** Overrides the level word (e.g. "Quality: Strong" for tokenized assets). */
   levelLabel?: string;
   /** Overrides the default /token/[mint] link (e.g. /asset/[id] for tokenized stocks). */
@@ -77,7 +81,12 @@ export function TokenRow({
           )}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[15px] font-semibold">{name}</span>
+          <AssetTitle
+            name={name}
+            fullName={fullName}
+            size="row"
+            className="block leading-snug font-semibold"
+          />
           <span className="text-muted-foreground block truncate font-mono text-[13px] tabular-nums">
             {money(priceUsd, { subscript: true })}
           </span>

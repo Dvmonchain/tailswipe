@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
-import { assetIdForMint } from "@/lib/rwa/asset";
+import { resolveAsset } from "@/lib/rwa/resolveAsset";
+import { RwaPending } from "@/components/token/RwaPending";
 import { Suspense } from "react";
 import { TokenScreen, TokenScreenSkeleton } from "@/components/token/TokenScreen";
 import { prefetchWithin } from "@/lib/serverPrefetch";
@@ -36,8 +37,11 @@ async function TokenWithData({ params, searchParams }: PageProps<"/token/[mint]"
   const valid = isSolanaAddress(mint) && (!pool || isSolanaAddress(pool));
   // Tokenized stocks, ETFs, commodities and pre-IPO tokens have their own page (Quality Score,
   // buyability check, tokenized buy sheet): never treat them as memecoins.
-  const assetId = valid ? await assetIdForMint(mint) : null;
-  if (assetId) redirect(`/asset/${assetId}`);
+  // resolveAsset is the one place that decides this, for every way a token is opened.
+  // (The mint alone decides it: a stale or broken ?pool= on a shared link must not matter.)
+  const resolved = isSolanaAddress(mint) ? await resolveAsset(mint) : null;
+  if (resolved?.kind === "rwa") redirect(`/asset/${resolved.id}`);
+  if (resolved?.kind === "rwa_pending") return <RwaPending />;
   const { detail, fetchedAt } = valid ? await loadDetail(mint, pool) : { detail: null, fetchedAt: 0 };
   return <TokenScreen initialDetail={detail} fetchedAt={fetchedAt} />;
 }

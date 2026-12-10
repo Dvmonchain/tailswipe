@@ -1,5 +1,6 @@
 "use client";
 
+import { AssetTitle } from "@/components/ui/AssetTitle";
 import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, ArrowLeft, Check, ExternalLink, Info, Link2, Star, X, Zap } from "lucide-react";
 import { toast } from "sonner";
@@ -171,8 +172,8 @@ function TokenBody({ detail }: { detail: TokenDetail }) {
       <div className="flex items-center gap-3">
         <TokenAvatar src={c.imageUrl} symbol={c.symbol} size={52} />
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-3xl font-black tracking-tight">{c.name}</h1>
-          <p className="text-muted-foreground truncate text-sm">
+          <AssetTitle as="h1" size="hero" name={c.name} className="leading-tight font-black tracking-tight" />
+          <p className="text-muted-foreground text-sm [overflow-wrap:anywhere]">
             ${c.symbol} · {c.dex ?? "Solana"} {c.quoteSymbol ? `· ${c.symbol}/${c.quoteSymbol}` : ""}
           </p>
         </div>

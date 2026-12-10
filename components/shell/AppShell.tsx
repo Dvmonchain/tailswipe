@@ -38,7 +38,7 @@ export function AppShell({
       <div className={cn("flex min-w-0 flex-1 flex-col", fill && "h-dvh overflow-hidden")}>
         <header className="flex items-center gap-2 px-3 py-2.5 sm:px-4">
           <Logo compact className="lg:hidden" />
-          <div className="flex min-w-0 flex-1 items-center justify-end gap-2 md:justify-start">
+          <div className="flex min-w-0 flex-1 items-center justify-end gap-2 lg:justify-start">
             <SearchBox />
           </div>
           <ModeToggle className="max-md:hidden" />

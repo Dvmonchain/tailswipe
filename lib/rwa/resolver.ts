@@ -429,7 +429,17 @@ async function buildUniverse(): Promise<Universe> {
     .filter((a) => a.solanaMint && ((a.sol?.liquidityUsd ?? 0) > 0 || (a.market.volume24hUsd ?? 0) > 1_000))
     .sort((a, b) => (b.sol?.liquidityUsd ?? 0) - (a.sol?.liquidityUsd ?? 0))
     .slice(0, 400);
+  // Stage 4 results are saved per token for the universe's lifetime, so a build cut off by
+  // Vercel's 300 s limit resumes here instead of redoing ~400 paced calls.
+  type Holders = Pick<UniverseAsset, "holders" | "mintAuthority" | "freezeAuthority">;
+  const cache = getCache();
   await pool(liquid, 4, async (a) => {
+    const savedKey = `rwa:holders:v1:${a.solanaMint}`;
+    const saved = await cache.get<Holders>(savedKey);
+    if (saved) {
+      Object.assign(a, saved);
+      return;
+    }
     const info = await paced(() => getTokenInfo(a.solanaMint!)).catch(() => null);
     const at = info?.data.attributes;
     if (at) {
@@ -440,15 +450,30 @@ async function buildUniverse(): Promise<Universe> {
         at.freeze_authority == null
           ? null
           : String(at.freeze_authority) === "yes" || at.freeze_authority === true;
+      const value: Holders = {
+        holders: a.holders,
+        mintAuthority: a.mintAuthority,
+        freezeAuthority: a.freezeAuthority,
+      };
+      await cache.set(savedKey, value, TTL);
     }
   });
   {
     const venueByRwa = new Map<string, number>();
     const rwaIds = [...new Set(liquid.map((a) => a.rwaId))];
     await pool(rwaIds, 4, async (id) => {
+      const savedKey = `rwa:venues:v1:${id}`;
+      const saved = await cache.get<number>(savedKey);
+      if (saved !== undefined) {
+        venueByRwa.set(id, saved);
+        return;
+      }
       const t = await paced(() => getRwaTickers(id)).catch(() => null);
-      if (t)
-        venueByRwa.set(id, new Set(t.tickers.map((x) => x.market?.identifier ?? x.market?.name ?? "")).size);
+      if (t) {
+        const n = new Set(t.tickers.map((x) => x.market?.identifier ?? x.market?.name ?? "")).size;
+        venueByRwa.set(id, n);
+        await cache.set(savedKey, n, TTL);
+      }
     });
     for (const a of byId.values()) a.venueCount = venueByRwa.get(a.rwaId) ?? a.venueCount;
   }

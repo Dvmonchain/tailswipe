@@ -1450,3 +1450,8 @@ custom field was always in dollars while the sheet showed euros.
   - one buy check per mint (60s).
   - one shared Jupiter turn per check (3 × GAP_MS), so the keyless limit holds
     for the whole app, not per instance.
+- **Follow-up:** stage 4 (holders and authorities for the ~400 most liquid
+  tokens, plus venue counts) took about 4 minutes on its own and restarted
+  from zero after each cut-off. Each result is now saved per token
+  (`rwa:holders:v1:<mint>`, `rwa:venues:v1:<rwaId>`, 6h), so a cut-off build
+  resumes where it stopped.

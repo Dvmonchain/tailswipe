@@ -118,13 +118,13 @@ export async function peekRoutes(mints: string[]): Promise<Map<string, RouteInfo
   const cache = getCache();
   const out = new Map<string, RouteInfo>();
   const stale: Job[] = [];
-  await Promise.all(
-    mints.map(async (m) => {
-      const v = await cache.get<Stored>(key(m));
-      out.set(m, v === undefined ? PENDING_ROUTE : toRouteInfo(v.check));
-      if (v && isStale(v)) stale.push({ mint: m, priority: 0 });
-    }),
-  );
+  // One batched read for every mint (was one Redis command per mint, per request).
+  const found = await cache.getMany<Stored>(mints.map(key));
+  for (const m of mints) {
+    const v = found.get(key(m));
+    out.set(m, v === undefined ? PENDING_ROUTE : toRouteInfo(v.check));
+    if (v && isStale(v)) stale.push({ mint: m, priority: 0 });
+  }
   if (stale.length) enqueueTradable(stale);
   return out;
 }

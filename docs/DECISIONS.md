@@ -1481,3 +1481,24 @@ custom field was always in dollars while the sheet showed euros.
 - **Why:** the demo video shows the real buy flow up to the confirmation
   screen without new transactions. The proof is the existing mainnet buys
   (TSLAx, SPCX, XAUT0 on 8 Dec), opened on Solscan.
+
+## 2026-12-10 — Redis usage cut about 250× (Upstash free limit hit); Redis Cloud supported
+
+- **Seen:** Upstash's free 500,000 commands a month were used up within hours.
+  Every cache call then failed, and the live site became slow and unstable.
+  The cause was `peekRoutes`, which issued one GET per mint (about 1,100) per
+  `/api/assets` request, while loading screens poll every few seconds.
+- **Fix:**
+  - `cache.getMany` makes one MGET per 500 keys.
+  - The local memory layer keeps values for 5 minutes, not 30s.
+  - Values over 256 KB stay in local memory only; the RWA universe, about
+    2.6 MB, is the exception.
+- **Measured locally against a real Redis 7 (Docker), after a full build:**
+  - 20 requests to `/api/assets` and `/api/feed` cost 88 commands, about 4.4
+    per request. Before the fix it was about 1,100 per request.
+  - The store holds 12 MB.
+- **Backend:** `REDIS_URL`, Redis over TCP using `redis` v5, is preferred. That
+  makes Redis Cloud's free plan (Vercel Marketplace "Redis": 30 MB, no monthly
+  command cap) a drop-in replacement. Upstash REST still works. If the store
+  is unreachable or full, every call falls back to memory, so pages keep
+  working.

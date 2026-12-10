@@ -14,4 +14,15 @@ describe("cache.claim (memory)", () => {
     vi.advanceTimersByTime(1_001);
     expect(await cache.claim("t:lock", 1_000)).toBe(true);
   });
+
+  it("getMany returns found keys only, in one call", async () => {
+    const cache = getCache();
+    await cache.set("t:a", { n: 1 }, 60);
+    await cache.set("t:b", { n: 2 }, 60);
+    const got = await cache.getMany<{ n: number }>(["t:a", "t:missing", "t:b"]);
+    expect([...got.entries()]).toEqual([
+      ["t:a", { n: 1 }],
+      ["t:b", { n: 2 }],
+    ]);
+  });
 });

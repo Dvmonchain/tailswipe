@@ -21,6 +21,8 @@ const schema = z.object({
   ),
   UPSTASH_REDIS_REST_URL: z.preprocess(emptyToUndefined, z.string().url().optional()),
   UPSTASH_REDIS_REST_TOKEN: optionalString,
+  /** Redis over TCP (e.g. Redis Cloud via Vercel Marketplace). Preferred over Upstash REST when set. */
+  REDIS_URL: z.preprocess(emptyToUndefined, z.string().url().optional()),
   /**
    * Public wallet address used as the buyer when test-simulating $1 RWA buys (nothing is signed or
    * sent). It must hold > $1 USDC and a little SOL, or Jupiter answers "Insufficient funds" and the
@@ -56,7 +58,7 @@ export function integrationStatus() {
     coingecko: Boolean(env.COINGECKO_API_KEY),
     jupiterKey: Boolean(env.JUPITER_API_KEY),
     anthropic: Boolean(env.ANTHROPIC_API_KEY),
-    redis: Boolean(env.UPSTASH_REDIS_REST_URL && env.UPSTASH_REDIS_REST_TOKEN),
+    redis: Boolean(env.REDIS_URL || (env.UPSTASH_REDIS_REST_URL && env.UPSTASH_REDIS_REST_TOKEN)),
     customRpc: env.SOLANA_RPC_URL !== "https://api.mainnet-beta.solana.com",
   };
 }

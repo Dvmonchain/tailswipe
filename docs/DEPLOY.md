@@ -35,7 +35,7 @@ chat.
 | Variable                                              | Required?       | What it does                                                                                                                                                                                                 |
 | ----------------------------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `COINGECKO_API_KEY`                                   | **Yes**         | CoinGecko Pro API key. All market, onchain, tokenized-asset and safety data.                                                                                                                                 |
-| `NEXT_PUBLIC_APP_URL`                                 | Recommended     | Your production URL, e.g. `https://tailswipe.vercel.app`. Used for share links and social previews.                                                                                                          |
+| `NEXT_PUBLIC_APP_URL`                                 | Recommended     | Your production URL, e.g. `https://tailswipe.vercel.app`. Used for share links and social previews. On Vercel it defaults to the project's production domain.                                                |
 | `JUPITER_API_KEY`                                     | No              | Higher Jupiter rate limits. Swaps work keyless.                                                                                                                                                              |
 | `SOLANA_RPC_URL`                                      | No              | A private RPC (Helius, Triton…) for wallet balances. Defaults to the public mainnet RPC, which is rate-limited.                                                                                              |
 | `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | **Recommended** | Shared cache across serverless instances: the tokenized-asset universe is built once and shared, instead of once per instance. It also keeps synced watchlists. Without them each instance caches in memory. |
@@ -47,8 +47,9 @@ Leave `SERVER_PREFETCH` unset: it's a test-only switch.
 ### Optional: Upstash Redis
 
 1. In Vercel: **Storage → Marketplace → Upstash → Redis → Create**, and connect
-   it to the project. Vercel adds the two `UPSTASH_REDIS_REST_*` variables for
-   you.
+   it to the project. Vercel adds the connection variables for you. The app
+   accepts both `KV_REST_API_URL` / `KV_REST_API_TOKEN` (the integration's
+   names) and `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN`.
 2. Redeploy.
 
 ## 4. Deploy and check

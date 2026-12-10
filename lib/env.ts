@@ -36,7 +36,19 @@ const schema = z.object({
   NEXT_PUBLIC_APP_URL: z.preprocess(emptyToUndefined, z.string().url().default("http://localhost:3000")),
 });
 
-export const env = schema.parse(process.env);
+/**
+ * Vercel's Upstash integration names its variables KV_REST_API_URL / KV_REST_API_TOKEN; accept those
+ * too. On Vercel, the app URL defaults to the project's production domain.
+ */
+const vercelUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL
+  ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+  : undefined;
+export const env = schema.parse({
+  ...process.env,
+  UPSTASH_REDIS_REST_URL: process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL,
+  UPSTASH_REDIS_REST_TOKEN: process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN,
+  NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL || vercelUrl,
+});
 
 /** Booleans only — safe to return from /api/health. */
 export function integrationStatus() {

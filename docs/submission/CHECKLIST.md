@@ -27,30 +27,30 @@
   - [x] eligibility notice on tokenized stocks
   - [x] market-hours lock when no route is available
 - [x] No secrets in git or client code.
-- [x] Tests: 328 unit tests; 122 e2e tests at 375px and 1440px with axe
+- [x] Tests: 341 unit tests; 122 e2e tests at 375px and 1440px with axe
       accessibility checks; production build passes.
-- [x] Drafts written: demo script, X post, Earn text (this folder).
+- [x] Earn submission text written (this folder). X post drafts are kept out of the repo.
 
 ## Your steps
 
 1. [x] **License:** MIT (added 8 Dec).
 2. [x] **Pushed to GitHub** (public repo, 8 Dec).
-3. [ ] **Deploy to Vercel**, following [docs/DEPLOY.md](../DEPLOY.md). Then
-       check `/api/health` shows `"coingecko": true`. Adding Upstash Redis
-       (free) is recommended.
+3. [x] **Deploy to Vercel**, following [docs/DEPLOY.md](../DEPLOY.md). Then
+       check `/api/health` shows `"coingecko": true`. Live at https://tailswipe.vercel.app
+       with a Redis Cloud (free) cache.
 4. [ ] **Real $1 buys on the live site:** one meme and one tokenized stock.
        Tell me first; I'll walk you through exactly what happens. Confirm
        each on Solscan and in My Snipes.
-   - [ ] Run `BASE_URL=https://<your-app> pnpm test:live` against the
-         deployment.
+   - [x] Run `BASE_URL=https://tailswipe.vercel.app pnpm test:live` against
+         the deployment (34/34 passed, 11 Dec).
 5. [ ] **Test a Blink:** use Copy Blink link on a green token, open it, and
        optionally do a $1 Blink buy.
 6. [ ] **Optional:** register the domain with Dialect so X shows Blink buttons
        inside posts.
-7. [ ] **Record the demo** using [DEMO_SCRIPT.md](DEMO_SCRIPT.md). Keep it
-       under 3:00 and upload it (YouTube unlisted or Loom).
-8. [ ] **Fill in the placeholders:** live URL and video link in README.md,
-       X_POST.md and EARN_SUBMISSION.md.
+7. [ ] **Upload the demo** (2:41, recorded 11 Dec) to YouTube as public or
+       unlisted.
+8. [ ] **Fill in the placeholders:** video link and X post link in README.md
+       and EARN_SUBMISSION.md.
 9. [ ] **Post on X**, tagging @coingecko_api and @superteam.
 10. [ ] **Submit on Superteam Earn** with the text from
         [EARN_SUBMISSION.md](EARN_SUBMISSION.md).
@@ -59,7 +59,7 @@
 
 ## If something breaks on the day
 
-- **Feed "cooling down":** CoinGecko rate limit. Wait 30–60 s. Adding Upstash
+- **Feed "cooling down":** CoinGecko rate limit. Wait 30–60 s. Adding
   Redis on Vercel shares the cache across instances.
 - **Balances fail:** the public Solana RPC is rate-limited. Set
   `SOLANA_RPC_URL` to a free Helius or Triton endpoint.

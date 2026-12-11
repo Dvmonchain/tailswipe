@@ -29,7 +29,7 @@ data in the app.
 > Red (high-risk) tokens are hidden by default and need an extra confirmation
 > to buy. Tokenized assets may not be available in your country.
 
-**Live app:** `<your Vercel URL>` · **Demo video:** `<video link>`
+**Live app:** https://tailswipe.vercel.app
 
 <p align="center">
   <img src="docs/screenshots/swipe-phone.png" alt="Tailswipe Swipe mode on a phone: a memecoin card with its Safety Score, price, summary and Skip / Save / Snipe buttons" width="260">
@@ -196,16 +196,17 @@ Only `COINGECKO_API_KEY` is required. Keys live only on the server: the browser
 talks only to Tailswipe's own API routes, and no key is ever sent to the client
 or written to logs.
 
-| Variable                                             | Required?                 | What it does                                                                                                                                                                                                                           |
-| ---------------------------------------------------- | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `COINGECKO_API_KEY`                                  | **Yes**                   | CoinGecko **Pro API** key. All market, onchain, RWA and safety data.                                                                                                                                                                   |
-| `NEXT_PUBLIC_APP_URL`                                | Recommended in production | Public URL, used for share links, Blinks and social previews.                                                                                                                                                                          |
-| `JUPITER_API_KEY`                                    | No                        | Higher Jupiter rate limits. Swaps work without it.                                                                                                                                                                                     |
-| `SOLANA_RPC_URL`                                     | No                        | Private RPC for wallet balances. Defaults to the rate-limited public mainnet RPC.                                                                                                                                                      |
-| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | No                        | Shared cache across serverless instances, persistent watchlist sync and analytics. In-memory otherwise.                                                                                                                                |
-| `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`               | No                        | AI-written summaries. Template summaries otherwise.                                                                                                                                                                                    |
-| `BUY_CHECK_TAKER`                                    | No                        | Public wallet address used as the test buyer when checking whether tokenized assets can be bought (simulation only: nothing is signed or sent). Must hold a little USDC and SOL. Defaults to a large public USDC holder. Not a secret. |
-| `ADMIN_SECRET`                                       | No                        | Protects `GET /api/admin/rwa/refresh` (forces an RWA rebuild). The route is disabled when unset.                                                                                                                                       |
+| Variable                                             | Required?                 | What it does                                                                                                                                                                                                                                                |
+| ---------------------------------------------------- | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `COINGECKO_API_KEY`                                  | **Yes**                   | CoinGecko **Pro API** key. All market, onchain, RWA and safety data.                                                                                                                                                                                        |
+| `NEXT_PUBLIC_APP_URL`                                | Recommended in production | Public URL, used for share links, Blinks and social previews.                                                                                                                                                                                               |
+| `JUPITER_API_KEY`                                    | No                        | Higher Jupiter rate limits. Swaps work without it.                                                                                                                                                                                                          |
+| `SOLANA_RPC_URL`                                     | No                        | Private RPC for wallet balances. Defaults to the rate-limited public mainnet RPC.                                                                                                                                                                           |
+| `REDIS_URL`                                          | No                        | Shared cache across serverless instances and persistent watchlist sync. Any Redis (`redis://` or `rediss://`), for example Redis Cloud's free tier. If Redis fails, the app switches to memory for 60 seconds instead of slowing down. In-memory otherwise. |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | No                        | Alternative to `REDIS_URL` (used only when it is unset); also turns on analytics.                                                                                                                                                                           |
+| `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`               | No                        | AI-written summaries. Template summaries otherwise.                                                                                                                                                                                                         |
+| `BUY_CHECK_TAKER`                                    | No                        | Public wallet address used as the test buyer when checking whether tokenized assets can be bought (simulation only: nothing is signed or sent). Must hold a little USDC and SOL. Defaults to a large public USDC holder. Not a secret.                      |
+| `ADMIN_SECRET`                                       | No                        | Protects `GET /api/admin/rwa/refresh` (forces an RWA rebuild). The route is disabled when unset.                                                                                                                                                            |
 
 ## How CoinGecko API is used
 
@@ -415,7 +416,7 @@ the breakdown on every asset).
 
 | Suite            | What it covers                                                                                                                                                                                                                                                                                                                                                                                        |
 | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm check`     | Strict typecheck, lint, 328 unit tests: scores, asset routing (resolveAsset), search ranking, display names, feeds, ticker rules, RWA buyability (from real simulation samples), screener query, compare maths, CSV, treemap, heatmap recompute, watchlist merge and signature check, market hours                                                                                                    |
+| `pnpm check`     | Strict typecheck, lint, 341 unit tests: scores, asset routing (resolveAsset), search ranking, display names, feeds, ticker rules, RWA buyability (from real simulation samples), screener query, compare maths, CSV, treemap, heatmap recompute, watchlist merge and signature check, market hours                                                                                                    |
 | `pnpm test:e2e`  | 122 Playwright tests at 375px and 1440px. Search (grouped results, address errors, rotating placeholder); tokenized assets always open their asset page; swipe and buy flow with a fake Wallet Standard wallet; RWA cards and market hours; Analyst flow (Stocks → green only → sort by volume → open detail → chart readout); compare, CSV, heatmap; watchlist; axe accessibility on every main page |
 | `pnpm test:live` | 34 live steps against the real CoinGecko API through the running app: all 6 Swipe feeds, token and asset pages and charts, holders, prices, wallet PnL, search, rates, screener filters and sort, market strip, heatmap, compare and CSV                                                                                                                                                              |
 
@@ -442,7 +443,7 @@ flowchart LR
     SCORE["Safety Score and<br/>Asset Quality Score"]
     BUY["$1 buy check<br/>Jupiter order + simulation"]
     CGC["CoinGecko client<br/>cache, dedupe, retry"]
-    CACHE[("Cache<br/>in-memory, or Upstash Redis")]
+    CACHE[("Cache<br/>in-memory, or Redis")]
   end
 
   CG[("CoinGecko Pro API<br/>onchain, coins, categories, rates")]
@@ -487,7 +488,7 @@ scripts/          live-check.mjs, probe-endpoints.mjs
 
 **Limitations today**
 
-- **One server's memory by default.** Without Upstash Redis, each server keeps
+- **One server's memory by default.** Without Redis, each server keeps
   its own cache. A brand-new server (for example a fresh Vercel instance) needs
   a minute or two to build the tokenized-asset list and run the $1 buy checks.
   Until then, assets show "Checking…" (buying still works).

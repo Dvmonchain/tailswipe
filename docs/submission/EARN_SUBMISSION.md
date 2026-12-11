@@ -15,7 +15,7 @@ category heatmap.
 
 **Links**
 
-- Live app: `<Vercel URL>`
+- Live app: https://tailswipe.vercel.app
 - Demo video (under 3 min): `<YouTube / Loom link>`
 - GitHub: https://github.com/Dvmonchain/tailswipe
 - X post: `<post URL>`
@@ -95,7 +95,7 @@ power users a real screener.
 
 **Quality**
 
-- 326 unit tests; 117 Playwright e2e tests at 375px and 1440px with axe
+- 341 unit tests; 122 Playwright e2e tests at 375px and 1440px with axe
   accessibility checks.
 - A live check that drives every feature against the real CoinGecko API
   (34/34 passing).

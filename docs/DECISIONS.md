@@ -1502,3 +1502,17 @@ custom field was always in dollars while the sheet showed euros.
   command cap) a drop-in replacement. Upstash REST still works. If the store
   is unreachable or full, every call falls back to memory, so pages keep
   working.
+
+## 2026-12-11 · A broken database can never slow the site down
+
+- **Problem:** Upstash hit its 500,000-command monthly cap. Its TCP endpoint refused every
+  connection, and node-redis kept reconnecting every 3 s while queuing each command, so
+  `/api/feed` and `/api/assets` hung for 40+ s in production.
+- **Decision:** every Redis call goes through a circuit breaker (`guarded()` in `lib/cache`):
+  a 2.5 s limit per call, and one failure switches Redis off for 60 s, during which the cache
+  answers from memory at once. The TCP client also has `disableOfflineQueue` and stops
+  reconnecting after 3 tries, and logs one line per outage instead of one every 3 s.
+- **Proof:** with `REDIS_URL` pointing at a dead port, the feed answered in 3.5 s the first
+  time (live fetch), then in 5 ms. Unit tests in `lib/cache/breaker.test.ts`.
+- **Still needed:** a database without a command cap (Redis Cloud free, via Vercel
+  Marketplace) so the shared cache works again; until then the site runs on memory.

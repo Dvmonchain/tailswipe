@@ -56,7 +56,7 @@ function memoryCache(): Cache {
  * Shared-cache backend: either Upstash (REST) or any Redis over TCP (Redis Cloud, REDIS_URL).
  * `mget` returns values in key order, undefined for misses.
  */
-interface Remote {
+export interface Remote {
   get(key: string): Promise<unknown>;
   mget(keys: string[]): Promise<unknown[]>;
   set(key: string, value: unknown, ttlSeconds: number): Promise<void>;
@@ -80,9 +80,23 @@ function tcpRemote(url: string): Remote {
     (g.__tailswipeRedis ??= (async () => {
       const c = createClient({
         url,
-        socket: { connectTimeout: 5_000, reconnectStrategy: (n) => Math.min(n * 200, 3_000) },
+        // Fail fast: no command waits behind a dead connection (the offline queue would hang
+        // requests for as long as the server refuses us), and give up reconnecting after a few
+        // tries; the next call after the breaker's pause opens a fresh connection.
+        disableOfflineQueue: true,
+        socket: {
+          connectTimeout: 3_000,
+          reconnectStrategy: (n) => (n > 3 ? new Error("redis unreachable") : Math.min(n * 200, 1_000)),
+        },
       });
-      c.on("error", (e: Error) => console.warn("[cache] redis connection", e.message));
+      let logged = false;
+      c.on("error", (e: Error) => {
+        if (!logged) console.warn("[cache] redis connection", e.message);
+        logged = true;
+      });
+      c.on("end", () => {
+        g.__tailswipeRedis = undefined;
+      });
       await c.connect();
       return c;
     })().catch((e) => {
@@ -101,6 +115,46 @@ function tcpRemote(url: string): Remote {
   };
 }
 
+/** No Redis command may hold a request longer than this. */
+const OP_TIMEOUT_MS = 2_500;
+/** After a failure, skip Redis for this long and serve from memory (the site never waits on it). */
+const PAUSE_MS = 60_000;
+const PAUSED = "redis paused after a recent failure";
+
+/**
+ * Circuit breaker around a remote: every call is time-limited, and one failure (an outage, a quota
+ * error, a timeout) switches the remote off for `pauseMs`. While off, calls fail instantly and the
+ * cache answers from memory, so a broken database slows nothing down.
+ */
+export function guarded(remote: Remote, opts: { timeoutMs?: number; pauseMs?: number } = {}): Remote {
+  const timeoutMs = opts.timeoutMs ?? OP_TIMEOUT_MS;
+  const pauseMs = opts.pauseMs ?? PAUSE_MS;
+  let downUntil = 0;
+  const run = async <T>(op: () => Promise<T>): Promise<T> => {
+    if (Date.now() < downUntil) throw new Error(PAUSED);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      return await Promise.race([
+        op(),
+        new Promise<never>((_, reject) => {
+          timer = setTimeout(() => reject(new Error(`redis timed out after ${timeoutMs}ms`)), timeoutMs);
+        }),
+      ]);
+    } catch (e) {
+      downUntil = Date.now() + pauseMs;
+      throw e;
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+  return {
+    get: (k) => run(() => remote.get(k)),
+    mget: (keys) => run(() => remote.mget(keys)),
+    set: (k, v, ttl) => run(() => remote.set(k, v, ttl)),
+    setNx: (k, ms) => run(() => remote.setNx(k, ms)),
+  };
+}
+
 /** Local memory keeps a copy this long, so repeat reads don't cost a Redis command. */
 const LOCAL_TTL_S = 300;
 /**
@@ -110,10 +164,13 @@ const LOCAL_TTL_S = 300;
 const MAX_REMOTE_BYTES = 256 * 1024;
 const LARGE_ALLOWED = /^rwa:universe:/;
 
-function redisCache(remote: Remote): Cache {
+export function redisCache(remote: Remote): Cache {
   const fallback = memoryCache();
-  const warn = (what: string, e: unknown) =>
-    console.warn(`[cache] redis ${what} failed, using memory`, (e as Error).message);
+  const warn = (what: string, e: unknown) => {
+    // One line when the breaker trips, not one per request while it's open.
+    if ((e as Error).message === PAUSED) return;
+    console.warn(`[cache] redis ${what} failed, using memory for ${PAUSE_MS / 1000}s`, (e as Error).message);
+  };
   return {
     kind: "redis",
     async claim(key: string, ttlMs: number) {
@@ -181,9 +238,9 @@ const globalForCache = globalThis as unknown as { __tailswipeCache?: Cache };
 export function getCache(): Cache {
   if (!globalForCache.__tailswipeCache) {
     globalForCache.__tailswipeCache = env.REDIS_URL
-      ? redisCache(tcpRemote(env.REDIS_URL))
+      ? redisCache(guarded(tcpRemote(env.REDIS_URL)))
       : env.UPSTASH_REDIS_REST_URL && env.UPSTASH_REDIS_REST_TOKEN
-        ? redisCache(upstashRemote(env.UPSTASH_REDIS_REST_URL, env.UPSTASH_REDIS_REST_TOKEN))
+        ? redisCache(guarded(upstashRemote(env.UPSTASH_REDIS_REST_URL, env.UPSTASH_REDIS_REST_TOKEN)))
         : memoryCache();
   }
   return globalForCache.__tailswipeCache;

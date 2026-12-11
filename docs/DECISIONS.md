@@ -1516,3 +1516,17 @@ custom field was always in dollars while the sheet showed euros.
   time (live fetch), then in 5 ms. Unit tests in `lib/cache/breaker.test.ts`.
 - **Still needed:** a database without a command cap (Redis Cloud free, via Vercel
   Marketplace) so the shared cache works again; until then the site runs on memory.
+
+## 2026-12-11 · Redis Cloud replaces Upstash; one request per instance holds background work
+
+- **Database:** Upstash (capped at 500K commands/month) is disconnected. Production now uses
+  Redis Cloud free (30 MB, no monthly command cap) through `REDIS_URL`. Health reports
+  `cache: "redis"`; the new deployment's logs show no cache errors.
+- **Problem found after the switch:** the empty database meant a full tokenized-asset build.
+  Every request that arrived during it handed the build to `after()`, so each stayed open until
+  Vercel's 300 s limit: dozens of "Task timed out after 300 seconds" errors and wasted function
+  time, although pages themselves answered in under a second.
+- **Decision:** `keepOnce()` in `lib/rwa/background.ts`: one request per process holds the
+  build (and the buy checks), and lets go at 280 s, before the limit. The build saves progress
+  as it goes (cached details, stage saves), so a later request resumes it. Tests in
+  `lib/rwa/background.test.ts`.

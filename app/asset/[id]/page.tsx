@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import { after, connection } from "next/server";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { AssetScreen, AssetScreenSkeleton } from "@/components/asset/AssetScreen";
 import { CoinIdSchema } from "@/lib/assets/types";
 import { getAssetDetail } from "@/lib/rwa/asset";
-import { currentBuild } from "@/lib/rwa/resolver";
+import { keepRwaWorkAlive } from "@/lib/rwa/background";
 import { prefetchWithin } from "@/lib/serverPrefetch";
 
 export const metadata: Metadata = {
@@ -30,7 +30,6 @@ async function AssetWithData({ params }: PageProps<"/asset/[id]">) {
   await connection(); // live market data: always render at request time
   const { id } = await params;
   const r = CoinIdSchema.safeParse(id).success ? await prefetchWithin(() => getAssetDetail(id)) : null;
-  const build = currentBuild();
-  if (build) after(() => build.catch(() => {}));
+  keepRwaWorkAlive();
   return <AssetScreen initial={r?.status === "ok" ? r.detail : null} />;
 }
